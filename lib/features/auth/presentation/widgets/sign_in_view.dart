@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nest/core/widgets/single_field_form.dart';
 import 'package:nest/features/auth/domain/auth_repository.dart';
 import 'package:nest/features/auth/domain/email_address.dart';
 import 'package:nest/features/auth/presentation/auth_messages.dart';
 import 'package:nest/features/auth/presentation/auth_notifier.dart';
-import 'package:nest/features/auth/presentation/widgets/auth_form.dart';
 import 'package:nest/features/auth/presentation/widgets/code_form.dart';
 
 class SignInView extends ConsumerStatefulWidget {
@@ -50,9 +50,10 @@ class _SignInViewState extends ConsumerState<SignInView> {
         onChangeEmail: () => setState(() => _codeSentTo = null),
       );
     }
-    return AuthForm(
+    return SingleFieldForm(
       key: const ValueKey('email'),
       fieldKey: const Key('auth.email'),
+      submitKey: const Key('auth.submit'),
       label: '이메일',
       submitLabel: '코드 받기',
       initialValue: _lastInput,

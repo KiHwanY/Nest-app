@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nest/core/widgets/single_field_form.dart';
 import 'package:nest/features/auth/domain/email_address.dart';
 import 'package:nest/features/auth/presentation/auth_messages.dart';
 import 'package:nest/features/auth/presentation/auth_notifier.dart';
-import 'package:nest/features/auth/presentation/widgets/auth_form.dart';
 
 class CodeForm extends ConsumerWidget {
   const new({required this.email, required this.onChangeEmail, super.key});
@@ -18,9 +18,10 @@ class CodeForm extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return AuthForm(
+    return SingleFieldForm(
       key: const ValueKey('code'),
       fieldKey: const Key('auth.code'),
+      submitKey: const Key('auth.submit'),
       label: '6자리 코드',
       submitLabel: '로그인',
       keyboardType: TextInputType.number,

@@ -1,7 +1,4 @@
-import 'dart:async';
-import 'dart:io';
-
-import 'package:http/http.dart' show ClientException;
+import 'package:nest/core/backend/offline_error.dart';
 import 'package:nest/features/auth/domain/auth_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -10,13 +7,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 AuthFailureException toAuthFailure(Object error) =>
     AuthFailureException(switch (error) {
       AuthFailureException(:final failure) => failure,
-      TimeoutException() ||
-      SocketException() ||
-      ClientException() => AuthFailure.offline,
-      // 상태 코드가 없으면 서버에 닿지 못한 것이다.
-      AuthRetryableFetchException(statusCode: null) => AuthFailure.offline,
+      _ when isOfflineError(error) => AuthFailure.offline,
       AuthException(code: 'otp_expired') => AuthFailure.invalidCode,
       AuthException(statusCode: '429') => AuthFailure.rateLimited,
-      AuthException() || PostgrestException() => AuthFailure.unknown,
       _ => AuthFailure.unknown,
     });

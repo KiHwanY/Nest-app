@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nest/core/widgets/single_field_form.dart';
 import 'package:nest/features/auth/presentation/auth_notifier.dart';
 import 'package:nest/features/auth/presentation/widgets/delete_account_dialog.dart';
 import 'package:nest/features/auth/presentation/widgets/display_name_form.dart';
@@ -49,21 +50,13 @@ class AccountView extends ConsumerWidget {
     builder: (_) => const DeleteAccountDialog(),
   );
 
-  Future<void> _editName(BuildContext context) => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (sheetContext) => Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
-      ),
-      child: SizedBox(
-        height: 260,
-        child: DisplayNameForm(
-          initialValue: name,
-          onSaved: () => Navigator.of(sheetContext).pop(),
-        ),
-      ),
+  Future<void> _editName(BuildContext context) => showFormSheet<void>(
+    context,
+    (sheetContext) => DisplayNameForm(
+      initialValue: name,
+      onSaved: () {
+        if (sheetContext.mounted) Navigator.of(sheetContext).pop();
+      },
     ),
   );
 }

@@ -178,6 +178,21 @@ void main() {
     expect(await name(), '엄마');
   });
 
+  test('오프라인이면 이름 조회를 반복하지 않고 바로 알린다', () async {
+    await signInAs('a');
+    var requests = 0;
+    handler = (_) {
+      requests++;
+      throw const SocketException('오프라인');
+    };
+
+    await expectLater(
+      repository.refreshProfile(),
+      failsWith(AuthFailure.offline),
+    );
+    expect(requests, 1);
+  });
+
   test('다른 기기에서 지운 계정이면 로그아웃한다', () async {
     await signInAs('a');
     handler = (request) => request.url.path.endsWith('/profiles')

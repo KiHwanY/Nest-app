@@ -97,7 +97,9 @@ final class SupabaseAuthRepository implements AuthRepository {
           .from('profiles')
           .select('display_name, deleted_at')
           .eq('id', id)
-          .maybeSingle(),
+          .maybeSingle()
+          // 기본 재시도를 기다리면 오프라인 안내가 몇 초 늦어진다.
+          .retry(enabled: false),
     );
     if (row case {'deleted_at': final String _}) return await signOut();
     if (row case {'display_name': final String name}) await _cache(id, name);
