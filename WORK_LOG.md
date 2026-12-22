@@ -192,3 +192,64 @@
 - 미완료: 실제 메일 발송(AC27)과 Android(AC28) 확인은 2b 에서 진행.
 
 ---
+## 2026-12-22 18:49 ~ 18:58 (약 9분)
+
+| 항목 | 내용 |
+| --- | --- |
+| 브랜치 | `docs/stage-2b-design (from main)` |
+| 작업 디렉터리 | `/Users/kihwan/etc/nest` |
+| 변경 규모 | 1 file changed, +183 / -68 |
+| 커밋 | `-` |
+
+### 요청
+- 2a PR 을 병합하고 2b(그룹·초대 화면) 설계 시작.
+
+### 처리 결과
+- CI 통과를 확인하고 PR #3 을 `main` 에 병합했다. 병합 후 `main` 의 CI 도 통과했다.
+- architect 가 `docs/stages/stage-2.md` 의 2b 부분을 구체화했다: 참여 두 요청의 상태별 동작, 로그아웃 때 그룹 캐시 정리, 화면과 테스트용 Key, 작업 T8a~T12b, AC29~AC33 추가.
+- 설계를 실제 코드·서버 함수와 대조했다. 오프라인에서 이름 조회가 자동 재시도로 늦게 실패하는 2a 의 문제를 라이브러리 소스로 확인해 T8a 에 넣었다.
+- 미완료: 열린 질문 Q11, Q12 와 승인 대기. 커밋하지 않았다.
+
+---
+
+## 2026-12-22 18:59 ~ 19:15 (약 16분)
+
+| 항목 | 내용 |
+| --- | --- |
+| 브랜치 | `feature/stage-2b-groups (from main)` |
+| 작업 디렉터리 | `/Users/kihwan/etc/nest` |
+| 변경 규모 | 56 files changed, 6180 insertions(+), 305 deletions(-) (커밋 기준, 미커밋 E2E 제외) |
+| 커밋 | `f4d5813` |
+
+### 요청
+- 2단계 2b(그룹·초대 화면)를 추천안대로 구현. 도중에 이어서 할 수 있는 상태로 중단 요청.
+
+### 처리 결과
+- 입력 폼과 로그인 관문을 공용으로 빼고, 그룹 캐시·변경 명령·참여 흐름(`lib/features/groups/data`)과 목록·상세·초대·참여 화면을 추가했다. (자동 생성 파일 포함)
+- `flutter test` 206개 통과. `test_backend` 는 화면 작업 전에 통과했고 그 뒤로 다시 실행하지 않았다.
+- `integration_test/group_flow_test.dart` 를 새로 써서 시뮬레이터에서 통과. 이 파일과 기존 E2E 경로 변경은 아직 커밋하지 않았다.
+- 미완료: 나머지 E2E(`app_smoke`, `shopping_flow`, `auth_flow`, `qa_offline_session`, `qa_reinstall`) 실행, 화면 눈으로 확인, README, reviewer, QA, PR·CI·병합.
+
+---
+
+## 2026-12-23 00:05 ~ 00:38 (약 33분)
+
+| 항목 | 내용 |
+| --- | --- |
+| 브랜치 | `feature/stage-2b-groups (from main)` |
+| 작업 디렉터리 | `/Users/kihwan/etc/nest` |
+| 변경 규모 | 21 files changed, +629 / -102 |
+| 커밋 | `6cb31a6` |
+
+### 요청
+- 중단했던 2단계 2b 작업을 이어서 진행. QA 를 통과하면 PR 을 병합.
+
+### 처리 결과
+- 그룹 E2E 와 바뀐 화면 경로의 기존 E2E 를 시뮬레이터에서 모두 통과시키고, 화면 6개를 눈으로 확인했다. README 의 진행 상황을 고쳤다.
+- reviewer 가 찾은 차단 1건을 고쳤다: 확인 창을 띄운 사이 로그인이 풀리면 창이 닫히지 않던 문제(`confirm_dialog.dart`, `group_screen.dart`, `invite_card.dart`).
+- "갱신 끝남" 이 새 목록보다 먼저 도착해 잠깐 "그룹 없음" 으로 보일 수 있던 순서를 `group_cache.dart` 에서 바로잡았다.
+- QA 통과 15 / 실패 0 / 미검증 2(AC27 실제 메일, AC28 Android. 미루기로 승인됨). QA 가 찾은 테스트 빈틈을 테스트 2개 파일로 보강했다.
+- 특이사항: 브랜치를 전환하면 로컬 Supabase 의 로그인 메일 템플릿 연결이 끊길 수 있다(QA 보고서 E1). QA 의 E2E 는 따로 띄운 스택에서 실행했다.
+- 미완료: PR 의 CI 확인과 병합.
+
+---

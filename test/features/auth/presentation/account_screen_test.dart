@@ -5,14 +5,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nest/app.dart';
 import 'package:nest/core/backend/backend_client.dart';
+import 'package:nest/core/router/app_routes.dart';
 import 'package:nest/features/auth/data/supabase_auth_repository.dart';
 import 'package:nest/features/auth/data/unavailable_auth_repository.dart';
 import 'package:nest/features/auth/domain/auth_repository.dart';
+import 'package:nest/features/groups/data/supabase_group_repository.dart';
 import 'package:nest/features/shopping/data/drift_shopping_repository.dart';
 import 'package:nest/features/shopping/presentation/widgets/shopping_item_tile.dart';
 
 import '../../../support/fake_auth_repository.dart';
+import '../../../support/fake_group_repository.dart';
 import '../../../support/fake_shopping_repository.dart';
+import '../../../support/pump_app.dart';
 
 final Finder _email = find.byKey(const Key('auth.email'));
 final Finder _code = find.byKey(const Key('auth.code'));
@@ -21,13 +25,6 @@ final Finder _submit = find.byKey(const Key('auth.submit'));
 final Finder _resend = find.byKey(const Key('auth.resend'));
 
 void main() {
-  /// 진행 표시가 계속 돌거나 타이머가 있어 pumpAndSettle 을 쓸 수 없다.
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 20; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
-
   Future<void> openAccount(
     WidgetTester tester,
     FutureOr<AuthRepository> Function() repository,
@@ -41,13 +38,15 @@ void main() {
           authRepositoryProvider.overrideWith((ref) async {
             return await repository();
           }),
+          groupRepositoryProvider.overrideWith(
+            (ref) async => FakeGroupRepository(),
+          ),
         ],
         child: const NestApp(),
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('shopping.openAccount')));
-    await settle(tester);
+    await openRoute(tester, AppRoutes.account);
   }
 
   Future<void> submit(WidgetTester tester, Finder field, String text) async {
@@ -248,6 +247,8 @@ void main() {
 
         await tester.pageBack();
         await settle(tester);
+        await tester.pageBack();
+        await settle(tester);
         await tester.enterText(
           find.byKey(const Key('shopping.input.name')),
           '우유',
@@ -274,8 +275,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('shopping.openAccount')));
-    await tester.pumpAndSettle();
+    await openRoute(tester, AppRoutes.account);
 
     expect(find.text('이 빌드에는 서버 설정이 없어요'), findsOneWidget);
   });

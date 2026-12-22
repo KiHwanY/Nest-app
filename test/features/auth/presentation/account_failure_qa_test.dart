@@ -4,24 +4,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nest/app.dart';
+import 'package:nest/core/router/app_routes.dart';
 import 'package:nest/features/auth/data/supabase_auth_repository.dart';
 import 'package:nest/features/auth/domain/auth_repository.dart';
+import 'package:nest/features/groups/data/supabase_group_repository.dart';
 import 'package:nest/features/shopping/data/drift_shopping_repository.dart';
 import 'package:nest/features/shopping/domain/shopping_item_input.dart';
 import 'package:nest/features/shopping/presentation/widgets/shopping_item_tile.dart';
 
 import '../../../support/fake_auth_repository.dart';
+import '../../../support/fake_group_repository.dart';
 import '../../../support/fake_shopping_repository.dart';
+import '../../../support/pump_app.dart';
 
 /// QA 추가 검사(2단계 AC22 의 2a 범위).
 void main() {
   Finder key(String value) => find.byKey(Key(value));
-
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 20; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
 
   Future<void> open(
     WidgetTester tester,
@@ -35,6 +33,9 @@ void main() {
             (ref) async => shopping ?? FakeShoppingRepository(),
           ),
           authRepositoryProvider.overrideWith((ref) async => auth),
+          groupRepositoryProvider.overrideWith(
+            (ref) async => FakeGroupRepository(),
+          ),
         ],
         child: const NestApp(),
       ),
@@ -49,8 +50,7 @@ void main() {
     testWidgets('이름 저장 실패는 입력을 남기고 1번만 보낸다: ${failure.name}', (tester) async {
       final auth = signedIn();
       await open(tester, auth);
-      await tester.tap(key('shopping.openAccount'));
-      await settle(tester);
+      await openRoute(tester, AppRoutes.account);
       await tester.tap(key('account.name'));
       await settle(tester);
 
@@ -74,8 +74,7 @@ void main() {
   testWidgets('계정 삭제를 두 번 눌러도 1번만 보낸다', (tester) async {
     final auth = signedIn();
     await open(tester, auth);
-    await tester.tap(key('shopping.openAccount'));
-    await settle(tester);
+    await openRoute(tester, AppRoutes.account);
     await tester.tap(key('account.delete'));
     await settle(tester);
     await tester.enterText(key('account.delete.confirm'), '삭제');
@@ -109,8 +108,7 @@ void main() {
     await settle(tester);
     expect(find.text('실행 취소'), findsOneWidget);
 
-    await tester.tap(key('shopping.openAccount'));
-    await settle(tester);
+    await openRoute(tester, AppRoutes.account);
     await tester.enterText(key('auth.email'), 'mom@example.test');
     await tester.tap(key('auth.submit'));
     await tester.pump();

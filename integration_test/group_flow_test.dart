@@ -1,0 +1,74 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nest/core/db/app_database.dart';
+import 'package:nest/features/groups/presentation/widgets/member_tile.dart';
+import 'package:nest/features/shopping/presentation/widgets/shopping_item_tile.dart';
+
+import 'support/account_app.dart';
+import 'support/pump_until.dart';
+
+/// 로컬 Supabase 가 켜져 있어야 한다.
+/// `flutter test integration_test/group_flow_test.dart -d <기기>
+/// --dart-define-from-file=dart_defines.local.json`
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('그룹을 만들고, 다른 계정이 초대 코드로 참여한다', (tester) async {
+    final directory = Directory.systemTemp.createTempSync('nest_group_e2e');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final milk = find.widgetWithText(ShoppingItemTile, '우유');
+
+    final app = await tester.openApp(directory);
+    final database = await app.read(appDatabaseProvider.future);
+    Future<int> cachedRows() async =>
+        (await database.select(database.cachedProfiles).get()).length +
+        (await database.select(database.cachedGroups).get()).length +
+        (await database.select(database.cachedGroupMembers).get()).length;
+
+    await tester.enterText(byName('shopping.input.name'), '우유');
+    await tester.tap(byName('shopping.input.add'));
+    await tester.pumpUntilFound(milk);
+
+    await tester.tap(byName('shopping.openGroups'));
+    await tester.signInThroughUi();
+    await tester.pumpUntilFound(byName('groups.empty'));
+    await tester.tapWhenFound('groups.create');
+    await tester.pumpUntilFound(byName('groupName.field'));
+    await tester.enterText(byName('groupName.field'), '우리집');
+    await tester.tap(byName('groupName.submit'));
+    await tester.tapWhenFound('group.invite.show');
+    await tester.pumpUntilFound(byName('group.invite.code'));
+    final code = tester.widget<Text>(byName('group.invite.code')).data!;
+    expect(code, matches(RegExp(r'^[0-9A-Z]{4}-[0-9A-Z]{4}$')));
+    expect(await cachedRows(), 3);
+
+    await tester.pageBack();
+    await tester.tapWhenFound('groups.openAccount');
+    await tester.tapWhenFound('account.signOut');
+    await tester.pumpUntilFound(byName('auth.email'));
+    expect(await cachedRows(), 0);
+
+    await tester.signInThroughUi(name: '아빠', destination: 'account.name');
+    await tester.pageBack();
+    await tester.pumpUntilFound(byName('groups.empty'));
+    expect(find.text('우리집'), findsNothing);
+    await tester.tapWhenFound('groups.join');
+    await tester.pumpUntilFound(byName('join.code'));
+    await tester.enterText(byName('join.code'), code.toLowerCase());
+    await tester.tap(byName('join.submit'));
+    await tester.pumpUntilFound(byName('group.screen'));
+    expect(find.widgetWithText(AppBar, '우리집'), findsOneWidget);
+    expect(find.byType(MemberTile), findsNWidgets(2));
+    expect(byName('group.leave'), findsOneWidget);
+    expect(await database.select(database.cachedGroups).get(), hasLength(1));
+
+    await tester.pageBack();
+    await tester.pumpUntilFound(find.text('우리집'));
+    await tester.pageBack();
+    await tester.pumpUntilFound(milk);
+    await tester.closeApp(app);
+  });
+}

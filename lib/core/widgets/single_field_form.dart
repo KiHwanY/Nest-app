@@ -1,13 +1,12 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nest/features/auth/domain/auth_repository.dart';
-import 'package:nest/features/auth/presentation/auth_messages.dart';
 
 /// 입력칸 하나와 버튼 하나. 오류를 입력칸 아래에 보이고, 처리 중에는 두 번
 /// 보내지 않는다.
-class AuthForm extends StatefulWidget {
+class SingleFieldForm extends StatefulWidget {
   const new({
     required this.fieldKey,
+    required this.submitKey,
     required this.label,
     required this.submitLabel,
     required this.onSubmit,
@@ -18,10 +17,12 @@ class AuthForm extends StatefulWidget {
     this.inputFormatters,
     this.maxLength,
     this.footerBuilder,
+    this.textCapitalization = TextCapitalization.none,
     super.key,
   });
 
   final Key fieldKey;
+  final Key submitKey;
   final String label;
   final String submitLabel;
 
@@ -34,12 +35,13 @@ class AuthForm extends StatefulWidget {
   final List<TextInputFormatter>? inputFormatters;
   final int? maxLength;
   final Widget Function(TextEditingController controller)? footerBuilder;
+  final TextCapitalization textCapitalization;
 
   @override
-  State<AuthForm> createState() => _AuthFormState();
+  State<SingleFieldForm> createState() => _SingleFieldFormState();
 }
 
-class _AuthFormState extends State<AuthForm> {
+class _SingleFieldFormState extends State<SingleFieldForm> {
   late final _controller = TextEditingController(text: widget.initialValue);
   String? _errorText;
   bool _isBusy = false;
@@ -60,7 +62,7 @@ class _AuthFormState extends State<AuthForm> {
     try {
       error = await widget.onSubmit(_controller.text);
     } on Object {
-      error = AuthFailure.unknown.message;
+      error = '문제가 생겼어요. 잠시 후 다시 시도해 주세요';
     }
     if (!mounted) return;
     setState(() {
@@ -72,6 +74,8 @@ class _AuthFormState extends State<AuthForm> {
   @override
   Widget build(BuildContext context) {
     return ListView(
+      // 시트 안에서는 내용만큼만 차지한다.
+      shrinkWrap: true,
       padding: const EdgeInsets.all(24),
       children: [
         if (widget.header case final header?) ...[
@@ -84,6 +88,7 @@ class _AuthFormState extends State<AuthForm> {
           autofocus: true,
           autocorrect: false,
           keyboardType: widget.keyboardType,
+          textCapitalization: widget.textCapitalization,
           autofillHints: widget.autofillHints,
           inputFormatters: widget.inputFormatters,
           maxLength: widget.maxLength,
@@ -102,7 +107,7 @@ class _AuthFormState extends State<AuthForm> {
         ),
         const SizedBox(height: 24),
         FilledButton(
-          key: const Key('auth.submit'),
+          key: widget.submitKey,
           onPressed: _isBusy ? null : _submit,
           child: Text(_isBusy ? '처리 중…' : widget.submitLabel),
         ),
@@ -111,3 +116,17 @@ class _AuthFormState extends State<AuthForm> {
     );
   }
 }
+
+/// 키보드에 가리지 않는 입력 시트.
+Future<T?> showFormSheet<T>(BuildContext context, WidgetBuilder builder) =>
+    showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+        ),
+        child: builder(sheetContext),
+      ),
+    );

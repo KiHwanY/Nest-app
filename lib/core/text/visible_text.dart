@@ -9,11 +9,15 @@ final _joiners = RegExp(
   unicode: true,
 );
 
+/// 서버가 받는 최대 코드포인트. 이모지 하나가 여러 코드포인트일 수 있다.
+const _maxCodePoints = 200;
+
 /// 이름에서 숨은 문자를 지우고 공백을 한 칸으로 모은다. 눈에 보이는 글자가
-/// 없으면 null. 서버의 `private.clean_name` 과 같은 규칙이다.
+/// 없거나 서버가 받지 못할 만큼 길면 null. 서버의 `private.clean_name` 과 같은 규칙이다.
 ///
 /// 이모지와 일부 문자 체계에 필요한 연결 문자는 남긴다.
 String? cleanVisibleText(String input) {
   final value = input.replaceAll(_hidden, '').replaceAll(_spaces, ' ').trim();
+  if (value.runes.length > _maxCodePoints) return null;
   return value.replaceAll(_joiners, '').isEmpty ? null : value;
 }

@@ -1,6 +1,6 @@
 # Stage 2 — 인증 + 그룹
 
-> 상태: **승인됨** (2026-12-22, 열린 질문은 모두 추천안대로 확정) — architect 작성 2026-12-22. 외부 사실의 확인일은 모두 2026-12-22 이다.
+> 상태: **2a 병합됨. 2b 구현·QA 통과**(2026-12-23, Q11·Q12 추천안). AC27·AC28 은 T12 로 남음. 2단계 전체 방향은 2026-12-22 승인됨. 외부 사실의 확인일은 모두 2026-12-22 이다.
 > 관련: [architecture.md](../architecture.md), [ADR 001](../decisions/001-sync-engine.md), [stage-1.md](stage-1.md), [Stage 1 QA](../qa/stage-1-report.md)
 
 ## 목표
@@ -27,8 +27,8 @@
 
 | PR | 내용 | 작업 | 끝났을 때 |
 | --- | --- | --- | --- |
-| 2a | 서버 스키마·권한·테스트, 로그인·계정 | T1~T7 | 로그인, 이름 저장, 로그아웃, 계정 삭제가 된다 |
-| 2b | 그룹·초대 화면, 캐시, E2E | T8~T12 | 두 계정이 한 그룹에 모인다 |
+| 2a (병합됨) | 서버 스키마·권한·테스트, 로그인·계정 | T1~T7 | 로그인, 이름 저장, 로그아웃, 계정 삭제가 된다 |
+| 2b | 그룹·초대 화면, 캐시, E2E | T8~T11 (T12 는 Q11) | 두 계정이 한 그룹에 모인다 |
 
 두 PR 모두 로컬 Supabase(Docker)로 개발·검증하므로 **사용자의 계정·도메인 준비를 기다리지 않는다.** 실제 휴대폰에서 쓰려면 준비가 필요하다(AC27).
 
@@ -74,15 +74,26 @@ stage-1 에서 미룬 질문의 답이다. 계정은 **그룹을 쓸 때만** �
 | --- | --- | --- | --- |
 | UI 는 로컬 DB 만 읽는다 | 지킴 | 지킴 | 지킴 |
 | 오프라인 | 조회만 | 조회만(참여는 서버 확인 필요) | 생성은 가능하나 거부 시 되돌려야 함 |
-| 3단계에서 버릴 것 | 캐시 테이블 3개와 갱신 코드(T8 의 일부) | 없음 | 큐 전체 |
+| 3단계에서 버릴 것 | 캐시 테이블과 갱신 코드(T8b 의 일부) | 없음 | 큐 전체 |
 | 위험 | 작음 | 인증·권한·동기화 문제가 섞임 | 큼 |
 
 - 그룹 생성·초대·참여·탈퇴는 **권한 자체를 바꾸는 일**이라 서버 판정이 먼저다. "쓰기는 로컬에 먼저" 규칙의 **명시적 예외**로 두며, 3단계 이후에도 온라인 RPC 로 유지한다. 사용자가 승인했다(Q3).
 - 흐름은 `RPC 성공 → 서버에서 내 그룹 전체 조회 → 한 트랜잭션으로 캐시 교체 → watch → UI`. RPC 응답을 화면에 직접 넣지 않는다.
-- 갱신 시점: 로그인 직후, 앱 복귀, 그룹 화면 진입, 당겨서 새로고침, 변경 성공 뒤. 실시간이 아니므로 다른 사람의 변경은 다음 갱신 때 보인다.
+- 갱신 시점: 그룹 목록·상세 진입, 그룹 화면이 맨 위일 때의 앱 복귀, 당겨서 새로고침, 변경 성공 뒤. 실시간이 아니므로 다른 사람의 변경은 다음 갱신 때 보인다.
 - 캐시는 `cache_*` 이름의 localOnly 테이블에 둔다. 사용자 원본인 `local_*` 과 달리 **언제 지워도 서버에서 복구된다.** 3단계 synced 이름(`profiles`, `groups`, `group_members`)은 비워 둔다.
-- 캐시 행마다 `account_id` 를 넣고 현재 계정으로 거른다. 응답을 쓰기 전에 요청한 계정이 아직 로그인 중인지 확인해, 늦은 응답이 다른 계정에 섞이지 않게 한다.
-- 3단계에서 남는 것: 서버 스키마·RLS·RPC, 인증, domain 인터페이스, 화면. 바뀌는 것: `data/` 의 조회 테이블과 갱신 코드.
+
+**캐시 수명과 순서** (2b 확정)
+
+| 사건 | 담당 | 규칙 |
+| --- | --- | --- |
+| 로그아웃, 세션 거부, 계정 삭제, 로그아웃 상태로 앱 시작 | `SupabaseAuthRepository` | `AppDatabase.clearServerCache()` 로 `cache_*` 전체를 한 트랜잭션에서 비운다. 그룹 화면을 연 적이 없으면 그룹 저장소가 만들어지지 않으므로 그룹 쪽에 맡기면 안 지워진다. 지금처럼 트랜잭션 안에서 로그인 상태면 건너뛴다 |
+| 계정 전환 직후 | `GroupRepository` | 행의 `account_id` 를 SQL 조건으로 걸러 이전 행을 숨기고, 갱신할 때 **계정과 무관하게 전부 지운 뒤** 새로 넣는다 |
+| 늦은 응답 | `GroupRepository` | 쓰는 트랜잭션 안에서 요청한 사용자 id 가 현재 id 와 다르면 버린다 |
+| 갱신끼리, 갱신과 변경이 겹침 | `GroupRepository` | 갱신을 시작할 때 번호를 매기고 **이미 반영한 번호보다 큰 것만** 쓴다. 변경 뒤에는 항상 새 갱신을 시작하므로, 변경 전에 떠난 갱신이 늦게 와도 덮지 못한다 |
+
+갱신은 `groups` 에 `group_members(..., profiles(display_name))` 를 묶은 **조회 1회**로 해서 그룹과 구성원의 시점을 맞춘다. 나간 구성원은 `group_members.deleted_at=is.null` 로 뺀다(RLS 는 나간 행도 보여 준다). `postgrest` 2.9.2 소스는 GET 이 끊기면 1·2·4초 간격으로 3번 재시도하므로 `retry(enabled: false)` 로 꺼서 오프라인 표시를 늦추지 않는다.
+
+**3단계로 넘어갈 때**: 버리는 것은 `cache_groups`·`cache_group_members`, 갱신 코드와 번호, 갱신 상태 표시다(`cache_profiles` 는 3단계에서 결정). 남기는 것은 서버 스키마·RLS·RPC, 인증, `GroupRepository` 의 변경 명령과 `watchGroups`, 화면과 Key 다. "아직 공유되지 않아요" 안내는 지운다.
 
 ### 결정 4: 쓰기는 모두 RPC, 테이블은 읽기만 허용한다
 
@@ -126,19 +137,25 @@ PostgREST 는 함수가 끝난 뒤 URL 의 필터를 적용하고, 필터가 오
 ```
 supabase/       # CLI 설정, migrations/, templates/(코드 메일), tests/database/*_test.sql(pgTAP)
 test_backend/   # 실제 HTTP + 로컬 Supabase. 기본 `flutter test` 에 포함되지 않음
-lib/
-  core/backend/      backend_config.dart, backend_client.dart, secure_session_storage.dart(설치 ID 포함)
+lib/                 # (+) 는 2b 에서 추가, (~) 는 2b 에서 수정
+  core/backend/      backend_config, backend_client, secure_session_storage(설치 ID 포함), (+) offline_error
+  core/db/           (~) app_database: 테이블 2개, clearServerCache
+  core/text/         (~) visible_text: 200 코드포인트 상한
+  core/widgets/      (+) single_field_form: 2a 의 auth_form 을 옮긴 것, pop_if_current
   features/auth/
     domain/          auth_status, email_address, display_name, auth_repository
-    data/            supabase_auth_repository, profile_cache_table
-    presentation/    email_screen, code_screen, display_name_screen, account_screen, auth_notifier
-  features/groups/
-    domain/          group, group_member, group_name, invite_code, group_repository
-    data/            supabase_group_repository, group_cache_tables
-    presentation/    groups_screen, group_detail_screen, join_group_screen, groups_notifier, widgets/
+    data/            (~) supabase_auth_repository, (~) auth_error_mapper, unavailable_auth_repository, profile_cache_table
+    presentation/    (~) account_screen, auth_notifier, auth_messages, widgets/ (+) signed_in_gate
+  features/groups/   (+) 전부
+    domain/          group(GroupMember·Invite 포함), group_name, invite_code, group_repository
+    data/            supabase_group_repository, group_rpc, invite_joiner, group_error_mapper, group_cache, group_cache_tables
+    presentation/    groups_screen, group_screen, groups_notifier, group_messages,
+                     widgets/(group_name_form, join_group_form, invite_card, member_tile, confirm_dialog, group_notices, groups_body)
 ```
 
-의존 규칙 추가(`import_rules_test.dart`): `supabase_flutter` 는 `lib/core/backend` 와 `features/*/data` 만, `flutter_secure_storage` 는 `lib/core/backend` 만. Supabase 타입은 domain·presentation 으로 나가지 않는다.
+의존 규칙(`import_rules_test.dart`, 변경 없음): `supabase_flutter` 는 `lib/core/backend` 와 `features/*/data` 만, `flutter_secure_storage` 는 `lib/core/backend` 만. Supabase 타입은 domain·presentation 으로 나가지 않는다.
+
+**groups 가 로그인 상태에 반응하는 방법**: 로그인 상태 provider 는 `auth/data`·`auth/presentation` 에 있어 groups 가 import 할 수 없다. 조립 파일인 `app_router.dart` 가 `SignedInGate`(auth)로 감싸고 **사용자 id 만** 그룹 화면에 넘긴다. 새 예외나 provider 이동이 필요 없고 groups 는 auth 를 전혀 import 하지 않는다. 화면은 `ValueKey(userId)` 로 묶어 계정이 바뀌면 새로 만든다. 그룹 저장소는 auth 저장소와 같은 `backendClientProvider` 의 클라이언트에서 현재 사용자 id 를 읽는다.
 
 ### 핵심 클래스·인터페이스 시그니처
 
@@ -162,29 +179,59 @@ abstract interface class AuthRepository {
   Future<void> signOut(); // 캐시까지 비움
   Future<void> deleteAccount();
 }
+// auth/presentation: AuthNotifier(명령은 AuthFailure? 를 돌려줌), displayName, signedInUserId, profileRefresh
+
+// ---- 아래는 2b 에서 추가 ----
+// core/backend/offline_error.dart: 시간 초과·소켓·http 끊김·상태 코드 없는 AuthRetryableFetchException
+bool isOfflineError(Object error); // auth·groups 의 오류 분류가 같이 쓴다
+// core/db/app_database.dart
+Future<void> AppDatabase.clearServerCache(); // 이름이 cache_ 로 시작하는 테이블만 비움
+// features/auth/presentation/widgets/signed_in_gate.dart
+// 준비 중·설정 없음·로그아웃·이름 없음이면 title 이 있는 화면을 직접 그리고, 이름까지 있으면 builder 를 부른다
+SignedInGate({required String title,
+  required Widget Function(BuildContext, SignedIn user, String name) builder});
+
 // features/groups/domain (엔티티는 freezed)
 enum GroupRole { owner, member }
-// Group: String id, String name, GroupRole myRole, List<GroupMember> members
+// Group: String id, String name, GroupRole myRole, List<GroupMember> members(소유자 먼저, 이름순)
 // GroupMember: String userId, String displayName, GroupRole role
 // Invite: InviteCode code, DateTime expiresAt, int remainingUses
 // 값 타입: GroupName(최대 30자), InviteCode(정규화, String get formatted). static tryParse(String)
-enum GroupFailure { offline, notAllowed, invalidInvite, rateLimited, groupFull, limitReached, unknown }
+typedef NewGroupIds = ({String groupId, String memberId});
+enum GroupFailure { offline, signedOut, notAllowed, ownerMustTransfer, invalidInvite, rateLimited,
+  groupFull, limitReached, unknown } // GroupFailureException 에 담아 던짐
+enum GroupRefresh { idle, running, done, offline, failed } // 이 실행에서의 마지막 갱신 상태
 abstract interface class GroupRepository {
-  Stream<List<Group>> watchGroups(); // 로컬 캐시만 읽음
+  Stream<List<Group>> watchGroups(String userId); // 로컬 캐시만 읽음
+  Stream<GroupRefresh> watchRefresh(String userId); // Stream.multi. 구독하면 현재 상태부터
   Future<void> refresh();
-  Future<String> create(GroupName name, {required String requestId}); // 재시도에 같은 requestId
+  NewGroupIds newGroupIds(); // UUID v7 두 개
+  Future<void> create(GroupName name, NewGroupIds ids); // 재시도에 같은 ids
   Future<void> rename(String groupId, GroupName name);
   Future<Invite> getOrCreateInvite(String groupId, {bool renew = false});
   Future<void> revokeInvite(String groupId);
-  Future<String> join(InviteCode code); // 그룹 id
+  Future<String> join(InviteCode code); // 그룹 id. 두 요청과 재시도 순서를 안에서 처리
   Future<void> leave(String groupId);
   Future<void> removeMember(String groupId, String userId);
   Future<void> transferOwnership(String groupId, String userId);
   Future<void> delete(String groupId);
 }
+// features/groups/data
+@Riverpod(keepAlive: true, retry: noRetry)
+Future<GroupRepository> groupRepository(Ref ref); // SignedInGate 안에서만 읽으므로 '설정 없음' 구현은 만들지 않음
+// features/groups/presentation
+typedef GroupResult<T> = ({T? value, GroupFailure? failure, bool refreshed});
+@Riverpod(retry: noRetry)
+class GroupsNotifier { Stream<List<Group>> build(String userId); /* refresh 와 명령별 메서드 */ }
+@Riverpod(retry: noRetry)
+Stream<GroupRefresh> groupRefresh(Ref ref, String userId);
 ```
 
-초대 코드는 캐시에 저장하지 않는다. 일회성 명령 결과로만 보여 주므로 "UI 는 로컬 DB 만" 의 대상인 지속 데이터가 아니다.
+- Notifier 는 저장소를 먼저 변수에 담고 `명령 → refresh` 를 이어서 한다. 화면이 닫혀 provider 가 정리돼도 요청과 갱신은 끝까지 진행된다. 갱신만 실패하면 `failure` 는 null, `refreshed` 는 false 다.
+- `create_group` 은 두 id 가 모두 같아야 같은 요청으로 본다. 시트를 열 때 한 번 만들어 유지한다. 응답을 못 받은 뒤 **이름을 고쳐 재시도하면 서버는 처음 이름을 유지**하므로, 성공 뒤 `rename` 을 이어서 보낸다(값이 같으면 서버가 아무것도 바꾸지 않는다).
+- `not_authenticated` 를 받으면 2a 처럼 클라이언트를 로그아웃시키고 `signedOut` 을 던진다. auth 저장소가 이를 듣고 캐시를 비운다.
+- `leave`·`delete` 의 재시도가 `not_allowed` 이면 갱신해 보고, 그 그룹이 사라졌으면 성공으로 본다(응답만 유실된 경우). 나머지 `not_allowed` 도 갱신한 뒤 알린다.
+- 초대 코드는 캐시에 저장하지 않는다. 일회성 명령 결과로만 보여 주므로 "UI 는 로컬 DB 만" 의 대상인 지속 데이터가 아니다.
 
 ### 서버 스키마
 
@@ -198,7 +245,7 @@ abstract interface class GroupRepository {
 | `group_invites` | `id`, `group_id`, `code`, `expires_at`, `used_count`, `max_uses`, `revoked_at`, `created_at` | `code` UNIQUE. 동기화 대상 아님 |
 | `private.invite_attempts` | `user_id`, `code`, `attempted_at` | 1시간 지난 행은 다음 호출 때 정리. 동기화 대상 아님 |
 
-이름 길이는 앱이 grapheme 으로 세고, 서버는 숨은 문자와 공백을 정리한 뒤 1~200 코드포인트이고 보이는 글자가 있는지 검사한다(앱의 `core/text/visible_text.dart` 와 같은 규칙). 이모지 하나가 여러 코드포인트라 서버가 더 느슨해야 한다.
+이름 길이는 앱이 grapheme 으로 세고, 서버는 숨은 문자와 공백을 정리한 뒤 1~200 코드포인트이고 보이는 글자가 있는지 검사한다(앱의 `core/text/visible_text.dart` 와 같은 규칙). 이모지 하나가 여러 코드포인트라 서버가 더 느슨해야 한다. 그룹 이름은 `cleanVisibleText` 를 거쳐 1~30자다. 가족 이모지(7 코드포인트)는 30개면 210 이라 서버가 거부하므로, `cleanVisibleText` 에 200 코드포인트 상한을 넣어 앱에서 먼저 막는다(표시 이름에도 적용).
 
 | 대상 | anon | authenticated 읽기 | authenticated 쓰기 |
 | --- | --- | --- | --- |
@@ -222,7 +269,7 @@ abstract interface class GroupRepository {
 
 없는 그룹과 권한 없는 그룹은 모두 `not_allowed` 로 응답해 존재 여부를 알리지 않는다.
 
-**계정 삭제**(한 트랜잭션): 소유한 그룹은 가장 먼저 참여한 구성원에게 넘기고, 혼자인 그룹은 이름을 "삭제된 그룹" 으로 바꾸고(이름은 1자 이상이어야 하므로 비우지 않는다) soft delete → 내 멤버십 soft delete → `display_name` 을 "탈퇴한 구성원" 으로 바꿈 → 초대 시도 기록 삭제 → `auth.users` 행 삭제. 삭제 뒤에도 발급된 JWT 는 만료까지 유효하므로 [User data](https://supabase.com/docs/guides/auth/managing-user-data) `require_user()` 는 `auth.users` 에 행이 있는지 확인하고, 멤버십이 없으니 RLS 로도 그룹을 읽을 수 없다(이름이 지워진 자기 프로필 행만 보인다). RPC 에서 `auth.users` 를 지울 권한이 있는지는 **미확인**이라 T1 에서 확인한다. 안 되면 secret key 를 쓰는 Edge Function 으로 바꾼다.
+**계정 삭제**(한 트랜잭션): 소유한 그룹은 가장 먼저 참여한 구성원에게 넘기고, 혼자인 그룹은 이름을 "삭제된 그룹" 으로 바꾸고(이름은 1자 이상이어야 하므로 비우지 않는다) soft delete → 내 멤버십 soft delete → `display_name` 을 "탈퇴한 구성원" 으로 바꿈 → 초대 시도 기록 삭제 → `auth.users` 행 삭제. 삭제 뒤에도 발급된 JWT 는 만료까지 유효하므로 [User data](https://supabase.com/docs/guides/auth/managing-user-data) `require_user()` 는 `auth.users` 에 행이 있는지 확인하고, 멤버십이 없으니 RLS 로도 그룹을 읽을 수 없다(이름이 지워진 자기 프로필 행만 보인다). RPC 에서 `auth.users` 를 지울 수 있음은 T1 에서 확인했다.
 
 **3단계 PowerSync 적합성**: publication 이름은 `powersync` 여야 하고 테이블을 지정할 수 있다. [연동 문서](https://docs.powersync.com/integration-guides/supabase-+-powersync) `profiles`·`groups`·`group_members` 만 넣고 초대는 뺀다. PowerSync 는 별도 복제 역할로 읽으므로 **RLS 가 적용되지 않는다고 보고** 같은 멤버십 조건을 Sync Streams 에 다시 쓴다. 필요한 `IN (SELECT ...)`, `INNER JOIN`, `IS NULL` 은 지원된다. [Queries](https://docs.powersync.com/sync/streams/queries), [Supported SQL](https://docs.powersync.com/sync/supported-sql) 스트림의 실제 실행은 3단계에서 확인한다.
 
@@ -252,35 +299,66 @@ abstract interface class GroupRepository {
 - 설정 파일은 `dart_defines.local.json`, `dart_defines.dev.json` 이고 커밋하지 않는다. `.gitignore` 의 `dart_defines*.json` 은 예시 파일도 막으므로 키 이름은 README 에 적는다.
 - Free 는 활성 프로젝트 2개, 1주 비활성 시 일시정지, 자동 백업 없음. [가격](https://supabase.com/pricing)
 - 앱에는 `SUPABASE_URL` 과 `SUPABASE_PUBLISHABLE_KEY` 만 넣는다. publishable key 는 공개돼도 되지만 RLS 가 유일한 방어선이 된다. secret key 는 RLS 를 우회하므로 앱·저장소·CI 어디에도 두지 않는다. 기존 `anon`/`service_role` 키는 2027년 초 폐기 예정이라 쓰지 않는다. [API keys](https://supabase.com/docs/guides/getting-started/api-keys)
-- 스키마는 마이그레이션 파일로만 바꾼다. 개발 프로젝트에는 사용자 승인 후 `supabase db push` 로 수동 배포한다. 공개 저장소이므로 배포용 비밀값을 CI 에 넣지 않는다.
+- 스키마는 마이그레이션 파일로만 바꾼다. 개발 프로젝트에는 사용자 승인 후 `supabase db push --remote` 로 수동 배포한다. CLI v3 는 `--remote` 가 없으면 **로컬**에 적용하고, 원격 변경은 확인을 묻는다. [v3 안내](https://supabase.com/docs/guides/local-development/cli/migrating-to-v3) `supabase config push` 는 쓰지 않는다. 로컬용 값(요청 한도 1000, localhost 주소)이 실제 프로젝트에 올라간다. 공개 저장소이므로 배포용 비밀값을 CI 에 넣지 않는다.
 
 ### 화면
 
-장보기가 첫 화면인 것은 그대로다. 앱바에 그룹 아이콘을 추가한다. 하단 탭은 가계부가 생기는 4단계에 넣는다.
+장보기가 첫 화면인 것은 그대로다. 앱바의 계정 아이콘을 **그룹 아이콘 하나로 바꾸고** 계정은 그룹 목록 앱바로 옮긴다. 하단 탭은 가계부가 생기는 4단계에 넣는다.
 
 ```
-장보기 ─[그룹 아이콘]─┬ 로그아웃 상태 → 이메일 → 코드 6자리 → (처음이면) 이름 → 그룹 목록
-                      └ 로그인 상태 ─────────────────────────────────────────→ 그룹 목록
-그룹 목록 ─ [만들기] [코드로 참여] [계정]
-그룹 상세 ─ 구성원 / 소유자: 초대 코드(복사·재발급·취소), 이름 변경, 내보내기, 넘기기, 삭제 / 구성원: 나가기
-계정 ─ 이름 변경, 로그아웃, 계정 삭제
+장보기 ─[그룹 아이콘]─ /groups (SignedInGate)
+          ├ 로그아웃 → 이메일 → 코드 6자리 ┐
+          ├ 이름 없음 → 이름 입력 ─────────┤ 같은 경로에서 상태에 따라 바뀜(2a 방식)
+          └ 준비됨 → 그룹 목록 ←───────────┘
+그룹 목록 ─ [만들기 시트] [코드로 참여 시트] [계정 /groups/account] → 상세 /groups/:groupId (이것도 SignedInGate)
+그룹 상세 ─ 구성원 목록, 이름
+   소유자: 초대 코드(보기·복사·재발급·취소), 이름 변경, 구성원별 내보내기·소유권 넘기기, 그룹 삭제
+   구성원: 나가기
 ```
 
-| 상황 | 동작 |
+`/groups/account` 는 `/groups/:groupId` 보다 먼저 선언한다. 소유자에게는 나가기 대신 "나가려면 먼저 소유권을 넘겨 주세요" 를 보인다(혼자면 그룹 삭제와 같다). 그룹이 여러 개여도 "현재 그룹" 개념은 두지 않는다(3단계).
+
+| 상태 | 화면 |
 | --- | --- |
-| 서버 설정 없음 | 그룹 화면에 "이 빌드에는 서버 설정이 없어요". 장보기는 정상 |
-| 오프라인 조회 | 캐시를 그대로 보이고 "오프라인이에요. 마지막으로 받은 정보예요" 표시 |
-| 오프라인 변경, 10초 시간 초과 | "인터넷에 연결한 뒤 다시 시도해 주세요". 입력값 유지, 같은 `requestId` 로 재시도 |
-| 틀린 로그인 코드 / 재요청 제한 | 입력칸 아래 "코드가 틀렸거나 만료됐어요" / 남은 초 표시 |
-| 참여 요청의 응답을 받지 못함 | 먼저 `accept_invite` 만 같은 `member_id` 로 다시 보낸다(기록을 반복하면 남은 횟수가 준다). `attempt_required` 가 오면 이미 참여해 기록이 지워졌을 수 있으므로 기록부터 다시 보낸다. 참여했다면 `already_member` 가 온다 |
-| 초대 `invalid` / 시도 기록 `false` / `group_full` | "코드가 틀렸거나 만료됐어요" / "잠시 후 다시 시도해 주세요" / "그룹 인원이 가득 찼어요" |
-| 내보내짐·그룹 삭제됨 | 다음 갱신에서 목록에서 사라진다. 상세 화면이면 목록으로 돌아가 안내 |
-| 변경 성공, 갱신 실패 | 실패로 표시하지 않는다. "변경됐어요. 목록은 연결되면 갱신돼요" |
-| 되돌릴 수 없는 동작 | 삭제·내보내기·나가기·넘기기는 확인 창. 계정 삭제는 "삭제" 입력 |
+| 서버 설정 없음 / 인증 오류 | "이 빌드에는 서버 설정이 없어요" / 오류와 다시 시도. 장보기는 정상 |
+| 캐시 없음 + 갱신 중 / 갱신 실패 | 진행 표시 / "그룹 정보를 아직 받지 못했어요" 와 다시 시도. **"그룹 없음" 으로 보이지 않게 한다** |
+| 캐시 없음 + 갱신 완료 | "아직 그룹이 없어요" 와 만들기·참여 버튼 |
+| 캐시 있음 + 오프라인 / 그 밖의 실패 | 목록 위에 "오프라인이에요. 마지막으로 받은 정보예요" / "새로 받지 못했어요. 마지막으로 받은 정보예요". 변경 버튼은 막지 않고 누르면 오류로 알린다 |
+| 상세를 보는 중 그룹이 사라짐(내보내짐, 삭제됨, 계정 전환) | 제자리에 "이 그룹을 볼 수 없어요. 나갔거나 삭제된 그룹이에요" 와 목록으로 버튼 |
+| 변경 실패 | 입력칸 아래나 확인 창 안에 이유 1개. 입력값 유지. 요청마다 10초 시간 초과 |
+| 변경 성공, 갱신 실패 | 실패로 표시하지 않고 목록에서 "변경됐어요. 목록은 연결되면 갱신돼요". 만들기·참여 뒤에도 상세로 가지 않는다(캐시에 아직 없음) |
+| 되돌릴 수 없는 동작 | 재발급·코드 취소·내보내기·넘기기·나가기·삭제는 확인 창. 창 안에서 실행하고 실패도 창 안에 보인다. 나가기·삭제 뒤 이동은 사라지지 않는 상세 화면 State 가 맡는다 |
 
-1단계에서 배운 점: 오류는 **해당 입력칸이나 버튼 옆에** 표시하고 장보기의 실행 취소 SnackBar 를 지우지 않는다(QA D1). 처리 중에는 버튼을 막아 두 번 보내지 않는다. 로그에는 오류 종류만 남기고 이메일·코드·토큰·이름은 남기지 않는다.
+**장보기가 아직 공유되지 않는다는 안내**: 그룹 목록(빈 상태 포함)과 상세 위쪽, 참여 시트에 항상 보인다. "장보기 목록은 아직 그룹과 공유되지 않아요. 지금은 이 휴대폰에만 저장돼요." 시기는 약속하지 않는다. 장보기 화면은 바꾸지 않는다.
 
-테스트용 Key: `shopping.openGroups`, `auth.email`, `auth.code`, `auth.displayName`, `auth.submit`, `auth.error`, `groups.screen`, `groups.create`, `groups.join`, `groups.offline`, `group.invite.code`, `account.signOut`, `account.delete`.
+**초대 코드**: 소유자가 "초대 코드 보기" 를 눌러야 요청한다(유효한 코드가 없으면 새로 만들어진다). `ABCD-EFGH`, 만료 날짜, 남은 인원을 보인다. 복사는 표시된 코드만 넣고 버튼 옆에 "복사했어요" 를 보인다. 구성원을 내보내거나 코드를 취소하면 화면에서도 지운다.
+
+**참여 흐름**: 저장소가 사용자 id 와 마지막으로 보낸 코드를 메모리에 기억한다. **같은 코드를 다시 보내면 `accept_invite` 부터** 보내 횟수를 아끼고, 다른 코드면 `register_invite_attempt` 부터 보낸다. 한 번 누를 때 요청은 최대 3개다.
+
+| 상황 | 앱 동작 | 문구·결과 |
+| --- | --- | --- |
+| 형식이 틀림(8자 아님, `U` 등) | 요청 0 | "코드 8자리를 확인해 주세요" |
+| 처음 보내는 코드 | 기록 → `true` 면 수락 | |
+| 기록이 `false` | 수락을 보내지 않음 | `rateLimited`: "코드는 1시간에 10번까지 확인할 수 있어요. 나중에 다시 시도해 주세요" |
+| `joined`, `already_member` | 갱신하고 시트를 닫은 뒤 상세로 이동. 둘을 구분하지 않는다(유실 뒤 재시도면 `already_member` 가 정상) | 성공 |
+| `invalid` | 시트 유지. 같은 코드의 재시도는 기록이 남아 있어 횟수를 쓰지 않는다 | `invalidInvite`: "코드가 틀렸거나 만료됐어요" |
+| `group_full` / `limit_reached` | 시트 유지. 서버가 기록을 지웠으므로 재시도는 `attempt_required` 를 거쳐 기록부터 다시 한다 | "그룹 인원이 가득 찼어요" / "그룹은 10개까지 참여할 수 있어요" |
+| 재시도의 수락이 `attempt_required` | 기록 → 수락을 한 번만 더 한다. 또 오면 `unknown` | 사용자에게 보이지 않음 |
+| `not_allowed`, 모르는 응답 | 멈춤. 다음 시도에는 새 `member_id` | `unknown` |
+| 기록이나 수락의 응답을 못 받음 | 자동 재시도 없이 멈춤. 사용자가 다시 누르면 위 "같은 코드" 규칙. 이미 참여했으면 `attempt_required` → 기록 → `already_member` | `offline`. `used_count` 는 1 |
+| 처리 중 두 번 탭, 키보드 완료 | 두 번째는 무시 | 저장소 호출 1회 |
+| 처리 중 시트를 닫거나 화면을 벗어남 | 요청은 끝까지 진행하고 성공하면 목록에 나타난다. 이동과 실패 안내는 하지 않는다. 다시 입력해도 안전하다 | |
+| 요청 사이에 로그아웃·계정 전환 | 다음 요청 전에 시작할 때의 사용자 id 와 비교해 다르면 중단한다. 비교하지 않으면 **다른 계정이 참여**할 수 있다 | `signedOut` |
+
+확인 창이 떠 있는 동안 세션이 끊기면 아래 화면만 로그인으로 바뀐다. 창에서 실행하면 이유를 보이고 닫을 수 있어야 한다. 갱신 상태 `done` 은 새 목록이 화면에 나간 뒤에 알린다(먼저 알리면 잠깐 "그룹 없음" 으로 보인다).
+
+멤버십은 (그룹, 사용자)로 유일하므로 `member_id` 는 한 번 누를 때마다 새로 만들어도 중복되지 않는다.
+
+1단계에서 배운 점: 오류는 **해당 입력칸이나 버튼 옆에** 표시하고 장보기의 실행 취소 SnackBar 를 지우지 않는다(QA D1). 그룹 화면은 SnackBar 를 쓰지 않는다. 로그에는 오류 종류만 남기고 이메일·코드·토큰·이름은 남기지 않는다.
+
+접근성: 아이콘 버튼에는 tooltip("그룹", "계정", "엄마 관리"), 결과·오류 문구에는 `liveRegion`, 초대 코드는 한 글자씩 읽히는 라벨("초대 코드 A B C D E F G H"), 역할은 색이 아니라 글자("소유자", "나")로 보인다.
+
+2b 의 테스트용 Key(2a 의 것은 유지하고 `shopping.openAccount` 만 제거): `shopping.openGroups`, `auth.gate`, `groups.screen`, `groups.openAccount`, `groups.create`, `groups.join`, `groups.notShared`, `groups.stale`, `groups.retry`, `groups.empty`, `groups.notice`, `groups.item.<id>`, `groupName.field`, `groupName.submit`, `join.code`, `join.submit`, `group.screen`, `group.gone`, `group.rename`, `group.leave`, `group.delete`, `group.member.<userId>`, `group.member.menu.<userId>`, `group.member.remove`, `group.member.makeOwner`, `group.invite.show`, `group.invite.code`, `group.invite.copy`, `group.invite.renew`, `group.invite.revoke`, `group.invite.error`, `confirm.submit`, `confirm.error`.
 
 ### 테스트 방식
 
@@ -303,26 +381,41 @@ abstract interface class GroupRepository {
 
 - 세션 삭제에 실패하면 설치 ID 를 새로 만들어 이전 세션을 쓸 수 없게 한다.
 - 로그인은 PKCE 대신 implicit 흐름을 쓴다. 링크를 쓰지 않아 PKCE 가 지킬 대상이 없고, 쓰면 검증값이 `shared_preferences` 에 남는다.
-- 2a 에는 그룹 화면이 없어 앱바에 계정 아이콘(`shopping.openAccount`)을 둔다. 2b 에서 그룹 아이콘으로 바꾼다.
+- 2a 에는 그룹 화면이 없어 앱바에 계정 아이콘(`shopping.openAccount`)을 둔다. 2b(T9)에서 그룹 아이콘으로 바꾼다.
 - 로그인·이름·계정은 한 경로(`/account`)에서 상태에 따라 바뀐다. 별도 화면 파일 대신 `presentation/widgets/` 의 폼으로 나눴다.
 - 연결 끊김 오류를 구분하고 테스트에서 가짜 서버를 쓰려고 `http`(이미 간접 의존성)를 직접 의존성에 추가했다.
 
 ## 사용자가 직접 준비할 것
 
-| # | 준비 | 비용 | 필요한 때 |
-| --- | --- | --- | --- |
-| P1 | Supabase CLI 설치 허락. Docker 엔진은 실행 중임을 확인함(Docker Desktop, 2026-12-22) | 없음. Docker Desktop 을 쓰면 라이선스 조건은 미확인 | **T1 전** |
-| P2 | Supabase 가입, 개발 프로젝트 생성(지역 선택), 로컬에서 `supabase login` | $0 | AC27 |
-| P3 | 도메인 구입 | 연 단위 유료, 금액은 등록 업체마다 다름(미확인) | AC27 |
-| P4 | Resend 가입, 도메인 DNS 인증, SMTP 값을 Supabase 대시보드에 직접 입력 | $0 (하루 100통) | AC27 |
-| P5 | Android SDK 설치 (stage-1 Q8 에서 2단계 시작 전으로 결정) | $0 | AC28 |
-| - | Apple Developer Program | 연 99 USD | **2단계에는 불필요.** 6단계 |
+T8~T11 에는 필요 없다. P2~P4 는 AC27, P5 는 AC28 에 필요하다. **비밀번호, DB 비밀번호, secret key, SMTP 키는 대화나 파일로 전달하지 않는다.** 비밀번호 관리자에 두고 화면이나 터미널 프롬프트에 직접 입력한다. Apple Developer Program(연 99 USD)은 2단계에 필요 없다.
 
-비밀번호, DB 비밀번호, secret key, SMTP 키는 대화나 파일로 전달하지 않는다.
+**P1. Supabase CLI·Docker** — 완료(2a).
+
+**P2. Supabase 개발 프로젝트** ($0. Free 는 활성 프로젝트 2개, 1주 비활성 시 일시정지, 자동 백업 없음. [가격](https://supabase.com/pricing))
+
+1. 새 프로젝트를 만든다. 지역은 나중에 바꿀 수 없고 서울(`ap-northeast-2`)을 고를 수 있다(Q12). [Regions](https://supabase.com/docs/guides/platform/regions)
+2. **Integrations > Data API** 의 설정: `Exposed schemas` 는 `public` 하나만(`graphql_public` 이 있으면 뺀다), `Automatically expose new tables` 는 끈다. 마이그레이션을 배포하기 **전에** 한다. [Data API](https://supabase.com/docs/guides/api/securing-your-api), [Schemas](https://supabase.com/docs/guides/api/using-custom-schemas)
+3. **Database > Extensions** 에서 `pg_graphql` 이 꺼져 있는지 본다. 새 프로젝트는 자동으로 켜지 않는다고 공지됐지만 실제 적용일은 미확인이라 눈으로 확인하고, 켜져 있으면 끈다. [공지](https://supabase.com/changelog/42180-breaking-change-pg-graphql-no-longer-enabled-automatically-within-approx-3-weeks-from-today), [pg_graphql](https://supabase.com/docs/guides/database/extensions/pg_graphql)
+4. **Authentication > Sign In / Providers**: 가입 허용 켬, 익명 로그인·수동 연결 끔. **Email** 에서 `Confirm email` 켬, `Email OTP expiration` 600초, 코드 길이 6(길이 항목의 화면 이름은 미확인). [설정](https://supabase.com/docs/guides/auth/general-configuration), [OTP](https://supabase.com/docs/guides/auth/auth-email-passwordless)
+5. **Settings > API Keys**(또는 `Connect`)에서 프로젝트 URL 과 publishable key 를 복사해 저장소 루트의 `dart_defines.dev.json` 을 직접 만든다. 키 이름은 README 와 같다. secret key 는 복사하지 않는다. [API keys](https://supabase.com/docs/guides/getting-started/api-keys)
+
+**P3. 도메인** — 등록 업체에서 구입한다(연 단위 유료, 금액 미확인). DNS 레코드를 직접 고칠 수 있어야 한다.
+
+**P4. Resend 와 메일** ($0. 하루 100통, 월 3,000통, 도메인 3개. [가격](https://resend.com/pricing))
+
+1. Resend **Domains > Add Domain** 에 `auth.<내 도메인>` 같은 하위 도메인을 넣고, `Records` 의 DKIM·SPF 레코드를 도메인 업체의 DNS 에 그대로 옮긴다. 보통 15분, 길면 72시간 걸린다. 인증 뒤 DMARC 도 추가한다. [도메인 추가](https://resend.com/docs/dashboard/domains/add-domain)
+2. Resend 에서 API key 를 만든다(보내기 전용 권한을 고를 수 있는지는 미확인).
+3. Supabase **Authentication > Notifications > Email > SMTP Settings** 에 보내는 주소(`no-reply@auth.<내 도메인>`)와 이름, host `smtp.resend.com`, port `465`, username `resend`, password 에 API key 를 넣고 저장한다. [Resend SMTP](https://resend.com/docs/send-with-supabase-smtp)
+4. **그다음** Email Templates 의 `Confirm sign up` 과 `Magic link or OTP` **둘 다** 제목을 "Nest 로그인 코드", 본문을 `supabase/templates/code.html` 의 내용으로 바꾼다. 새 Free 프로젝트는 3번을 하기 전에는 템플릿을 고칠 수 없고, 하나만 바꾸면 신규나 기존 사용자 중 한쪽에 링크가 간다. [템플릿](https://supabase.com/docs/guides/auth/auth-email-templates)
+5. **Authentication > Rate Limits** 에서 메일 한도가 시간당 30 이상인지 본다(기본 메일은 2). [변경](https://supabase.com/docs/guides/auth/rate-limits/change)
+
+**배포** (T12, 사용자가 터미널에서): `supabase login` → `supabase link <프로젝트 ref>` → `supabase db push --remote --dry-run` 으로 마이그레이션 3개를 확인 → `supabase db push --remote` 에서 승인.
+
+**P5. Android SDK** ($0, [Flutter 문서](https://docs.flutter.dev/platform-integration/android/setup)): Android Studio 설치 → SDK Manager 에서 API 36 과 Build-Tools, Command-line Tools, Emulator, Platform-Tools, CMake, NDK 설치 → `flutter doctor --android-licenses` → Device Manager 에서 ARM 이미지 에뮬레이터 생성 → `flutter doctor` 의 Android 항목에 오류가 없는지 확인. 용량은 미확인.
 
 ## 작업 분할
 
-예상은 stage-1 과 같은 기준의 작업 크기이며 실측이 아니다.
+예상은 stage-1 과 같은 기준의 작업 크기이며 실측이 아니다. T1~T7 은 완료됐다(2a). T8 부터는 한 행이 커밋 하나이고, 커밋마다 `flutter analyze` 와 `flutter test` 가 통과해야 한다.
 
 | ID | 작업 | 산출물 | 예상 |
 | --- | --- | --- | --- |
@@ -333,15 +426,25 @@ abstract interface class GroupRepository {
 | T5 | HTTP 침투·동시성 테스트, CI 의 별도 job | `test_backend/`, `ci.yml` | 4h |
 | T6 | 서버 설정, 클라이언트, 보안 저장소, auth domain·data 와 테스트, import 규칙 | `core/backend`, `features/auth/{domain,data}` | 4h |
 | T7 | 로그인·이름·계정 화면과 위젯 테스트 → **PR 2a** | `features/auth/presentation` | 4h |
-| T8 | 캐시 테이블, 그룹 domain·data 와 테스트(계정 격리, 늦은 응답) | `features/groups/{domain,data}` | 4h |
-| T9 | 그룹 목록·생성·참여 화면과 위젯 테스트 | `features/groups/presentation` | 4h |
-| T10 | 그룹 상세, 초대, 구성원 관리와 위젯 테스트 | 위와 같음 | 4h |
-| T11 | iOS E2E, 1단계 회귀, README 실행 방법 → **PR 2b** | `integration_test/group_flow_test.dart` | 3h |
-| T12 | 개발 프로젝트 배포와 실제 메일 확인, Android 설정(INTERNET 권한, 세션 백업 제외) | 설정, AC27·AC28 | 3h |
+| T8a | 공용 부분 정리(오프라인 오류 표시 외에 화면 동작 변화 없음): `AuthForm` → `SingleFieldForm`(제출 Key 를 인자로), `isOfflineError` 분리, 이름 200 코드포인트 상한, `SignedInGate` 추출. `refreshProfile` 의 조회에도 `retry(enabled: false)` 를 붙여 오프라인 오류를 바로 보인다 | `core/{widgets,backend,text}`, `features/auth`, `test/core/text/`(신규) | 3h |
+| T8b | 그룹 domain, 캐시 테이블 2개, `clearServerCache` 를 auth 저장소에 연결, 조회·갱신(격리, 늦은 응답, 번호)과 테스트 | `features/groups/{domain,data}`, `core/db` | 4h |
+| T8c | 변경 명령, 오류 분류, 참여 흐름과 테스트. 앱 저장소를 실제 서버에 붙인 테스트 | `features/groups/data`, `test_backend/group_repository_test.dart` | 4h |
+| T9 | 경로와 앱바 아이콘 교체, 그룹 목록·만들기·참여 시트, `FakeGroupRepository` 와 위젯 테스트. 2a 테스트의 `shopping.openAccount` 경로 수정 | `features/groups/presentation`, `core/router` | 4h |
+| T10a | 그룹 상세: 구성원, 이름 변경, 내보내기, 넘기기, 나가기, 삭제와 위젯 테스트 | 위와 같음 | 4h |
+| T10b | 초대 카드(보기·복사·재발급·취소), 접근성·큰 글자 검사 | 위와 같음 | 2h |
+| T11 | iOS E2E, 기존 E2E 경로 수정과 회귀, 오프라인 E2E 에 그룹 캐시 추가, README → **PR 2b** | `integration_test/group_flow_test.dart` | 4h |
+| T12a | Android 설정: main manifest 의 INTERNET 권한, 백업에서 세션 제외(`dataExtractionRules`, `fullBackupContent`) → AC28 | `android/app/src/main` | 2h |
+| T12b | 개발 프로젝트 점검 도구, 배포, 실제 메일 확인 → AC27 | `tool/check_dev_project.dart` | 3h |
+
+T12a: INTERNET 권한은 지금 debug·profile 에만 있어 release 빌드는 서버에 닿지 못한다. 보안 저장소는 SharedPreferences 에 암호문을 두므로 `sharedpref` 전체와 `install_id` 파일을 클라우드 백업·기기 간 이전에서 모두 뺀다. `allowBackup="false"` 는 장보기 백업까지 없애고 일부 기기의 기기 간 이전은 막지 못해 쓰지 않는다. [Auto Backup](https://developer.android.com/identity/data/autobackup)
+
+T12b: 지금의 `test_backend` 는 로컬 주소가 아니면 실행을 거부하고 Mailpit 에서 코드를 읽으므로 개발 프로젝트에는 쓸 수 없다. 이 안전장치는 그대로 두고 별도 도구를 만든다. 도구는 publishable key 만 쓰고 이메일과 코드는 사용자가 터미널에 직접 입력하며, 화면에 토큰·이메일을 출력하지 않고 끝나면 만든 계정 2개를 `delete_account` 로 지운다.
 
 ## 완료 기준 (AC)
 
 "로컬 스택" 은 `supabase start` 상태, A 는 소유자, B 는 구성원, C 는 외부인이다. `<defs>` 는 `--dart-define-from-file=dart_defines.local.json`.
+
+상태([2a QA](../qa/stage-2-report.md)): **2a 에서 통과** AC1~AC18, AC21, AC25. AC20 은 그룹 캐시만 남음. AC26 은 QA 뒤에 확인해 통과(PR 과 병합 후 `main` 모두 두 job success). **2b 에서 통과** AC19, AC20(나머지), AC22~AC24, AC29~AC33 과 다시 실행한 AC1~AC4, AC25. AC26 은 PR 의 CI 로 확인. **T12** AC27, AC28. 서버를 바꾸지 않으므로 AC5~AC17 은 CI 의 재실행, AC18 은 AC24 의 `auth_flow`·`qa_reinstall` 실행으로 갈음한다.
 
 | ID | 기준 | 검증 방법(명령·입력) | 기대 결과(수치) |
 | --- | --- | --- | --- |
@@ -363,16 +466,21 @@ abstract interface class GroupRepository {
 | AC16 | 계정 삭제 | B 가 있는 그룹의 A 가 삭제. A 의 기존 토큰으로 조회와 `save_profile` | B 가 소유자, `auth.users` 에 A 0행, A 의 이름 0건, 그룹·구성원 조회 0행, RPC 거부. 같은 이메일로 다시 가입하면 새 id |
 | AC17 | 로그인 | HTTP: Mailpit 메일로 로그인, 틀린 코드, 재사용, 60초 안 재요청 | 메일에 6자리 코드 1개와 링크 0개, 성공 1, 나머지 3회 거부 |
 | AC18 | 세션 저장 위치 | 시뮬레이터에서 로그인 후 앱 컨테이너 파일에서 refresh token 검색. 앱 삭제 후 재설치 | 0건. 재설치 후 로그아웃 상태 |
-| AC19 | 캐시 격리 | Repository 테스트: A 로 갱신 → 로그아웃 → C 로그인, A 의 응답을 로그아웃 뒤에 도착시킴 | C 에게 A 의 그룹 0건, 늦은 응답으로 쓴 행 0, `local_shopping_items` 변화 0 |
-| AC20 | 만료 토큰 오프라인 시작 | 로컬 스택의 토큰 수명을 짧게 해 로그인 → 만료 → `supabase stop` → 앱 재시작 → 스택 재기동 | 장보기 추가 성공, 그룹 캐시 1건, 로그인 유지, 재기동 뒤 갱신 성공 |
+| AC19 | 캐시 격리 | `flutter test test/features/groups/data test/features/auth/data`: ① A 로 갱신 → **그룹 저장소를 만들지 않고** auth 저장소로 로그아웃 ② 서버의 세션 거부 ③ A 의 응답을 C 로그인 뒤에 도착시킴 ④ 지우기를 건너뛴 A 의 행이 남은 채 C 로 조회·갱신 | ①② `cache_*` 3개 테이블 0행 ③ 늦은 응답으로 쓴 행 0 ④ C 에게 A 의 그룹 0건, 갱신 뒤 A 의 행 0. 모두 `local_shopping_items` 변화 0 |
+| AC20 | 만료 토큰 오프라인 시작 | `flutter test integration_test/qa_offline_session_test.dart -d <ID> <defs>`: 만료시킨 세션과 닿지 않는 주소로 앱을 다시 연 뒤 원래 주소로 연다(2a QA 의 방법) | 장보기 추가 성공, 로그인 유지, 그룹 1개와 `groups.stale` 1개 표시, 원래 주소에서 `groups.stale` 0개 |
 | AC21 | 인증 장애 격리 | 위젯 테스트: 서버 설정 없음, 보안 저장소 예외, 응답 없음 | 세 경우 모두 `shopping.screen` 1개, 추가 성공, 예외 0 |
-| AC22 | 실패 UI | 위젯 테스트: 각 변경에 offline·timeout·notAllowed 주입, 처리 중 두 번 탭, 실행 취소 SnackBar 가 뜬 채 실패 | 오류 1개 표시, 입력값 유지, 호출 1회, "실행 취소" 1개 유지 |
-| AC23 | 입력 검증 | 이름·그룹 이름(공백, 최대, 최대+1, 이모지), 코드 `abcd-efgh`, `ABCD EFGH`, `OIL0-1234`, 7자, `U` 포함 | 거부, 허용, 거부, 허용 / 앞의 둘은 같은 값, `01101234`, 거부, 거부 |
-| AC24 | iOS E2E | 전용 시뮬레이터에서 `flutter test integration_test/group_flow_test.dart -d <ID> <defs>`: A 로그인 → 그룹 생성 → 코드 발급 → 로그아웃 → B 로그인 → 참여. 1단계 E2E 2개도 파일별 실행 | 3개 모두 exit 0, 구성원 2명, 로컬 장보기 유지 |
+| AC22 | 실패 UI | `flutter test test/features/groups/presentation`: 변경 10종(만들기, 참여, 이름 변경, 코드 보기·재발급·취소, 내보내기, 넘기기, 나가기, 삭제)에 `offline`·`notAllowed` 를 각각 주입(20건). 처리 중 두 번 탭(10건). 실행 취소 SnackBar 가 뜬 채 만들기 실패. 변경은 성공하고 갱신만 실패 | 20건 모두 이유 1개 표시, 입력이 있는 3종은 값 유지. 두 번 탭은 저장소 호출 1회. "실행 취소" 1개 유지. 갱신만 실패하면 오류 0, `groups.notice` 1 |
+| AC23 | 입력 검증 | `flutter test test/features/groups/domain test/core/text`: 그룹 이름(공백, 30자, 31자, 이모지 30개, 가족 이모지 30개=210 코드포인트, 숨은 문자만), 코드 `abcd-efgh`, `ABCD EFGH`, `OIL0-1234`, 7자, 9자, `U` 포함. 틀린 형식은 참여 시트에서도 제출 | 이름: 거부, 허용, 거부, 허용, 거부, 거부 / 코드: 앞의 둘은 같은 값, `01101234`, 거부 3. 시트에서 저장소 호출 0 |
+| AC24 | iOS E2E | 전용 시뮬레이터에서 `flutter test integration_test/group_flow_test.dart -d <ID> <defs>`: 장보기 1개 추가 → A 로그인 → 그룹 생성 → 코드 보기 → 로그아웃 → B 로그인 → 소문자로 코드 입력해 참여. `app_smoke`, `shopping_flow`, `auth_flow`, `qa_offline_session` 도 파일별 실행하고 `qa_reinstall` 은 seed·check 순서로 실행 | 7회 실행 모두 exit 0. 상세에 구성원 2명, B 에게 그룹 1개, 로그아웃 직후 `cache_*` 0행, 장보기 1개 유지 |
 | AC25 | 비밀값·계층 | `git grep -nE "sb_secret_[A-Za-z0-9]|eyJ[A-Za-z0-9_-]{20,}"`, `git ls-files 'dart_defines*' '*.env' 'supabase/.temp'`, `import_rules_test.dart`, 생성 파일을 뺀 `lib` 의 `wc -l` | 0건, 0개, 위반 0, 모두 250줄 이하 |
 | AC26 | CI | PR 의 GitHub Actions: 기존 job + 서버 job(`supabase test db`, `flutter test test_backend <defs>`) | 두 job 모두 success, 저장소 비밀값 사용 0 |
-| AC27 | 실제 메일 (**조건부**: P2~P4) | 개발 프로젝트에 배포, 팀원이 아닌 주소로 로그인. 노출 스키마가 `public` 뿐이고 `pg_graphql` 이 꺼져 있는지 확인(여러 RPC 를 한 트랜잭션에 묶으면 참여를 둘로 나눈 의미가 없어진다). AC5~AC7 을 개발 프로젝트에 재실행 | 코드 수신·로그인 성공, 침투 결과 동일. **3단계 시작 전 필수** |
-| AC28 | Android (**조건부**: P5) | 에뮬레이터에서 AC24 | exit 0. SDK 가 없으면 미검증으로 표시 |
+| AC27 | 실제 메일과 개발 프로젝트 (**조건부**: P2~P4) | ① `supabase db diff --remote` ② `dart run tool/check_dev_project.dart dart_defines.dev.json` 에 팀원이 아닌 주소 2개(A, C)와 받은 코드를 입력. 도구는 비로그인 조회 4·RPC 12, C 의 A 그룹 조회(AC5 의 6개 쿼리), C 의 직접 쓰기 12, `Accept-Profile: graphql_public` 조회, `/graphql/v1` 호출을 한다 ③ iPhone 이나 시뮬레이터에서 `dart_defines.dev.json` 으로 로그인 | ① 차이 0 ② 메일 2통에 코드 1개·링크 0개, 비로그인 16회와 직접 쓰기 12회 모두 거부, C 에게 A 의 행 0(A 자신은 1행 이상), `graphql_public` 과 GraphQL 거부(여러 RPC 를 한 트랜잭션에 묶으면 참여를 둘로 나눈 의미가 없어진다), 끝난 뒤 계정 2개 삭제 ③ 로그인 성공. **3단계 구현 시작 전 필수** |
+| AC28 | Android (**조건부**: P5) | `adb reverse tcp:54321 tcp:54321` 과 `adb reverse tcp:54324 tcp:54324` 로 로컬 스택을 연결([문서](https://developer.android.com/develop/ui/views/layout/webapps/access-local-server))하고 에뮬레이터에서 `app_smoke`, `shopping_flow`, `auth_flow`, `group_flow` 를 파일별 실행. `flutter build apk --release` 뒤 합쳐진 manifest 확인 | 4개 모두 exit 0. release 에 INTERNET 권한 1, 백업 규칙 2종 지정. SDK 가 없으면 통과가 아니라 **미검증**으로 표시 |
+| AC29 | 참여 흐름 | `flutter test test/features/groups/data`(가짜 서버, 요청 순서 기록): "참여 흐름" 표의 응답별 경우. 기록 응답 유실 뒤 재시도, 수락 응답 유실 뒤 재시도, `invalid` 뒤 같은 코드, 기록과 수락 사이의 계정 전환 포함 | 요청 순서와 결과가 표와 같음. 기록 `false` 뒤 수락 0회, 한 번에 최대 3회, 같은 코드 재시도의 첫 요청은 수락, 계정 전환 뒤 추가 요청 0회 |
+| AC30 | 갱신 순서 | 같은 폴더: 갱신 1 을 붙잡은 채 이름 변경 → 갱신 2 완료 → 갱신 1 도착. 갱신 2 가 실패하고 갱신 1 이 도착하는 경우 | 첫 경우 새 이름 유지, 갱신 1 로 쓴 행 0. 둘째 경우 갱신 1 의 결과가 저장됨 |
+| AC31 | 화면 상태와 접근성 | `flutter test test/features/groups/presentation`: "상태" 표의 각 행, 로그아웃·이름 없음, 그룹 2개, 글자 크기 2배(320x568). 목록·상세·시트 2개에 `labeledTapTargetGuideline`, `androidTapTargetGuideline` 적용 | 상태별 지정 문구 1개, 갱신 전에 `groups.empty` 0개, 그룹 2개면 항목 2개, `groups.notShared` 는 목록·빈 상태·상세·참여 시트에 1개씩, 넘침 0, 지침 위반 0 |
+| AC32 | 앱 구현과 실제 서버 | `flutter test test_backend/group_repository_test.dart <defs>`: 앱의 저장소로 생성 → 초대 → 참여 → 이름 변경 → 넘기기 → 나가기 → 삭제. 수락 요청은 서버에 전달하고 응답만 버린 뒤 재시도 | exit 0. 재시도 결과 성공, 구성원 2명, 남은 초대 9명. 나간 뒤 그 사용자의 캐시 0건 |
+| AC33 | 만들기 재시도 | AC29 의 폴더와 만들기 시트: 응답 유실 뒤 같은 이름으로, 고친 이름으로 다시 제출 | 두 요청의 `group_id`·`member_id` 가 같음. 고친 경우에만 `rename_group` 1회 |
 
 ## 리스크·안전
 
@@ -381,10 +489,19 @@ abstract interface class GroupRepository {
 | RLS·RPC 실수(definer RPC 의 사용자 확인 누락 포함) | **다른 가족의 데이터 노출** | 쓰기는 RPC 만, 거부가 기본, AC5~AC9·AC14 를 CI 에서 매번 실행, reviewer 필수 확인 |
 | 도메인 준비 지연, 메일 스팸 처리·한도 초과, Free 프로젝트 일시정지 | 로그인·그룹 변경 불가 | 장보기는 영향 없음. 개발은 로컬 스택으로 계속하고 AC27 만 보류, 일시정지는 수동 재개 |
 | Keychain 이 서명·시뮬레이터 설정에 따라 실패, Android 백업에서 복원한 세션을 읽지 못함 | 로그인 유지 불가 | T1 에서 확인, 백업에서 세션 제외, 읽기 실패 시 로그아웃 처리, AC21 로 장보기 격리 |
-| 개발 서버에 파괴적 명령(`db reset --linked`, 원격 테스트) | 데이터 삭제 | 로컬에서만 실행. 원격 `db push` 는 매번 사용자 승인 |
+| 개발 서버에 파괴적 명령(`db reset --remote`, `test db --remote`) | 데이터 삭제 | 로컬에서만 실행. 원격 `db push` 는 매번 사용자 승인. T12b 도구는 자기가 만든 계정만 지운다 |
+| 사용자가 그룹에 들어가면 장보기가 공유된다고 생각함 | 가족이 목록을 못 보고 장을 봄 | 그룹 화면에 항상 안내(AC31). 3단계 전에는 외부에 배포하지 않는다 |
+| 캐시의 구성원 이름이 Android 백업에 포함됨(장보기와 같은 DB 파일) | 다른 사람의 이름이 사용자의 백업에 남음 | 세션은 백업에서 빠지므로 복원 뒤 로그아웃 상태로 시작하고, 이때 `cache_*` 를 비운다 |
 | 로그인이 메일 코드뿐이라 심사용 계정을 주기 어려움 | 심사 지연 | 6단계에서 심사용 로그인 방법 설계 |
 
-## 열린 질문 (모두 추천안으로 확정)
+## 확정된 질문 (2b, 추천안으로 확정)
+
+| # | 질문 | 선택지 | 추천 |
+| --- | --- | --- | --- |
+| Q11 | 준비물(P2~P5)이 없을 때 PR 2b 를 어떻게 할까 | **A.** T8~T11 로 PR 2b 를 병합하고 T12 는 준비된 뒤 작은 PR 로 분리. AC27·AC28 은 "미검증" 으로 표시 / **B.** 모두 끝날 때까지 PR 2b 를 열어 둠 / **C.** Android 설정(T12a)만 확인 없이 2b 에 포함 | **A.** 그룹 화면은 로컬 스택으로 모두 검증되고, PR 을 오래 열어 두면 3단계 설계와 어긋난다. 3단계 **설계**는 진행하되 **구현**은 AC27 통과 전에 시작하지 않는다. AC28 은 3단계를 막지 않지만 README 에 Android 미확인을 유지한다. C 는 확인하지 못한 설정이 들어간다 |
+| Q12 | 개발 프로젝트의 지역은 어디로 할까(나중에 못 바꿈) | **A.** 서울 / **B.** 도쿄 등 다른 지역 | **A.** 사용자와 가장 가깝다. 3단계 PowerSync 서버의 지역 선택지는 미확인이나, 개발 프로젝트는 새로 만들어 옮길 수 있어 되돌리는 비용이 작다 |
+
+## 확정된 질문 (2단계 전체, 추천안으로 확정)
 
 | # | 질문 | 추천 | 다르게 정하면 |
 | --- | --- | --- | --- |

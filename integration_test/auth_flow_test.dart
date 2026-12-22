@@ -26,7 +26,7 @@ void main() {
     final directory = Directory.systemTemp.createTempSync('nest_auth_e2e');
     addTearDown(() => directory.deleteSync(recursive: true));
 
-    Future<ProviderContainer> openAccount() async {
+    Future<ProviderContainer> openGroups() async {
       final container = ProviderContainer(
         overrides: [
           databasePathProvider.overrideWith(
@@ -42,7 +42,7 @@ void main() {
         ),
       );
       await tester.pumpUntilFound(key('shopping.input.name'));
-      await tester.tap(key('shopping.openAccount'));
+      await tester.tap(key('shopping.openGroups'));
       return container;
     }
 
@@ -60,20 +60,22 @@ void main() {
     }
 
     final email = newEmail();
-    final first = await openAccount();
+    final first = await openGroups();
     await tester.pumpUntilFound(key('auth.email'));
     await submit('auth.email', email);
     await tester.pumpUntilFound(key('auth.code'));
     await submit('auth.code', (await readMail(email)).code);
     await tester.pumpUntilFound(key('auth.displayName'));
     await submit('auth.displayName', '엄마');
-    await tester.pumpUntilFound(key('account.name'));
+    await tester.pumpUntilFound(key('groups.screen'));
 
     final session = Supabase.instance.client.auth.currentSession!;
     expect(await _filesContaining(session.refreshToken!), isEmpty);
     await closeApp(first);
 
-    final second = await openAccount();
+    final second = await openGroups();
+    await tester.pumpUntilFound(key('groups.openAccount'));
+    await tester.tap(key('groups.openAccount'));
     await tester.pumpUntilFound(key('account.name'));
     expect(find.text('엄마'), findsOneWidget);
     expect(find.text(email), findsOneWidget);
@@ -86,7 +88,7 @@ void main() {
     await tester.pumpUntilFound(key('auth.email'));
     await closeApp(second);
 
-    final third = await openAccount();
+    final third = await openGroups();
     await tester.pumpUntilFound(key('auth.email'));
     await closeApp(third);
   });

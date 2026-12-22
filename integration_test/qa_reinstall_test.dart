@@ -29,7 +29,7 @@ void main() {
     debugPrint('QA $_phase: 시작 전 Keychain 세션 ${before.length}개');
 
     final app = await tester.openApp(directory);
-    await tester.tap(byName('shopping.openAccount'));
+    await tester.tap(byName('shopping.openGroups'));
     if (_phase == 'seed') {
       await tester.signInThroughUi();
       expect(await _storage.readAll(), isNotEmpty);

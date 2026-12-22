@@ -633,11 +633,688 @@ class CachedProfilesCompanion extends UpdateCompanion<CachedProfileRow> {
   }
 }
 
+class $CachedGroupsTable extends CachedGroups
+    with TableInfo<$CachedGroupsTable, CachedGroupRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CachedGroupsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, accountId, name];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cache_groups';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CachedGroupRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CachedGroupRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedGroupRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+    );
+  }
+
+  @override
+  $CachedGroupsTable createAlias(String alias) {
+    return $CachedGroupsTable(attachedDatabase, alias);
+  }
+}
+
+class CachedGroupRow extends DataClass implements Insertable<CachedGroupRow> {
+  final String id;
+
+  /// 이 사본을 받은 계정.
+  final String accountId;
+  final String name;
+  const CachedGroupRow({
+    required this.id,
+    required this.accountId,
+    required this.name,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['account_id'] = Variable<String>(accountId);
+    map['name'] = Variable<String>(name);
+    return map;
+  }
+
+  CachedGroupsCompanion toCompanion(bool nullToAbsent) {
+    return CachedGroupsCompanion(
+      id: Value(id),
+      accountId: Value(accountId),
+      name: Value(name),
+    );
+  }
+
+  factory CachedGroupRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedGroupRow(
+      id: serializer.fromJson<String>(json['id']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      name: serializer.fromJson<String>(json['name']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'accountId': serializer.toJson<String>(accountId),
+      'name': serializer.toJson<String>(name),
+    };
+  }
+
+  CachedGroupRow copyWith({String? id, String? accountId, String? name}) =>
+      CachedGroupRow(
+        id: id ?? this.id,
+        accountId: accountId ?? this.accountId,
+        name: name ?? this.name,
+      );
+  CachedGroupRow copyWithCompanion(CachedGroupsCompanion data) {
+    return CachedGroupRow(
+      id: data.id.present ? data.id.value : this.id,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      name: data.name.present ? data.name.value : this.name,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedGroupRow(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, accountId, name);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedGroupRow &&
+          other.id == this.id &&
+          other.accountId == this.accountId &&
+          other.name == this.name);
+}
+
+class CachedGroupsCompanion extends UpdateCompanion<CachedGroupRow> {
+  final Value<String> id;
+  final Value<String> accountId;
+  final Value<String> name;
+  final Value<int> rowid;
+  const CachedGroupsCompanion({
+    this.id = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CachedGroupsCompanion.insert({
+    required String id,
+    required String accountId,
+    required String name,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       accountId = Value(accountId),
+       name = Value(name);
+  static Insertable<CachedGroupRow> custom({
+    Expression<String>? id,
+    Expression<String>? accountId,
+    Expression<String>? name,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (accountId != null) 'account_id': accountId,
+      if (name != null) 'name': name,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CachedGroupsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? accountId,
+    Value<String>? name,
+    Value<int>? rowid,
+  }) {
+    return CachedGroupsCompanion(
+      id: id ?? this.id,
+      accountId: accountId ?? this.accountId,
+      name: name ?? this.name,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedGroupsCompanion(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('name: $name, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CachedGroupMembersTable extends CachedGroupMembers
+    with TableInfo<$CachedGroupMembersTable, CachedGroupMemberRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CachedGroupMembersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _groupIdMeta = const VerificationMeta(
+    'groupId',
+  );
+  @override
+  late final GeneratedColumn<String> groupId = GeneratedColumn<String>(
+    'group_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
+  @override
+  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
+    'display_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _roleMeta = const VerificationMeta('role');
+  @override
+  late final GeneratedColumn<String> role = GeneratedColumn<String>(
+    'role',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    accountId,
+    groupId,
+    userId,
+    displayName,
+    role,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cache_group_members';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CachedGroupMemberRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('group_id')) {
+      context.handle(
+        _groupIdMeta,
+        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_groupIdMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_displayNameMeta);
+    }
+    if (data.containsKey('role')) {
+      context.handle(
+        _roleMeta,
+        role.isAcceptableOrUnknown(data['role']!, _roleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_roleMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CachedGroupMemberRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedGroupMemberRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      groupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}group_id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      )!,
+      role: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}role'],
+      )!,
+    );
+  }
+
+  @override
+  $CachedGroupMembersTable createAlias(String alias) {
+    return $CachedGroupMembersTable(attachedDatabase, alias);
+  }
+}
+
+class CachedGroupMemberRow extends DataClass
+    implements Insertable<CachedGroupMemberRow> {
+  final String id;
+  final String accountId;
+  final String groupId;
+  final String userId;
+  final String displayName;
+  final String role;
+  const CachedGroupMemberRow({
+    required this.id,
+    required this.accountId,
+    required this.groupId,
+    required this.userId,
+    required this.displayName,
+    required this.role,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['account_id'] = Variable<String>(accountId);
+    map['group_id'] = Variable<String>(groupId);
+    map['user_id'] = Variable<String>(userId);
+    map['display_name'] = Variable<String>(displayName);
+    map['role'] = Variable<String>(role);
+    return map;
+  }
+
+  CachedGroupMembersCompanion toCompanion(bool nullToAbsent) {
+    return CachedGroupMembersCompanion(
+      id: Value(id),
+      accountId: Value(accountId),
+      groupId: Value(groupId),
+      userId: Value(userId),
+      displayName: Value(displayName),
+      role: Value(role),
+    );
+  }
+
+  factory CachedGroupMemberRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedGroupMemberRow(
+      id: serializer.fromJson<String>(json['id']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      groupId: serializer.fromJson<String>(json['groupId']),
+      userId: serializer.fromJson<String>(json['userId']),
+      displayName: serializer.fromJson<String>(json['displayName']),
+      role: serializer.fromJson<String>(json['role']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'accountId': serializer.toJson<String>(accountId),
+      'groupId': serializer.toJson<String>(groupId),
+      'userId': serializer.toJson<String>(userId),
+      'displayName': serializer.toJson<String>(displayName),
+      'role': serializer.toJson<String>(role),
+    };
+  }
+
+  CachedGroupMemberRow copyWith({
+    String? id,
+    String? accountId,
+    String? groupId,
+    String? userId,
+    String? displayName,
+    String? role,
+  }) => CachedGroupMemberRow(
+    id: id ?? this.id,
+    accountId: accountId ?? this.accountId,
+    groupId: groupId ?? this.groupId,
+    userId: userId ?? this.userId,
+    displayName: displayName ?? this.displayName,
+    role: role ?? this.role,
+  );
+  CachedGroupMemberRow copyWithCompanion(CachedGroupMembersCompanion data) {
+    return CachedGroupMemberRow(
+      id: data.id.present ? data.id.value : this.id,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
+      role: data.role.present ? data.role.value : this.role,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedGroupMemberRow(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('groupId: $groupId, ')
+          ..write('userId: $userId, ')
+          ..write('displayName: $displayName, ')
+          ..write('role: $role')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, accountId, groupId, userId, displayName, role);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedGroupMemberRow &&
+          other.id == this.id &&
+          other.accountId == this.accountId &&
+          other.groupId == this.groupId &&
+          other.userId == this.userId &&
+          other.displayName == this.displayName &&
+          other.role == this.role);
+}
+
+class CachedGroupMembersCompanion
+    extends UpdateCompanion<CachedGroupMemberRow> {
+  final Value<String> id;
+  final Value<String> accountId;
+  final Value<String> groupId;
+  final Value<String> userId;
+  final Value<String> displayName;
+  final Value<String> role;
+  final Value<int> rowid;
+  const CachedGroupMembersCompanion({
+    this.id = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.groupId = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.role = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CachedGroupMembersCompanion.insert({
+    required String id,
+    required String accountId,
+    required String groupId,
+    required String userId,
+    required String displayName,
+    required String role,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       accountId = Value(accountId),
+       groupId = Value(groupId),
+       userId = Value(userId),
+       displayName = Value(displayName),
+       role = Value(role);
+  static Insertable<CachedGroupMemberRow> custom({
+    Expression<String>? id,
+    Expression<String>? accountId,
+    Expression<String>? groupId,
+    Expression<String>? userId,
+    Expression<String>? displayName,
+    Expression<String>? role,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (accountId != null) 'account_id': accountId,
+      if (groupId != null) 'group_id': groupId,
+      if (userId != null) 'user_id': userId,
+      if (displayName != null) 'display_name': displayName,
+      if (role != null) 'role': role,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CachedGroupMembersCompanion copyWith({
+    Value<String>? id,
+    Value<String>? accountId,
+    Value<String>? groupId,
+    Value<String>? userId,
+    Value<String>? displayName,
+    Value<String>? role,
+    Value<int>? rowid,
+  }) {
+    return CachedGroupMembersCompanion(
+      id: id ?? this.id,
+      accountId: accountId ?? this.accountId,
+      groupId: groupId ?? this.groupId,
+      userId: userId ?? this.userId,
+      displayName: displayName ?? this.displayName,
+      role: role ?? this.role,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (groupId.present) {
+      map['group_id'] = Variable<String>(groupId.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
+    if (role.present) {
+      map['role'] = Variable<String>(role.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedGroupMembersCompanion(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('groupId: $groupId, ')
+          ..write('userId: $userId, ')
+          ..write('displayName: $displayName, ')
+          ..write('role: $role, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $ShoppingItemsTable shoppingItems = $ShoppingItemsTable(this);
   late final $CachedProfilesTable cachedProfiles = $CachedProfilesTable(this);
+  late final $CachedGroupsTable cachedGroups = $CachedGroupsTable(this);
+  late final $CachedGroupMembersTable cachedGroupMembers =
+      $CachedGroupMembersTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -645,6 +1322,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     shoppingItems,
     cachedProfiles,
+    cachedGroups,
+    cachedGroupMembers,
   ];
 }
 
@@ -1036,6 +1715,422 @@ typedef $$CachedProfilesTableProcessedTableManager =
       CachedProfileRow,
       PrefetchHooks Function()
     >;
+typedef $$CachedGroupsTableCreateCompanionBuilder =
+    CachedGroupsCompanion Function({
+      required String id,
+      required String accountId,
+      required String name,
+      Value<int> rowid,
+    });
+typedef $$CachedGroupsTableUpdateCompanionBuilder =
+    CachedGroupsCompanion Function({
+      Value<String> id,
+      Value<String> accountId,
+      Value<String> name,
+      Value<int> rowid,
+    });
+
+class $$CachedGroupsTableFilterComposer
+    extends Composer<_$AppDatabase, $CachedGroupsTable> {
+  $$CachedGroupsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CachedGroupsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CachedGroupsTable> {
+  $$CachedGroupsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CachedGroupsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CachedGroupsTable> {
+  $$CachedGroupsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+}
+
+class $$CachedGroupsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CachedGroupsTable,
+          CachedGroupRow,
+          $$CachedGroupsTableFilterComposer,
+          $$CachedGroupsTableOrderingComposer,
+          $$CachedGroupsTableAnnotationComposer,
+          $$CachedGroupsTableCreateCompanionBuilder,
+          $$CachedGroupsTableUpdateCompanionBuilder,
+          (
+            CachedGroupRow,
+            BaseReferences<_$AppDatabase, $CachedGroupsTable, CachedGroupRow>,
+          ),
+          CachedGroupRow,
+          PrefetchHooks Function()
+        > {
+  $$CachedGroupsTableTableManager(_$AppDatabase db, $CachedGroupsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CachedGroupsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CachedGroupsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CachedGroupsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> accountId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CachedGroupsCompanion(
+                id: id,
+                accountId: accountId,
+                name: name,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String accountId,
+                required String name,
+                Value<int> rowid = const Value.absent(),
+              }) => CachedGroupsCompanion.insert(
+                id: id,
+                accountId: accountId,
+                name: name,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CachedGroupsTable, CachedGroupRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CachedGroupsTable,
+                    CachedGroupRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CachedGroupsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CachedGroupsTable,
+      CachedGroupRow,
+      $$CachedGroupsTableFilterComposer,
+      $$CachedGroupsTableOrderingComposer,
+      $$CachedGroupsTableAnnotationComposer,
+      $$CachedGroupsTableCreateCompanionBuilder,
+      $$CachedGroupsTableUpdateCompanionBuilder,
+      (
+        CachedGroupRow,
+        BaseReferences<_$AppDatabase, $CachedGroupsTable, CachedGroupRow>,
+      ),
+      CachedGroupRow,
+      PrefetchHooks Function()
+    >;
+typedef $$CachedGroupMembersTableCreateCompanionBuilder =
+    CachedGroupMembersCompanion Function({
+      required String id,
+      required String accountId,
+      required String groupId,
+      required String userId,
+      required String displayName,
+      required String role,
+      Value<int> rowid,
+    });
+typedef $$CachedGroupMembersTableUpdateCompanionBuilder =
+    CachedGroupMembersCompanion Function({
+      Value<String> id,
+      Value<String> accountId,
+      Value<String> groupId,
+      Value<String> userId,
+      Value<String> displayName,
+      Value<String> role,
+      Value<int> rowid,
+    });
+
+class $$CachedGroupMembersTableFilterComposer
+    extends Composer<_$AppDatabase, $CachedGroupMembersTable> {
+  $$CachedGroupMembersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CachedGroupMembersTableOrderingComposer
+    extends Composer<_$AppDatabase, $CachedGroupMembersTable> {
+  $$CachedGroupMembersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CachedGroupMembersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CachedGroupMembersTable> {
+  $$CachedGroupMembersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get groupId =>
+      $composableBuilder(column: $table.groupId, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get role =>
+      $composableBuilder(column: $table.role, builder: (column) => column);
+}
+
+class $$CachedGroupMembersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CachedGroupMembersTable,
+          CachedGroupMemberRow,
+          $$CachedGroupMembersTableFilterComposer,
+          $$CachedGroupMembersTableOrderingComposer,
+          $$CachedGroupMembersTableAnnotationComposer,
+          $$CachedGroupMembersTableCreateCompanionBuilder,
+          $$CachedGroupMembersTableUpdateCompanionBuilder,
+          (
+            CachedGroupMemberRow,
+            BaseReferences<
+              _$AppDatabase,
+              $CachedGroupMembersTable,
+              CachedGroupMemberRow
+            >,
+          ),
+          CachedGroupMemberRow,
+          PrefetchHooks Function()
+        > {
+  $$CachedGroupMembersTableTableManager(
+    _$AppDatabase db,
+    $CachedGroupMembersTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CachedGroupMembersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CachedGroupMembersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CachedGroupMembersTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> accountId = const Value.absent(),
+                Value<String> groupId = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<String> displayName = const Value.absent(),
+                Value<String> role = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CachedGroupMembersCompanion(
+                id: id,
+                accountId: accountId,
+                groupId: groupId,
+                userId: userId,
+                displayName: displayName,
+                role: role,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String accountId,
+                required String groupId,
+                required String userId,
+                required String displayName,
+                required String role,
+                Value<int> rowid = const Value.absent(),
+              }) => CachedGroupMembersCompanion.insert(
+                id: id,
+                accountId: accountId,
+                groupId: groupId,
+                userId: userId,
+                displayName: displayName,
+                role: role,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CachedGroupMembersTable, CachedGroupMemberRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CachedGroupMembersTable,
+                    CachedGroupMemberRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CachedGroupMembersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CachedGroupMembersTable,
+      CachedGroupMemberRow,
+      $$CachedGroupMembersTableFilterComposer,
+      $$CachedGroupMembersTableOrderingComposer,
+      $$CachedGroupMembersTableAnnotationComposer,
+      $$CachedGroupMembersTableCreateCompanionBuilder,
+      $$CachedGroupMembersTableUpdateCompanionBuilder,
+      (
+        CachedGroupMemberRow,
+        BaseReferences<
+          _$AppDatabase,
+          $CachedGroupMembersTable,
+          CachedGroupMemberRow
+        >,
+      ),
+      CachedGroupMemberRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -1044,6 +2139,10 @@ class $AppDatabaseManager {
       $$ShoppingItemsTableTableManager(_db, _db.shoppingItems);
   $$CachedProfilesTableTableManager get cachedProfiles =>
       $$CachedProfilesTableTableManager(_db, _db.cachedProfiles);
+  $$CachedGroupsTableTableManager get cachedGroups =>
+      $$CachedGroupsTableTableManager(_db, _db.cachedGroups);
+  $$CachedGroupMembersTableTableManager get cachedGroupMembers =>
+      $$CachedGroupMembersTableTableManager(_db, _db.cachedGroupMembers);
 }
 
 // **************************************************************************
