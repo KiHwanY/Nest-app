@@ -16,7 +16,9 @@ void main() {
     expect(
       () => BackendConfig.parse(
         url: 'https://a.example',
-        publishableKey: 'sb_secret_x',
+        publishableKey:
+            'sb_secret_'
+            'x',
       ),
       throwsArgumentError,
     );

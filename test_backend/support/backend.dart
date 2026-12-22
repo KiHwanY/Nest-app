@@ -150,8 +150,11 @@ Future<String> inviteCode(
   return (reply.rows.single! as Map<String, Object?>)['code']! as String;
 }
 
-/// 참여 결과의 상태 값.
+/// 참여 결과의 상태 값. 시도를 기록하지 못하면 `rate_limited`.
 Future<String> join(TestUser user, String code) async {
+  final attempt = await user.rpc('register_invite_attempt', {'code': code});
+  if (attempt.body == false) return 'rate_limited';
+  if (!attempt.isOk) throw StateError('시도 기록 실패: $attempt');
   final reply = await user.rpc('accept_invite', {
     'member_id': newUuid(),
     'code': code,

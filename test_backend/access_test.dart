@@ -105,6 +105,7 @@ void main() {
       'transfer_ownership': {...group, 'user_id': member.id},
       'get_or_create_invite': group,
       'revoke_invite': group,
+      'register_invite_attempt': {'code': code},
       'accept_invite': {'member_id': newUuid(), 'code': code},
       'delete_account': {},
     };
@@ -119,6 +120,75 @@ void main() {
       final reply = await outsider.rpc(name, {'target': groupId});
       expect(reply.status, 404, reason: '$name $reply');
     }
+  });
+
+  // PostgREST 는 함수가 끝난 뒤 필터를 적용하고, 필터가 오류를 내면 되돌린다.
+  // 끝이 '\' 인 like 는 앞부분이 맞을 때만 오류를 내므로 결과를 골라 되돌릴 수 있다.
+  final attacks = {
+    '틀렸을 때만 되돌리기': (r'pgrst_scalar->>status=like.i*\', 400),
+    '맞았을 때만 되돌리기': (r'pgrst_scalar->>status=like.j*\', 200),
+    '항상 거부되기': ('pgrst_scalar->>status=match.[', 400),
+  };
+  for (final MapEntry(key: name, value: (filter, wrongStatus))
+      in attacks.entries) {
+    test('필터로 추측 제한을 우회할 수 없다: $name', () async {
+      final thief = await signIn(name: '추측하는 사람');
+      Future<Reply> accept(String value) => thief.rpc(
+        'accept_invite?${Uri.encodeFull(filter)}',
+        {'member_id': newUuid(), 'code': value},
+      );
+
+      final registered = <Object?>[];
+      for (var i = 0; i < 12; i++) {
+        final guess = 'ZZZZZZ${i.toString().padLeft(2, '0')}';
+        final attempt = await thief.rpc('register_invite_attempt', {
+          'code': guess,
+        });
+        registered.add(attempt.body);
+        if (attempt.body == true) {
+          // 공격이 실제로 의도한 대로 동작하는지 확인한다.
+          expect((await accept(guess)).status, wrongStatus);
+        }
+      }
+      expect(registered, [...List.filled(10, true), false, false]);
+
+      // 한도를 넘으면 올바른 코드도 기록되지 않아 확인조차 할 수 없다.
+      expect(
+        (await thief.rpc('register_invite_attempt', {'code': code})).body,
+        isFalse,
+      );
+      await accept(code);
+      final plain = await thief.rpc('accept_invite', {
+        'member_id': newUuid(),
+        'code': code,
+      });
+      expect(plain.reason, 'attempt_required');
+      expect((await thief.select('groups')).rows, isEmpty);
+    });
+  }
+
+  test('시도 기록을 건너뛰거나 되돌리면 맞는 코드와 틀린 코드의 응답이 같다', () async {
+    final thief = await signIn(name: '추측하는 사람');
+    for (final undo in [null, 'pgrst_scalar=eq.x', 'select=missing']) {
+      final replies = <String>[];
+      for (final guess in ['ZZZZZZZZ', code]) {
+        if (undo != null) {
+          final attempt = await thief.rpc(
+            'register_invite_attempt?${Uri.encodeFull(undo)}',
+            {'code': guess},
+          );
+          expect(attempt.isOk, isFalse, reason: '$undo $attempt');
+        }
+        final reply = await thief.rpc('accept_invite', {
+          'member_id': newUuid(),
+          'code': guess,
+        });
+        expect(reply.reason, 'attempt_required', reason: '$undo');
+        replies.add('$reply');
+      }
+      expect(replies.toSet(), hasLength(1));
+    }
+    expect((await thief.select('groups')).rows, isEmpty);
   });
 
   test('계정을 지우면 남은 토큰으로 아무것도 할 수 없다', () async {

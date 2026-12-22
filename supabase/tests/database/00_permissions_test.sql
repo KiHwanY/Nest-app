@@ -9,7 +9,7 @@ select set_eq(
   $$ values ('accept_invite(uuid,text)'), ('create_group(uuid,uuid,text)'),
      ('delete_account()'), ('delete_group(uuid)'), ('get_or_create_invite(uuid,boolean)'),
      ('leave_group(uuid)'), ('private.my_group_ids()'), ('private.my_peer_ids()'),
-     ('remove_member(uuid,uuid)'), ('rename_group(uuid,text)'), ('revoke_invite(uuid)'),
+     ('register_invite_attempt(text)'), ('remove_member(uuid,uuid)'), ('rename_group(uuid,text)'), ('revoke_invite(uuid)'),
      ('save_profile(text)'), ('transfer_ownership(uuid,uuid)') $$,
   '로그인한 사용자가 실행할 수 있는 함수는 허용 목록과 같다');
 

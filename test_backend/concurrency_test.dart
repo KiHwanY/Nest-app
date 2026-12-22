@@ -64,12 +64,12 @@ void main() {
       final code = await inviteCode(owner, groupId);
       await join(member, code);
 
-      final replies = await Future.wait([
+      final replies = await Future.wait<Object>([
         owner.rpc('delete_account'),
-        joiner.rpc('accept_invite', {'member_id': newUuid(), 'code': code}),
+        join(joiner, code),
         member.rpc('leave_group', {'group_id': groupId}),
       ]);
-      expect(replies.first.isOk, isTrue, reason: '${replies.first}');
+      expect((replies.first as Reply).isOk, isTrue, reason: '${replies.first}');
 
       for (final user in [member, joiner]) {
         final groups = await user.select('groups');

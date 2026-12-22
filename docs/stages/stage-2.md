@@ -104,7 +104,14 @@ stage-1 에서 미룬 질문의 답이다. 계정은 **그룹을 쓸 때만** �
 | 응답 | 없음·만료·취소·횟수 초과를 구분하지 않고 `invalid` |
 | 저장 | 평문. 소유자가 다시 볼 수 있어야 하고, 짧은 코드는 해시해도 전수 계산이 가능하다. 테이블은 앱에서 읽을 수 없다 |
 
-**`accept_invite` 는 틀린 코드에 예외를 던지지 않고 상태 값을 돌려준다.** 예외를 던지면 트랜잭션이 되돌아가 실패 횟수 기록도 사라진다. 또 횟수를 세기 전에 **사용자 단위 잠금**(`pg_advisory_xact_lock`)을 잡는다. 잠그지 않으면 요청을 동시에 보내 10회 제한을 넘길 수 있다. 1인당 그룹 10개 제한(`create_group`, `accept_invite`)도 같은 잠금으로 지킨다.
+**참여는 두 요청으로 나눈다**(2026-12-22 QA 에서 우회를 찾아 변경, 사용자 승인).
+
+1. `register_invite_attempt(code)`: 코드를 시도 기록에 남긴다. 코드가 맞는지는 알려주지 않고, 1시간에 10건을 넘으면 기록하지 않고 `false` 를 돌려준다.
+2. `accept_invite(member_id, code)`: 기록된 코드만 확인한다. 기록이 없으면 초대를 조회하기 전에 `attempt_required` 로 거부한다. 맞는 코드의 기록은 지워 횟수로 세지 않는다.
+
+PostgREST 는 함수가 끝난 뒤 URL 의 필터를 적용하고, 필터가 오류를 내면 트랜잭션을 되돌린다. 처음 설계처럼 한 요청에서 확인과 기록을 같이 하면, 결과가 `invalid` 일 때만 오류를 내는 필터로 틀린 기록만 지울 수 있었다. 나누면 2번을 되돌려도 1번 기록이 남고, 1번을 되돌리면 2번이 거부된다. 함수 안에서는 URL 의 필터를 볼 수 없어 필터를 거부하는 방법은 쓸 수 없다. **앞으로도 되돌려지면 안 되는 기록은 그 결과를 알려주는 요청과 분리한다.**
+
+횟수를 세기 전에 **사용자 단위 잠금**(`pg_advisory_xact_lock`)을 잡는다. 잠그지 않으면 요청을 동시에 보내 10회 제한을 넘길 수 있다. 1인당 그룹 10개 제한(`create_group`, `accept_invite`)도 같은 잠금으로 지킨다.
 
 ### 결정 6: 세션과 오프라인 시작
 
@@ -189,9 +196,9 @@ abstract interface class GroupRepository {
 | `groups` | `id`, `name`, `updated_at`, `deleted_at` | |
 | `group_members` | `id`, `group_id`, `user_id`, `role`, `joined_at`, `updated_at`, `deleted_at` | `(group_id, user_id)` UNIQUE, `user_id → profiles.id`, 살아 있는 `owner` 는 그룹당 1명(부분 UNIQUE), `user_id` 인덱스 |
 | `group_invites` | `id`, `group_id`, `code`, `expires_at`, `used_count`, `max_uses`, `revoked_at`, `created_at` | `code` UNIQUE. 동기화 대상 아님 |
-| `private.invite_attempts` | `user_id`, `attempted_at` | 1시간 지난 행은 다음 호출 때 정리. 동기화 대상 아님 |
+| `private.invite_attempts` | `user_id`, `code`, `attempted_at` | 1시간 지난 행은 다음 호출 때 정리. 동기화 대상 아님 |
 
-이름 길이는 앱이 grapheme 으로 세고, 서버는 공백 제거 후 1~200 코드포인트만 검사한다. 이모지 하나가 여러 코드포인트라 서버가 더 느슨해야 한다.
+이름 길이는 앱이 grapheme 으로 세고, 서버는 숨은 문자와 공백을 정리한 뒤 1~200 코드포인트이고 보이는 글자가 있는지 검사한다(앱의 `core/text/visible_text.dart` 와 같은 규칙). 이모지 하나가 여러 코드포인트라 서버가 더 느슨해야 한다.
 
 | 대상 | anon | authenticated 읽기 | authenticated 쓰기 |
 | --- | --- | --- | --- |
@@ -206,7 +213,8 @@ abstract interface class GroupRepository {
 | `create_group(group_id, member_id, name)` | 로그인 | 그룹과 소유자 행 생성. 같은 id 를 본인이 다시 보내면 성공으로 응답. 1인당 그룹 10개 |
 | `rename_group`, `delete_group` | 소유자 | 삭제는 그룹·멤버 soft delete, 초대 취소 |
 | `get_or_create_invite(group_id, renew)`, `revoke_invite` | 소유자 | 유효 코드 1개 유지 |
-| `accept_invite(member_id, code)` | 로그인 | `joined` / `already_member` / `invalid` / `rate_limited` / `group_full` / `limit_reached`. 초대·그룹 행을 잠가 동시 참여에도 횟수와 정원을 지킨다. 이미 구성원이면 횟수를 쓰지 않고, 나갔던 사람은 기존 행을 되살려 `member` 로 둔다 |
+| `register_invite_attempt(code)` | 로그인 | 확인할 코드를 기록하면 `true`, 1시간 10건을 넘으면 `false` |
+| `accept_invite(member_id, code)` | 로그인 | `joined` / `already_member` / `invalid` / `group_full` / `limit_reached`. 기록되지 않은 코드는 `attempt_required`. 초대·그룹 행을 잠가 동시 참여에도 횟수와 정원을 지킨다. 이미 구성원이면 횟수를 쓰지 않고, 나갔던 사람은 기존 행을 되살려 `member` 로 둔다 |
 | `leave_group` | 구성원 | 소유자는 혼자일 때만 가능하고 그룹도 삭제된다. 다른 사람이 있으면 먼저 소유권을 넘긴다 |
 | `remove_member` | 소유자 | 자신은 불가. 초대 자동 취소 |
 | `transfer_ownership` | 소유자 | 한 트랜잭션에서 역할 교환 |
@@ -264,7 +272,8 @@ abstract interface class GroupRepository {
 | 오프라인 조회 | 캐시를 그대로 보이고 "오프라인이에요. 마지막으로 받은 정보예요" 표시 |
 | 오프라인 변경, 10초 시간 초과 | "인터넷에 연결한 뒤 다시 시도해 주세요". 입력값 유지, 같은 `requestId` 로 재시도 |
 | 틀린 로그인 코드 / 재요청 제한 | 입력칸 아래 "코드가 틀렸거나 만료됐어요" / 남은 초 표시 |
-| 초대 `invalid` / `rate_limited` / `group_full` | "코드가 틀렸거나 만료됐어요" / "잠시 후 다시 시도해 주세요" / "그룹 인원이 가득 찼어요" |
+| 참여 요청의 응답을 받지 못함 | 먼저 `accept_invite` 만 같은 `member_id` 로 다시 보낸다(기록을 반복하면 남은 횟수가 준다). `attempt_required` 가 오면 이미 참여해 기록이 지워졌을 수 있으므로 기록부터 다시 보낸다. 참여했다면 `already_member` 가 온다 |
+| 초대 `invalid` / 시도 기록 `false` / `group_full` | "코드가 틀렸거나 만료됐어요" / "잠시 후 다시 시도해 주세요" / "그룹 인원이 가득 찼어요" |
 | 내보내짐·그룹 삭제됨 | 다음 갱신에서 목록에서 사라진다. 상세 화면이면 목록으로 돌아가 안내 |
 | 변경 성공, 갱신 실패 | 실패로 표시하지 않는다. "변경됐어요. 목록은 연결되면 갱신돼요" |
 | 되돌릴 수 없는 동작 | 삭제·내보내기·나가기·넘기기는 확인 창. 계정 삭제는 "삭제" 입력 |
@@ -346,7 +355,7 @@ abstract interface class GroupRepository {
 | AC8 | 함수 권한 | pgTAP: `public`·`private` 의 definer 함수 목록, `search_path`, `anon` 의 execute, RLS 켜짐 여부 | 허용 목록과 차이 0, `search_path` 미지정 0, anon 허용 0, RLS 꺼진 테이블 0 |
 | AC9 | 소유자 전용 RPC | B 와 C 가 이름 변경, 삭제, 초대 발급·취소, 내보내기, 넘기기 호출(12회) | 12회 모두 `not_allowed`, 없는 그룹 id 의 응답과 같음 |
 | AC10 | 초대 수명 | 만료, 취소, 재발급 전 코드, 11번째 사용, 없는 코드 | 5회 모두 `invalid`, 구성원 증가 0 |
-| AC11 | 추측 제한 | 한 계정이 틀린 코드 10회 후 올바른 코드 입력. 시도 시각을 61분 전으로 바꾸고 재시도. 다른 계정은 틀린 코드 30개를 동시에 전송 | 11번째 `rate_limited`, 이후 `joined`. 동시 전송은 `invalid` 10, `rate_limited` 20 |
+| AC11 | 추측 제한 | 한 계정이 틀린 코드 10회 후 올바른 코드 입력. 시도 시각을 61분 전으로 바꾸고 재시도. 다른 계정은 틀린 코드 30개를 동시에 전송. 결과에 따라 오류가 나는 필터를 붙여 반복, 1번 요청을 생략하거나 되돌린 뒤 2번 호출 | 11번째 기록 거부, 이후 `joined`. 동시 전송은 확인 10, 거부 20. 필터를 붙여도 10건까지만 확인되고 참여 0. 생략·되돌리기는 맞는 코드와 틀린 코드의 응답이 같음 |
 | AC12 | 동시 참여 | 남은 횟수가 1인 코드로 5명이 동시에 참여. 정원이 1 남은 그룹도 반복 | 각각 `joined` 1, 나머지 4 거부 |
 | AC13 | 재시도 안전 | 같은 id 로 `create_group` 2회, 같은 사용자가 `accept_invite` 2회 | 그룹 1, 소유자 1, `used_count` 1 |
 | AC14 | 내보내기·탈퇴 | A 가 B 를 내보낸 뒤 B 가 기존 토큰으로 조회, 기존 코드로 참여 | 조회 0행, `invalid`. 원본 멤버 행은 `deleted_at` 과 함께 1행 |
@@ -362,7 +371,7 @@ abstract interface class GroupRepository {
 | AC24 | iOS E2E | 전용 시뮬레이터에서 `flutter test integration_test/group_flow_test.dart -d <ID> <defs>`: A 로그인 → 그룹 생성 → 코드 발급 → 로그아웃 → B 로그인 → 참여. 1단계 E2E 2개도 파일별 실행 | 3개 모두 exit 0, 구성원 2명, 로컬 장보기 유지 |
 | AC25 | 비밀값·계층 | `git grep -nE "sb_secret_[A-Za-z0-9]|eyJ[A-Za-z0-9_-]{20,}"`, `git ls-files 'dart_defines*' '*.env' 'supabase/.temp'`, `import_rules_test.dart`, 생성 파일을 뺀 `lib` 의 `wc -l` | 0건, 0개, 위반 0, 모두 250줄 이하 |
 | AC26 | CI | PR 의 GitHub Actions: 기존 job + 서버 job(`supabase test db`, `flutter test test_backend <defs>`) | 두 job 모두 success, 저장소 비밀값 사용 0 |
-| AC27 | 실제 메일 (**조건부**: P2~P4) | 개발 프로젝트에 배포, 팀원이 아닌 주소로 로그인. AC5~AC7 을 개발 프로젝트에 재실행 | 코드 수신·로그인 성공, 침투 결과 동일. **3단계 시작 전 필수** |
+| AC27 | 실제 메일 (**조건부**: P2~P4) | 개발 프로젝트에 배포, 팀원이 아닌 주소로 로그인. 노출 스키마가 `public` 뿐이고 `pg_graphql` 이 꺼져 있는지 확인(여러 RPC 를 한 트랜잭션에 묶으면 참여를 둘로 나눈 의미가 없어진다). AC5~AC7 을 개발 프로젝트에 재실행 | 코드 수신·로그인 성공, 침투 결과 동일. **3단계 시작 전 필수** |
 | AC28 | Android (**조건부**: P5) | 에뮬레이터에서 AC24 | exit 0. SDK 가 없으면 미검증으로 표시 |
 
 ## 리스크·안전

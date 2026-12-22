@@ -57,6 +57,7 @@ create unique index group_invites_one_active_idx on public.group_invites (group_
 create table private.invite_attempts (
   id bigint generated always as identity primary key,
   user_id uuid not null,
+  code text not null,
   attempted_at timestamptz not null default now()
 );
 

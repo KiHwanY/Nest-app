@@ -40,12 +40,22 @@ begin
 end
 $$;
 
+-- 보이지 않는 이름, 여러 줄 이름, 글자 방향을 뒤집는 이름을 막는다.
+-- 앱의 lib/core/text/visible_text.dart 와 같은 규칙이다.
 create function private.clean_name(value text) returns text
 language plpgsql immutable set search_path = '' as $$
 declare
-  cleaned text := btrim(value, E' \t\r\n');
+  -- 지우는 문자: 소프트 하이픈, 방향 제어, 폭 없는 공백, 한글 채움 문자, 빈 점자 등
+  hidden constant text := U&'[\00AD\061C\115F\1160\17B4\17B5\180E\200B\200E\200F'
+    || U&'\202A-\202E\2060-\206F\2800\3164\FEFF\FFA0]';
+  -- 이모지와 일부 문자 체계에 필요해 남기지만, 이것만으로는 이름이 될 수 없다.
+  joiners constant text := U&'[ \034F\180B-\180D\200C\200D\FE00-\FE0F\FFF9-\FFFB'
+    || U&'\+01D173-\+01D17A\+0E0001-\+0E01EF]';
+  cleaned text := btrim(regexp_replace(
+    regexp_replace(value, hidden, '', 'g'), '[[:cntrl:][:space:]]+', ' ', 'g'));
 begin
-  if cleaned is null or char_length(cleaned) not between 1 and 200 then
+  if cleaned is null or char_length(cleaned) not between 1 and 200
+    or regexp_replace(cleaned, joiners, '', 'g') = '' then
     perform private.fail('invalid_name');
   end if;
   return cleaned;
