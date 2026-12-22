@@ -19,7 +19,7 @@ const _storage = FlutterSecureStorage(
   ),
 );
 
-/// 2단계 AC20 의 2a 범위. 서버를 끄지 않고 닿지 않는 주소로 오프라인을
+/// 2단계 AC20. 서버를 끄지 않고 닿지 않는 주소로 오프라인을
 /// 흉내 내며, 저장된 access token 을 만료된 것으로 바꿔 만료를 흉내 낸다.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -40,8 +40,13 @@ void main() {
     Finder tile(String name) => find.widgetWithText(ShoppingItemTile, name);
 
     final first = await tester.openApp(directory);
-    await tester.tap(byName('shopping.openAccount'));
+    await tester.tap(byName('shopping.openGroups'));
     final email = await tester.signInThroughUi();
+    await tester.tapWhenFound('groups.create');
+    await tester.pumpUntilFound(byName('groupName.field'));
+    await tester.enterText(byName('groupName.field'), '우리집');
+    await tester.tap(byName('groupName.submit'));
+    await tester.pumpUntilFound(byName('group.screen'));
     await tester.closeApp(first);
 
     // 저장된 세션의 access token 만 만료된 것으로 바꾼다.
@@ -66,7 +71,10 @@ void main() {
     await tester.enterText(byName('shopping.input.name'), '우유');
     await tester.tap(byName('shopping.input.add'));
     await tester.pumpUntilFound(tile('우유'));
-    await tester.tap(byName('shopping.openAccount'));
+    await tester.tap(byName('shopping.openGroups'));
+    await tester.pumpUntilFound(byName('groups.stale'));
+    expect(find.text('우리집'), findsOneWidget);
+    await tester.tapWhenFound('groups.openAccount');
     await tester.pumpUntilFound(byName('account.name'));
     // 갱신 실패가 지나간 뒤에도 로그인 상태여야 한다.
     for (var i = 0; i < 80; i++) {
@@ -79,8 +87,8 @@ void main() {
     await tester.closeApp(second);
 
     final third = await tester.openApp(directory);
-    await tester.tap(byName('shopping.openAccount'));
-    await tester.pumpUntilFound(byName('account.name'));
+    await tester.tap(byName('shopping.openGroups'));
+    await tester.pumpUntilFound(find.text('우리집'));
     for (
       var i = 0;
       i < 300 && Supabase.instance.client.auth.currentSession!.isExpired;
@@ -91,19 +99,27 @@ void main() {
     expect(Supabase.instance.client.auth.currentSession!.isExpired, isFalse);
     final rows = await Supabase.instance.client.from('profiles').select();
     expect(rows.single['display_name'], '엄마');
+    for (
+      var i = 0;
+      i < 100 && byName('groups.stale').evaluate().isNotEmpty;
+      i++
+    ) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(byName('groups.stale'), findsNothing);
+    expect(find.text('우리집'), findsOneWidget);
     await tester.closeApp(third);
 
     // 오프라인 로그아웃은 로컬에서 끝나고, 다시 연결해도 로그아웃 상태다.
     final fourth = await tester.openApp(directory, overrides: offline);
-    await tester.tap(byName('shopping.openAccount'));
-    await tester.pumpUntilFound(byName('account.signOut'));
+    await tester.openAccount();
     await tester.tap(byName('account.signOut'));
     await tester.pumpUntilFound(byName('auth.email'));
     await tester.closeApp(fourth);
 
     final fifth = await tester.openApp(directory);
     expect(tile('우유'), findsOneWidget);
-    await tester.tap(byName('shopping.openAccount'));
+    await tester.tap(byName('shopping.openGroups'));
     await tester.pumpUntilFound(byName('auth.email'));
     await tester.closeApp(fifth);
   });

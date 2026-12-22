@@ -211,3 +211,23 @@
 - 미완료: 열린 질문 Q11, Q12 와 승인 대기. 커밋하지 않았다.
 
 ---
+
+## 2026-12-22 18:59 ~ 19:15 (약 16분)
+
+| 항목 | 내용 |
+| --- | --- |
+| 브랜치 | `feature/stage-2b-groups (from main)` |
+| 작업 디렉터리 | `/Users/kihwan/etc/nest` |
+| 변경 규모 | 56 files changed, 6180 insertions(+), 305 deletions(-) (커밋 기준, 미커밋 E2E 제외) |
+| 커밋 | `f4d5813` |
+
+### 요청
+- 2단계 2b(그룹·초대 화면)를 추천안대로 구현. 도중에 이어서 할 수 있는 상태로 중단 요청.
+
+### 처리 결과
+- 입력 폼과 로그인 관문을 공용으로 빼고, 그룹 캐시·변경 명령·참여 흐름(`lib/features/groups/data`)과 목록·상세·초대·참여 화면을 추가했다. (자동 생성 파일 포함)
+- `flutter test` 206개 통과. `test_backend` 는 화면 작업 전에 통과했고 그 뒤로 다시 실행하지 않았다.
+- `integration_test/group_flow_test.dart` 를 새로 써서 시뮬레이터에서 통과. 이 파일과 기존 E2E 경로 변경은 아직 커밋하지 않았다.
+- 미완료: 나머지 E2E(`app_smoke`, `shopping_flow`, `auth_flow`, `qa_offline_session`, `qa_reinstall`) 실행, 화면 눈으로 확인, README, reviewer, QA, PR·CI·병합.
+
+---

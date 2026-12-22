@@ -47,8 +47,25 @@ extension AccountApp on WidgetTester {
     if (Supabase.instance.isInitialized) await Supabase.instance.dispose();
   }
 
-  /// 계정 화면에서 메일 코드로 로그인하고 이름을 저장한다.
-  Future<String> signInThroughUi() async {
+  Future<void> tapWhenFound(String name) async {
+    await pumpUntilFound(byName(name));
+    await ensureVisible(byName(name));
+    await pump();
+    await tap(byName(name));
+  }
+
+  /// 로그인한 상태의 장보기 화면에서 계정 화면으로 간다.
+  Future<void> openAccount() async {
+    await tapWhenFound('shopping.openGroups');
+    await tapWhenFound('groups.openAccount');
+    await pumpUntilFound(byName('account.name'));
+  }
+
+  /// 로그인 화면에서 메일 코드로 로그인하고 이름을 저장한다.
+  Future<String> signInThroughUi({
+    String name = '엄마',
+    String destination = 'groups.screen',
+  }) async {
     Future<void> submit(String field, String text) async {
       await enterText(byName(field), text);
       await tap(byName('auth.submit'));
@@ -60,8 +77,8 @@ extension AccountApp on WidgetTester {
     await pumpUntilFound(byName('auth.code'));
     await submit('auth.code', (await readMail(email)).code);
     await pumpUntilFound(byName('auth.displayName'));
-    await submit('auth.displayName', '엄마');
-    await pumpUntilFound(byName('account.name'));
+    await submit('auth.displayName', name);
+    await pumpUntilFound(byName(destination));
     return email;
   }
 }
