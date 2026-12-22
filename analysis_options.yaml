@@ -1,0 +1,15 @@
+include: package:very_good_analysis/analysis_options.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    # 코드 생성 파일은 직접 수정하지 않으므로 검사하지 않는다.
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+
+linter:
+  rules:
+    # 외부에 배포하는 패키지가 아니라 앱이므로 모든 공개 멤버에 문서를 강제하지 않는다.
+    public_member_api_docs: false

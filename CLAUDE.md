@@ -21,12 +21,13 @@
 | --- | --- |
 | 프레임워크 | Flutter (최신 stable) + Dart (null safety, strict lint) |
 | 상태관리 | Riverpod (코드 생성 방식, `riverpod_annotation` + `riverpod_generator`) |
-| 로컬 DB | SQLite (drift 또는 동기화 엔진이 제공하는 SQLite 계층) |
+| UI 패키지 | `material_ui` (Flutter 3.50 부터 Material 이 별도 패키지. `package:flutter/material.dart` 대신 사용) |
+| 로컬 DB | SQLite (1단계에서 `powersync` + `drift` + `drift_sqlite_async` 로 구성) |
 | 라우팅 | go_router |
 | 모델/직렬화 | freezed + json_serializable |
 | 테스트 | flutter_test(단위·위젯), integration_test(E2E) |
-| 린트 | very_good_analysis 또는 flutter_lints 엄격 설정 |
-| 동기화 엔진 | **미확정** — 0단계에서 `docs/decisions/001-sync-engine.md` 로 결정 |
+| 린트 | very_good_analysis |
+| 동기화 엔진 | **PowerSync + Supabase** — [ADR 001](docs/decisions/001-sync-engine.md) (2026-12-22 확정) |
 
 동기화 엔진 선정 조건: 무료 티어 또는 셀프호스팅 가능 / Flutter SDK 공식 지원 / 오프라인 쓰기 지원 / 충돌 해결 방식 명확 / 가능하면 PostgreSQL 이외 백엔드도 검토.
 
@@ -91,7 +92,7 @@ docs/
 
 ```bash
 flutter pub get
-dart run build_runner build -d
+dart run build_runner build
 flutter test
 flutter analyze
 flutter run

@@ -1,6 +1,6 @@
 # ADR 001 — 동기화 엔진 선정
 
-> 상태: **제안됨 (사용자 결정 대기)**
+> 상태: **승인됨** — 2026-12-22 사용자가 1순위(PowerSync + Supabase)로 확정
 > 작성: architect / 작성일·근거 확인일: 2026-12-21
 > 관련: [architecture.md](../architecture.md), [stage-0.md](../stages/stage-0.md)
 
@@ -32,7 +32,7 @@ Nest 는 local-first 앱이다. UI 는 로컬 SQLite 만 읽고, 쓰기는 로�
 - 쓰기 권한: 백엔드가 강제한다. Supabase 조합에서는 업로더가 Supabase 클라이언트로 쓰고 **RLS** 가 쓰기를 검사한다. Flutter 데모 있음(`demos/supabase-todolist`, `demos/supabase-todolist-drift`). [Supabase + PowerSync](https://docs.powersync.com/integration-guides/supabase-+-powersync)
 - drift: `drift_sqlite_async` 0.3.1(발행자 powersync.com, drift >=2.28.0 <3.0.0). PowerSync 문서상 ORM 지원은 **beta**. local-only 테이블에 `viewName` 을 쓰면 `watch()` 가 갱신되지 않을 수 있어 `transformTableUpdates` 가 필요하다. 마이그레이션 처리는 문서에 없음(미확인). [Flutter ORM support](https://docs.powersync.com/client-sdks/orms/flutter-orm-support), [pub.dev/drift_sqlite_async](https://pub.dev/packages/drift_sqlite_async)
 - 비용: Cloud Free $0(월 2GB 동기화, 500MB 호스팅, 동시 접속 50, **1주 비활성 시 프로젝트 비활성화**), Pro $49/월부터. 셀프호스팅 Open Edition 무료. [가격](https://www.powersync.com/pricing)
-- 라이선스: 클라이언트 SDK Apache-2.0, 서버(PowerSync Service)는 **FSL-1.1-ALv2**(경쟁 서비스 제공 금지, 2년 후 Apache-2.0 전환). Open Edition 문서는 beta 로 표기. [Licensing overview](https://www.powersync.com/legal/overview), [Self-hosting](https://docs.powersync.com/intro/self-hosting)
+- 라이선스: 클라이언트 SDK Apache-2.0, 서버(PowerSync Service)도 **Apache-2.0**(2026-11-03 에 FSL-1.1-ALv2 에서 전환. 그 전에 나온 버전은 해당 버전의 LICENSE 를 따름). Open Edition 문서는 beta 로 표기. [Licensing terms](https://www.powersync.com/legal/licensing-terms), [LICENSE](https://github.com/powersync-ja/powersync-service/blob/main/LICENSE) (2026-12-22 확인), [Self-hosting](https://docs.powersync.com/intro/self-hosting)
 - 백엔드: Postgres, MongoDB, MySQL, SQL Server, Azure DocumentDB(alpha). [가격 페이지 Open Edition 항목](https://www.powersync.com/pricing)
 - 조합할 Supabase Free: 프로젝트 2개, DB 500MB, Auth 50,000 MAU, Edge Functions 50만 회, **1주 비활성 시 일시정지**. [Supabase 가격](https://supabase.com/pricing)
 
@@ -80,7 +80,7 @@ Nest 는 local-first 앱이다. UI 는 로컬 SQLite 만 읽고, 쓰기는 로�
 | Flutter SDK 공식·성숙도 | **공식**, 2.6.5, 모바일 안정, 웹 beta | 없음(커뮤니티 패키지 discontinued) | 개인 검증 발행자, 최근 발행 13~24개월 전 | **공식**, 7.3.0 | 커뮤니티(비공식) | 커뮤니티 | 커뮤니티 |
 | 오프라인 쓰기 | O (영속 업로드 큐) | X (읽기 경로만) | O | O (기본 활성 큐) | O | X (embedded replica) / Dart 미확인 | 미확인 |
 | 충돌 해결 | 기본 **필드 단위 LWW**(서버 수신 순), 백엔드에서 커스텀 | 해당 없음(앱 책임) | HLC 기반, 병합 단위 미확인(행 단위 추정) | 문서 단위 LWW | 미확인(조건 미달로 조사 생략) | 해당 없음 | 미확인 |
-| 셀프호스팅 | O (FSL-1.1-ALv2, Open Edition beta) | O (조사 범위 밖) | O (필수) | X | O (Sync Gateway) | O (libSQL) | 미확인 |
+| 셀프호스팅 | O (Apache-2.0, Open Edition beta) | O (조사 범위 밖) | O (필수) | X | O (Sync Gateway) | O (libSQL) | 미확인 |
 | 백엔드 종류 | Postgres, MongoDB, MySQL, SQL Server | Postgres | Postgres 또는 SQLite(Dart 서버) | Firestore(NoSQL) | Couchbase(NoSQL) | libSQL(SQLite) | Instant(자체) |
 | 그룹 권한(서버) | 읽기: Sync Streams(멤버십 조인) / 쓰기: 백엔드(RLS) | 해당 없음 | **없음(직접 구현)** | Security Rules(`get()` 멤버십 확인) | 미확인 | 미확인 | 미확인 |
 | drift 통합 | O (`drift_sqlite_async`, beta) | X | X | X (SQLite 아님) | X | X | X |
@@ -112,7 +112,7 @@ Nest 는 local-first 앱이다. UI 는 로컬 SQLite 만 읽고, 쓰기는 로�
 - CRDT 자체 구성: 인증·권한·서버 운영을 모두 직접 만들어야 하고 유지보수 신호가 약함.
 - Couchbase Lite / Turso / Instant: Flutter SDK 가 비공식이거나 Dart 오프라인 쓰기를 지원하지 않음.
 
-## 6. 결과·후속 (1순위 채택 시)
+## 6. 결과·후속
 
 | 단계 | 후속 작업 |
 | --- | --- |
@@ -121,11 +121,11 @@ Nest 는 local-first 앱이다. UI 는 로컬 SQLite 만 읽고, 쓰기는 로�
 | 3 | Sync Streams(그룹 멤버십 기반), 업로더(`uploadData`), 필드 단위 충돌 정책(서버 RPC/트리거), 오프라인 → 재연결 QA. |
 | 공통 | `lib/sync` 에 `SyncEngine` 인터페이스를 두고 PowerSync 의존을 그 안에 가둔다(architecture.md 원칙 5). 2순위로 바꿔야 할 때의 비용을 `lib/sync` 와 data 계층으로 한정한다. |
 
-재검토 조건: PowerSync 무료 티어·라이선스(FSL) 변경, drift 통합 중단, Flutter SDK 의 iOS/Android 지원 이슈.
+재검토 조건: PowerSync 무료 티어·라이선스 변경, drift 통합 중단, Flutter SDK 의 iOS/Android 지원 이슈.
 
 ## 7. 근거 링크 (확인일 2026-12-21)
 
-- PowerSync: [pub.dev/powersync](https://pub.dev/packages/powersync) · [가격](https://www.powersync.com/pricing) · [Flutter SDK](https://docs.powersync.com/client-sdks/reference/flutter) · [충돌 처리](https://docs.powersync.com/handling-writes/handling-update-conflicts) · [커스텀 충돌](https://docs.powersync.com/handling-writes/custom-conflict-resolution) · [Sync Streams 개요](https://docs.powersync.com/sync/streams/overview) · [Sync Streams 쿼리](https://docs.powersync.com/sync/streams/queries) · [Supabase 통합](https://docs.powersync.com/integration-guides/supabase-+-powersync) · [Flutter ORM(drift)](https://docs.powersync.com/client-sdks/orms/flutter-orm-support) · [drift_sqlite_async](https://pub.dev/packages/drift_sqlite_async) · [라이선스](https://www.powersync.com/legal/overview) · [셀프호스팅](https://docs.powersync.com/intro/self-hosting)
+- PowerSync: [pub.dev/powersync](https://pub.dev/packages/powersync) · [가격](https://www.powersync.com/pricing) · [Flutter SDK](https://docs.powersync.com/client-sdks/reference/flutter) · [충돌 처리](https://docs.powersync.com/handling-writes/handling-update-conflicts) · [커스텀 충돌](https://docs.powersync.com/handling-writes/custom-conflict-resolution) · [Sync Streams 개요](https://docs.powersync.com/sync/streams/overview) · [Sync Streams 쿼리](https://docs.powersync.com/sync/streams/queries) · [Supabase 통합](https://docs.powersync.com/integration-guides/supabase-+-powersync) · [Flutter ORM(drift)](https://docs.powersync.com/client-sdks/orms/flutter-orm-support) · [drift_sqlite_async](https://pub.dev/packages/drift_sqlite_async) · [라이선스](https://www.powersync.com/legal/licensing-terms) · [셀프호스팅](https://docs.powersync.com/intro/self-hosting)
 - Supabase: [가격](https://supabase.com/pricing)
 - ElectricSQL: [Writes 가이드](https://electric.ax/docs/guides/writes) · [가격](https://electric.ax/pricing) · [홈(Databricks 공지)](https://electric.ax/) · [pub.dev/electricsql](https://pub.dev/packages/electricsql) · [PowerSync 이전 가이드(경쟁사 주장)](https://powersync.com/blog/migrate-from-electric-cloud-to-powersync-cloud)
 - CRDT: [sqlite_crdt](https://pub.dev/packages/sqlite_crdt) · [sql_crdt](https://pub.dev/packages/sql_crdt) · [crdt](https://pub.dev/packages/crdt) · [crdt_sync](https://pub.dev/packages/crdt_sync) · [postgres_crdt](https://pub.dev/packages/postgres_crdt)
