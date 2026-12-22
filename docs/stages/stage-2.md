@@ -1,6 +1,6 @@
 # Stage 2 — 인증 + 그룹
 
-> 상태: **2a 병합됨. 2b 승인됨**(2026-12-22, Q11·Q12 추천안). 2단계 전체 방향은 2026-12-22 승인됨. 외부 사실의 확인일은 모두 2026-12-22 이다.
+> 상태: **2a 병합됨. 2b 구현·QA 통과**(2026-12-23, Q11·Q12 추천안). AC27·AC28 은 T12 로 남음. 2단계 전체 방향은 2026-12-22 승인됨. 외부 사실의 확인일은 모두 2026-12-22 이다.
 > 관련: [architecture.md](../architecture.md), [ADR 001](../decisions/001-sync-engine.md), [stage-1.md](stage-1.md), [Stage 1 QA](../qa/stage-1-report.md)
 
 ## 목표
@@ -444,7 +444,7 @@ T12b: 지금의 `test_backend` 는 로컬 주소가 아니면 실행을 거부�
 
 "로컬 스택" 은 `supabase start` 상태, A 는 소유자, B 는 구성원, C 는 외부인이다. `<defs>` 는 `--dart-define-from-file=dart_defines.local.json`.
 
-상태([2a QA](../qa/stage-2-report.md)): **2a 에서 통과** AC1~AC18, AC21, AC25. AC20 은 그룹 캐시만 남음. AC26 은 QA 뒤에 확인해 통과(PR 과 병합 후 `main` 모두 두 job success). **2b 에서 검증** AC19, AC20(나머지), AC22~AC24, AC29~AC33 과, 다시 실행할 AC1~AC4, AC25, AC26. **T12** AC27, AC28. 서버를 바꾸지 않으므로 AC5~AC17 은 CI 의 재실행, AC18 은 AC24 의 `auth_flow`·`qa_reinstall` 실행으로 갈음한다.
+상태([2a QA](../qa/stage-2-report.md)): **2a 에서 통과** AC1~AC18, AC21, AC25. AC20 은 그룹 캐시만 남음. AC26 은 QA 뒤에 확인해 통과(PR 과 병합 후 `main` 모두 두 job success). **2b 에서 통과** AC19, AC20(나머지), AC22~AC24, AC29~AC33 과 다시 실행한 AC1~AC4, AC25. AC26 은 PR 의 CI 로 확인. **T12** AC27, AC28. 서버를 바꾸지 않으므로 AC5~AC17 은 CI 의 재실행, AC18 은 AC24 의 `auth_flow`·`qa_reinstall` 실행으로 갈음한다.
 
 | ID | 기준 | 검증 방법(명령·입력) | 기대 결과(수치) |
 | --- | --- | --- | --- |
