@@ -19,10 +19,10 @@ class ShoppingListScreen extends ConsumerWidget {
         title: const Text('장보기'),
         actions: [
           IconButton(
-            key: const Key('shopping.openAccount'),
-            tooltip: '계정',
-            icon: const Icon(Icons.account_circle_outlined),
-            onPressed: () => context.go('/${AppRoutes.account}'),
+            key: const Key('shopping.openGroups'),
+            tooltip: '그룹',
+            icon: const Icon(Icons.group_outlined),
+            onPressed: () => context.go(AppRoutes.groups),
           ),
         ],
       ),

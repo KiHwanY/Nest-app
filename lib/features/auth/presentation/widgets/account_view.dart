@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nest/core/widgets/pop_if_current.dart';
 import 'package:nest/core/widgets/single_field_form.dart';
 import 'package:nest/features/auth/presentation/auth_notifier.dart';
 import 'package:nest/features/auth/presentation/widgets/delete_account_dialog.dart';
@@ -54,9 +55,7 @@ class AccountView extends ConsumerWidget {
     context,
     (sheetContext) => DisplayNameForm(
       initialValue: name,
-      onSaved: () {
-        if (sheetContext.mounted) Navigator.of(sheetContext).pop();
-      },
+      onSaved: () => popIfCurrent<void>(sheetContext),
     ),
   );
 }

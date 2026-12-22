@@ -17,6 +17,7 @@ class SingleFieldForm extends StatefulWidget {
     this.inputFormatters,
     this.maxLength,
     this.footerBuilder,
+    this.textCapitalization = TextCapitalization.none,
     super.key,
   });
 
@@ -34,6 +35,7 @@ class SingleFieldForm extends StatefulWidget {
   final List<TextInputFormatter>? inputFormatters;
   final int? maxLength;
   final Widget Function(TextEditingController controller)? footerBuilder;
+  final TextCapitalization textCapitalization;
 
   @override
   State<SingleFieldForm> createState() => _SingleFieldFormState();
@@ -86,6 +88,7 @@ class _SingleFieldFormState extends State<SingleFieldForm> {
           autofocus: true,
           autocorrect: false,
           keyboardType: widget.keyboardType,
+          textCapitalization: widget.textCapitalization,
           autofillHints: widget.autofillHints,
           inputFormatters: widget.inputFormatters,
           maxLength: widget.maxLength,

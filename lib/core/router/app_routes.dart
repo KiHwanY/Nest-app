@@ -1,6 +1,7 @@
 abstract final class AppRoutes {
   static const String home = '/';
+  static const groups = '/groups';
+  static const account = '$groups/account';
 
-  /// [home] 아래의 상대 경로.
-  static const account = 'account';
+  static String group(String id) => '$groups/$id';
 }
