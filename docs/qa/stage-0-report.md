@@ -5,7 +5,7 @@
 - 커밋 기준: 미커밋 작업 트리 (HEAD `4872526`, 브랜치 `feature/stage-0-foundation`, 구현은 스테이징 상태)
 
 ## 결과 요약
-통과 11 / 실패 0 / 미검증 1 (AC11: 로컬 단계는 통과, GitHub Actions 실행은 push 후 확인)
+통과 12 / 실패 0 / 미검증 0 (AC11 은 PR 을 연 뒤 GitHub Actions 결과로 확인해 2026-12-22 갱신)
 
 ## 상세
 | 기준 | 결과 | 근거 |
@@ -20,7 +20,7 @@
 | AC8 파일 크기 | 통과 | 생성 파일 제외 7개, 최대 21줄 |
 | AC9 비밀값 미포함 | 통과 | `git grep` 매치 0건. `.gitignore` 에 `.env`, `.env.*`, `*.env`, `dart_defines*.json` 있음 (`git check-ignore` 로 확인) |
 | AC10 의존성 고정 | 통과 | `pubspec.lock` 이 인덱스에서 추적됨(커밋 전). 12개 모두 선언되고 해석 버전이 단계 문서 표와 같음. drift·동기화 엔진 패키지 0개. `flutter pub get --enforce-lockfile` exit 0 |
-| AC11 CI | 미검증 (push 후 확인) | 로컬 단계는 모두 exit 0. GitHub Actions 는 실행하지 않음 |
+| AC11 CI | 통과 | 로컬 단계 모두 exit 0. GitHub Actions success: [PR 실행](https://github.com/KiHwanY/Nest-app/actions/runs/50947321705), [main 실행](https://github.com/KiHwanY/Nest-app/actions/runs/50951526126) |
 | AC12 동기화 엔진 ADR | 통과 | 후보 7개. 비교표에 요구한 8개 항목이 모두 있음(표에서는 행이 항목, 열이 후보). 1순위 PowerSync + Supabase, 2순위 Firestore. 근거 링크와 확인일(2026-12-21) 포함. 링크 상태는 아래 "관찰 사항" 참고 |
 
 ## AC3 확인 방법

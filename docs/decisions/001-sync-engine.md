@@ -30,7 +30,7 @@ Nest 는 local-first 앱이다. UI 는 로컬 SQLite 만 읽고, 쓰기는 로�
 - 충돌: 기본은 서버가 받은 순서 기준 **필드 단위 last-write-wins**. 그 외 정책은 백엔드에서 직접 구현(타임스탬프 비교, 필드별 규칙, 충돌 테이블 후 사용자 선택). [Handling update conflicts](https://docs.powersync.com/handling-writes/handling-update-conflicts), [Custom conflict resolution](https://docs.powersync.com/handling-writes/custom-conflict-resolution)
 - 읽기 권한: Sync Streams 쿼리가 `auth.user_id()`(JWT `sub`)와 멤버십 테이블 서브쿼리/조인으로 사용자별 동기화 범위를 정한다. [Sync Streams 쿼리](https://docs.powersync.com/sync/streams/queries), [개요](https://docs.powersync.com/sync/streams/overview)
 - 쓰기 권한: 백엔드가 강제한다. Supabase 조합에서는 업로더가 Supabase 클라이언트로 쓰고 **RLS** 가 쓰기를 검사한다. Flutter 데모 있음(`demos/supabase-todolist`, `demos/supabase-todolist-drift`). [Supabase + PowerSync](https://docs.powersync.com/integration-guides/supabase-+-powersync)
-- drift: `drift_sqlite_async` 0.3.1(발행자 powersync.com, drift >=2.28.0 <3.0.0). PowerSync 문서상 ORM 지원은 **beta**. local-only 테이블에 `viewName` 을 쓰면 `watch()` 가 갱신되지 않을 수 있어 `transformTableUpdates` 가 필요하다. 마이그레이션 처리는 문서에 없음(미확인). [Flutter ORM support](https://docs.powersync.com/client-sdks/orms/flutter-orm-support), [pub.dev/drift_sqlite_async](https://pub.dev/packages/drift_sqlite_async)
+- drift: `drift_sqlite_async` 0.3.1(발행자 powersync.com, drift >=2.28.0 <3.0.0). PowerSync 문서상 ORM 지원은 **beta**. local-only 테이블에 `viewName` 을 쓰면 `watch()` 가 갱신되지 않을 수 있어 `transformTableUpdates` 가 필요하다. 마이그레이션 처리는 문서에 없어 스파이크로 확인했다(2026-12-22): 컬럼 추가는 PowerSync `Schema` 만 바꾸면 되고 SQL 마이그레이션이 필요 없다. [stage-1 스파이크 결과](../stages/stage-1.md#스파이크-결과), [Flutter ORM support](https://docs.powersync.com/client-sdks/orms/flutter-orm-support), [pub.dev/drift_sqlite_async](https://pub.dev/packages/drift_sqlite_async)
 - 비용: Cloud Free $0(월 2GB 동기화, 500MB 호스팅, 동시 접속 50, **1주 비활성 시 프로젝트 비활성화**), Pro $49/월부터. 셀프호스팅 Open Edition 무료. [가격](https://www.powersync.com/pricing)
 - 라이선스: 클라이언트 SDK Apache-2.0, 서버(PowerSync Service)도 **Apache-2.0**(2026-11-03 에 FSL-1.1-ALv2 에서 전환. 그 전에 나온 버전은 해당 버전의 LICENSE 를 따름). Open Edition 문서는 beta 로 표기. [Licensing terms](https://www.powersync.com/legal/licensing-terms), [LICENSE](https://github.com/powersync-ja/powersync-service/blob/main/LICENSE) (2026-12-22 확인), [Self-hosting](https://docs.powersync.com/intro/self-hosting)
 - 백엔드: Postgres, MongoDB, MySQL, SQL Server, Azure DocumentDB(alpha). [가격 페이지 Open Edition 항목](https://www.powersync.com/pricing)
@@ -98,7 +98,7 @@ Nest 는 local-first 앱이다. UI 는 로컬 SQLite 만 읽고, 쓰기는 로�
 
 주의점
 - 두 무료 티어 모두 **1주 비활성 시 정지**된다. 개발 중 공백이 생기면 수동으로 재활성화해야 한다(운영 전 유료 전환 또는 셀프호스팅 검토).
-- drift 통합과 Open Edition 은 beta 다. drift 마이그레이션 방식은 공식 문서에서 확인하지 못했다. 1단계 착수 전 `demos/supabase-todolist-drift` 로 스파이크를 해서 확인한다.
+- drift 통합과 Open Edition 은 beta 다. drift 마이그레이션 방식은 공식 문서에 없어 2026-12-22 스파이크로 확인했다(테이블은 PowerSync 가 뷰로 만들고 drift 의 `onCreate`/`onUpgrade` 는 비워 둔다). 뷰라서 SQL DEFAULT, NOT NULL, UPSERT, 갱신 행 수를 쓸 수 없다. 자세한 내용은 [stage-1 스파이크 결과](../stages/stage-1.md#스파이크-결과).
 - 쓰기 경로(업로더 → Supabase)는 앱이 직접 구현한다. 업로드 실패(RLS 거부 42501 등)를 처리하는 정책이 3단계 설계에 필요하다.
 
 ### 2순위: Firebase Cloud Firestore
@@ -116,9 +116,9 @@ Nest 는 local-first 앱이다. UI 는 로컬 SQLite 만 읽고, 쓰기는 로�
 
 | 단계 | 후속 작업 |
 | --- | --- |
-| 1 | 로컬 DB 를 `powersync` + `drift` + `drift_sqlite_async` 로 구성한다(연결 없이 로컬만 사용). 1단계 시작 전 스파이크: ① 연결 없이 로컬 CRUD·watch 가 되는지 ② drift 스키마와 PowerSync `Schema` 정의를 이중으로 관리하는 방식과 마이그레이션 ③ 연결 전 쓰기가 업로드 큐에 쌓이는 동작(3단계에서 업로드되어도 되는지). 결과는 stage-1.md 에 기록한다. |
+| 1 | 로컬 DB 를 `powersync` + `drift` + `drift_sqlite_async` 로 구성한다(연결 없이 로컬만 사용). 1단계 시작 전 스파이크: ① 연결 없이 로컬 CRUD·watch 가 되는지 ② drift 스키마와 PowerSync `Schema` 정의를 이중으로 관리하는 방식과 마이그레이션 ③ 연결 전 쓰기가 업로드 큐에 쌓이는 동작(3단계에서 업로드되어도 되는지). **완료(2026-12-22):** ① 된다 ② 이중 정의를 일치 테스트로 검사, 컬럼 추가에 마이그레이션 불필요 ③ 동기화 테이블은 큐에 쌓이고 localOnly 는 쌓이지 않음. 결과는 [stage-1.md](../stages/stage-1.md#스파이크-결과). |
 | 2 | Supabase 프로젝트(Auth, `groups`/`group_members`/초대 테이블, RLS). PowerSync 인스턴스 생성 및 Supabase Auth 연동. 계정·키 생성은 사용자가 직접 하고, 키는 `--dart-define-from-file` 로만 주입한다. |
-| 3 | Sync Streams(그룹 멤버십 기반), 업로더(`uploadData`), 필드 단위 충돌 정책(서버 RPC/트리거), 오프라인 → 재연결 QA. |
+| 3 | Sync Streams(그룹 멤버십 기반), 업로더(`uploadData`), 필드 단위 충돌 정책(서버 RPC/트리거), 오프라인 → 재연결 QA. 1단계 로컬 데이터를 synced 테이블로 복사(stage-1.md 결정 1). 같은 이름의 localOnly 테이블을 synced 로 바꾸면 데이터가 삭제되므로 금지. |
 | 공통 | `lib/sync` 에 `SyncEngine` 인터페이스를 두고 PowerSync 의존을 그 안에 가둔다(architecture.md 원칙 5). 2순위로 바꿔야 할 때의 비용을 `lib/sync` 와 data 계층으로 한정한다. |
 
 재검토 조건: PowerSync 무료 티어·라이선스 변경, drift 통합 중단, Flutter SDK 의 iOS/Android 지원 이슈.

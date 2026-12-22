@@ -1,6 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:nest/core/router/app_routes.dart';
-import 'package:nest/features/home/presentation/home_screen.dart';
+import 'package:nest/features/shopping/presentation/shopping_list_screen.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'app_router.g.dart';
@@ -12,7 +12,7 @@ GoRouter appRouter(Ref ref) {
     routes: [
       GoRoute(
         path: AppRoutes.home,
-        builder: (context, state) => const HomeScreen(),
+        builder: (context, state) => const ShoppingListScreen(),
       ),
     ],
   );
