@@ -33,6 +33,7 @@
 
 - **읽기**: 위젯 → Notifier 가 Repository 의 `watch*()` 스트림 구독 → 로컬 SQLite. 네트워크를 기다리지 않는다.
 - **쓰기**: 위젯 이벤트 → Notifier → Repository `create/update/delete` → 로컬 SQLite 트랜잭션에 기록 (+ 동기화 큐 기록) → watch 스트림으로 UI 즉시 갱신 → 연결 시 동기화 엔진이 업로드.
+- **예외(그룹·구성원·초대·계정 변경)**: 권한 자체를 바꾸는 일이라 온라인 RPC 로 서버가 먼저 판정하고, 성공하면 서버에서 다시 받아 로컬 캐시를 교체한다. 조회는 똑같이 로컬 DB 만 읽는다([stage-2 결정 3](stages/stage-2.md)).
 - **원격 변경**: 백엔드 → 동기화 엔진 → 로컬 SQLite 반영 → watch 스트림으로 UI 갱신.
 
 ## 2. 단계 로드맵
@@ -66,6 +67,9 @@
 | `updatedAt` | UTC 타임스탬프 | 값이 바뀌는 모든 쓰기에서 Repository 가 갱신. 바뀐 값이 없으면 쓰지 않는다 |
 | `deletedAt` | UTC 타임스탬프, nullable | soft delete. 조회 기본 조건 `deletedAt IS NULL` |
 | `groupId` | TEXT | 2단계 이후 그룹 범위 데이터에 필수. 서버 권한 규칙의 기준 |
+
+- 서버가 관리하는 테이블(`profiles`, `groups`, `group_members`)의 `updatedAt` 은 서버 시각이다.
+- 로컬 전용 테이블은 접두사로 구분한다. `local_*` 은 **사용자 원본이라 삭제 금지**, `cache_*` 는 서버 사본이라 언제 지워도 된다.
 
 ## 5. 결정 기록
 

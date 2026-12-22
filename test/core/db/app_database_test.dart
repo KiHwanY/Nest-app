@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nest/core/db/app_database.dart';
 import 'package:nest/core/db/database_path.dart';
+import 'package:nest/features/shopping/data/shopping_items_table.dart';
 import 'package:nest/sync/local_table_spec.dart';
+import 'package:nest/sync/powersync/powersync_local_store.dart';
 
 import '../../support/test_database.dart';
 
@@ -20,14 +22,17 @@ void main() {
     });
 
     test('일치 검사는 빠진 컬럼을 찾아낸다', () {
-      final spec = appTableSpecs.single;
+      final spec = appTableSpecs.first;
       final broken = LocalTableSpec(
         name: spec.name,
         columns: {...spec.columns}..remove('quantity'),
         localOnly: spec.localOnly,
       );
 
-      expect(_differences(database.allTables, [broken]), hasLength(1));
+      expect(
+        _differences(database.allTables, [broken, ...appTableSpecs.skip(1)]),
+        hasLength(1),
+      );
     });
 
     test('엔진이 만든 실제 뷰의 컬럼이 drift 정의와 일치한다', () async {
@@ -54,6 +59,33 @@ void main() {
 
       expect(columns.where((column) => column.defaultValue != null), isEmpty);
     });
+  });
+
+  test('이전 버전의 DB 에 테이블을 추가해도 장보기 목록이 남는다', () async {
+    final path = createTemporaryDatabasePath();
+    // 1단계 앱이 만든 DB: 장보기 테이블만 있다.
+    final old = await openPowerSyncLocalStore(
+      path: path,
+      tables: [shoppingItemsSpec],
+    );
+    final oldDatabase = AppDatabase(old);
+    await oldDatabase
+        .into(oldDatabase.shoppingItems)
+        .insert(
+          ShoppingItemsCompanion.insert(
+            id: '1',
+            name: '우유',
+            updatedAt: DateTime.utc(2026),
+          ),
+        );
+    await oldDatabase.close();
+
+    final database = await openTestDatabase(path);
+    addTearDown(database.close);
+
+    expect(await database.select(database.cachedProfiles).get(), isEmpty);
+    final items = await database.select(database.shoppingItems).get();
+    expect(items.single.name, '우유');
   });
 
   test('provider 는 지정한 경로의 DB 를 연다', () async {

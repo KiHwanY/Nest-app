@@ -34,6 +34,10 @@ void main() {
       'lib/sync/x.dart': 'package:nest/features/a/domain/a.dart',
       'lib/core/x.dart': 'package:nest/features/a/domain/a.dart',
       'lib/features/a/domain/x.dart': 'package:nest/features/b/data/b.dart',
+      'lib/features/a/presentation/y.dart':
+          'package:supabase_flutter/supabase_flutter.dart',
+      'lib/features/a/data/y.dart':
+          'package:flutter_secure_storage/flutter_secure_storage.dart',
     };
 
     for (final MapEntry(key: path, value: import) in cases.entries) {
@@ -56,6 +60,13 @@ List<String> _violations(String path, String source) {
 bool _isAllowed(String path, String import) {
   final package = import.split('/').first;
   if (_enginePackages.contains(package)) return path.startsWith('lib/sync/');
+  if (package == 'flutter_secure_storage') {
+    return path.startsWith('lib/core/backend/');
+  }
+  if (package == 'supabase_flutter') {
+    return path.startsWith('lib/core/backend/') ||
+        RegExp('^lib/features/[^/]+/data/').hasMatch(path);
+  }
   if (package == 'drift') {
     return path.startsWith('lib/sync/') ||
         path.startsWith('lib/core/db/') ||

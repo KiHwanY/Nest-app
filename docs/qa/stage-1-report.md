@@ -5,7 +5,7 @@
 - 커밋 기준: 미커밋 작업 트리 (HEAD `f60d36e`, 브랜치 `feature/stage-1-shopping-list`, 구현은 스테이징 상태)
 
 ## 결과 요약
-통과 22 / 실패 0 / 미검증 2 (AC23 은 푸시 후 확인, AC24 는 Android SDK 미설치)
+통과 23 / 실패 0 / 미검증 1 (AC24 는 Android SDK 미설치). AC23 은 푸시 뒤 개발자가 확인해 갱신했다
 
 결함 1건(경미, AC 판정에 영향 없음)을 발견했다. 아래 "발견한 결함" 참고.
 
@@ -34,7 +34,7 @@
 | AC20 iOS 실제 재시작 | 통과 | 2개 추가 뒤 `simctl terminate` → `launch`. 전후 화면 캡처에 같은 2건이 같은 순서로 표시됨. 아래 "AC20 확인 방법" 참고 |
 | AC21 스모크 | 통과 | `app_smoke_test.dart` exit 0 (20초), `shopping.screen` 1개 |
 | AC22 파일 크기·잔여 코드 | 통과 | 생성 파일 제외 최대 151줄(`shopping_list_view.dart`). `HomeScreen`·`AppInfo` 0건 |
-| AC23 CI | 미검증 | 푸시 후 확인. PR #2 의 success(run 50953299302)는 `f60d36e` 에 대한 것이라 이번 스테이징 변경을 포함하지 않음 |
+| AC23 CI | 통과 | 푸시 뒤 확인. PR #2 최종 커밋 `cb75156` 의 CI(run 50958340580)와 병합 커밋 `7b1095f` 의 `main` CI 모두 success |
 | AC24 Android | 미검증 | Android SDK 미설치. 단계 문서의 조건에 따라 1단계 완료를 막지 않음 |
 
 ## AC3 확인 방법

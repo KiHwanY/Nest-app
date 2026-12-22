@@ -134,3 +134,61 @@
 - 미완료: 전체 코드에 대한 CI 결과 확인, Android 실행 확인(SDK 미설치). D1 수정분은 reviewer·qa 재검증을 받지 않았다.
 
 ---
+## 2026-12-22 13:06 ~ 13:14 (약 8분)
+
+| 항목 | 내용 |
+| --- | --- |
+| 브랜치 | `docs/stage-2-design (from main)` |
+| 작업 디렉터리 | `/Users/kihwan/etc/nest` |
+| 변경 규모 | 2 files changed, 375 insertions(+), 2 deletions(-) |
+| 커밋 | `-` |
+
+### 요청
+- 2단계(인증 + 그룹) 설계 시작.
+
+### 처리 결과
+- architect 가 `docs/stages/stage-2.md` 를 작성했다(작업 T1~T12, AC1~AC28). 이메일 코드 로그인, 계정 없는 장보기 유지, 그룹 변경은 온라인 RPC 전용, 초대는 코드만, PR 2개로 분할하는 안이다.
+- 메일 제한, 템플릿 제한, 심사 규칙, 키 폐기 일정, 패키지 버전을 공식 페이지와 대조했다. 검토하며 초대 추측 제한의 동시 요청 우회 방지, 그룹 이름 규칙 모순, 테이블 노출 정책 시행일을 바로잡았다.
+- `docs/qa/stage-1-report.md` 의 AC23(CI)을 통과로 갱신했다.
+- 미완료: 열린 질문 Q1~Q10 답변과 승인 대기. 커밋하지 않았다.
+
+---
+## 2026-12-22 13:14 ~ 13:31 (약 17분)
+
+| 항목 | 내용 |
+| --- | --- |
+| 브랜치 | `feature/stage-2a-auth (from docs/stage-2-design)` |
+| 작업 디렉터리 | `/Users/kihwan/etc/nest` |
+| 변경 규모 | 62 files changed, +5557 / -9 |
+| 커밋 | `c3fb930` |
+
+### 요청
+- 2단계 설계를 추천안대로 확정하고 첫 PR(서버 권한 규칙 + 이메일 코드 로그인) 구현 시작.
+
+### 처리 결과
+- `supabase/migrations` 에 프로필·그룹·구성원·초대 테이블과 RLS, 쓰기 전용 RPC 를 만들었다. 앱에는 테이블 쓰기 권한을 주지 않는다.
+- `lib/core/backend`, `lib/features/auth` 에 이메일 코드 로그인, 이름, 로그아웃, 계정 삭제를 구현했다. 세션은 보안 저장소에 두고, 인증이 실패해도 장보기는 동작한다.
+- CI 에 로컬 Supabase 를 띄워 서버 규칙을 검사하는 `backend` job 을 추가했다. (자동 생성 파일 포함)
+- Supabase CLI 3.7.0 을 설치하고 테스트 전용 시뮬레이터 "Nest Test" 를 만들었다.
+
+---
+## 2026-12-22 18:22 ~ 18:48 (약 26분)
+
+| 항목 | 내용 |
+| --- | --- |
+| 브랜치 | `feature/stage-2a-auth (from docs/stage-2-design)` |
+| 작업 디렉터리 | `/Users/kihwan/etc/nest` |
+| 변경 규모 | 21 files changed, +785 / -26 |
+| 커밋 | `2626cd3` |
+
+### 요청
+- 초대 수락을 두 단계로 나눠 추측 제한 우회(AC11)를 수정하고, QA 를 통과하면 커밋 후 PR 병합.
+
+### 처리 결과
+- QA 가 URL 필터로 틀린 시도 기록만 되돌리는 우회를 찾았다. `register_invite_attempt` 로 코드를 먼저 기록하고 `accept_invite` 는 기록된 코드만 확인하게 나눴다. 공격을 재현하는 테스트를 `test_backend/access_test.dart` 에 추가했다.
+- `private.clean_name` 과 `lib/core/text/visible_text.dart` 가 같은 규칙으로 보이지 않는 이름을 거부한다. `README.md` 에 진행 상황을 추가했다.
+- 변경 규모에는 18:22 이전에 한 이름 정리·README 수정과 QA 테스트·보고서가 포함된다.
+- reviewer 재검수 통과([차단] 0건), qa 통과 23, 실패 0, 미검증 1(CI). 상세는 `docs/qa/stage-2-report.md`.
+- 미완료: 실제 메일 발송(AC27)과 Android(AC28) 확인은 2b 에서 진행.
+
+---

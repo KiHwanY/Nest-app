@@ -117,8 +117,8 @@ Nest 는 local-first 앱이다. UI 는 로컬 SQLite 만 읽고, 쓰기는 로�
 | 단계 | 후속 작업 |
 | --- | --- |
 | 1 | 로컬 DB 를 `powersync` + `drift` + `drift_sqlite_async` 로 구성한다(연결 없이 로컬만 사용). 1단계 시작 전 스파이크: ① 연결 없이 로컬 CRUD·watch 가 되는지 ② drift 스키마와 PowerSync `Schema` 정의를 이중으로 관리하는 방식과 마이그레이션 ③ 연결 전 쓰기가 업로드 큐에 쌓이는 동작(3단계에서 업로드되어도 되는지). **완료(2026-12-22):** ① 된다 ② 이중 정의를 일치 테스트로 검사, 컬럼 추가에 마이그레이션 불필요 ③ 동기화 테이블은 큐에 쌓이고 localOnly 는 쌓이지 않음. 결과는 [stage-1.md](../stages/stage-1.md#스파이크-결과). |
-| 2 | Supabase 프로젝트(Auth, `groups`/`group_members`/초대 테이블, RLS). PowerSync 인스턴스 생성 및 Supabase Auth 연동. 계정·키 생성은 사용자가 직접 하고, 키는 `--dart-define-from-file` 로만 주입한다. |
-| 3 | Sync Streams(그룹 멤버십 기반), 업로더(`uploadData`), 필드 단위 충돌 정책(서버 RPC/트리거), 오프라인 → 재연결 QA. 1단계 로컬 데이터를 synced 테이블로 복사(stage-1.md 결정 1). 같은 이름의 localOnly 테이블을 synced 로 바꾸면 데이터가 삭제되므로 금지. |
+| 2 | Supabase 프로젝트(Auth, `groups`/`group_members`/초대 테이블, RLS). 계정·키 생성은 사용자가 직접 하고, 키는 `--dart-define-from-file` 로만 주입한다. |
+| 3 | PowerSync 인스턴스 생성과 Supabase Auth 연동(1주 비활성 시 정지되므로 2단계에서 만들지 않음). Sync Streams(그룹 멤버십 기반), 업로더(`uploadData`), 필드 단위 충돌 정책(서버 RPC/트리거), 오프라인 → 재연결 QA. 1단계 로컬 데이터를 synced 테이블로 복사(stage-1.md 결정 1). 같은 이름의 localOnly 테이블을 synced 로 바꾸면 데이터가 삭제되므로 금지. |
 | 공통 | `lib/sync` 에 `SyncEngine` 인터페이스를 두고 PowerSync 의존을 그 안에 가둔다(architecture.md 원칙 5). 2순위로 바꿔야 할 때의 비용을 `lib/sync` 와 data 계층으로 한정한다. |
 
 재검토 조건: PowerSync 무료 티어·라이선스 변경, drift 통합 중단, Flutter SDK 의 iOS/Android 지원 이슈.

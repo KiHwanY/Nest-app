@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:nest/core/db/database_path.dart';
 import 'package:nest/core/no_retry.dart';
+import 'package:nest/features/auth/data/profile_cache_table.dart';
 import 'package:nest/features/shopping/data/shopping_items_table.dart';
 import 'package:nest/sync/local_store.dart';
 import 'package:nest/sync/local_table_spec.dart';
@@ -10,9 +11,12 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'app_database.g.dart';
 
 /// 엔진이 만들 테이블. [AppDatabase] 의 테이블과 항상 일치해야 한다.
-const List<LocalTableSpec> appTableSpecs = [shoppingItemsSpec];
+const List<LocalTableSpec> appTableSpecs = [
+  shoppingItemsSpec,
+  cachedProfilesSpec,
+];
 
-@DriftDatabase(tables: [ShoppingItems])
+@DriftDatabase(tables: [ShoppingItems, CachedProfiles])
 class AppDatabase extends _$AppDatabase {
   new(this._store) : super(_store.executor);
 
