@@ -1,6 +1,6 @@
 # Stage 0 — 기반
 
-> 상태: **검토 완료(승인 대기)** — architect 검토 2026-12-21. 사용자 승인과 열린 질문 답변 전에는 구현하지 않는다.
+> 상태: **승인됨** — architect 검토 2026-12-21, 사용자 승인 2026-12-22 (권장안대로 진행).
 
 ## 목표
 
@@ -62,7 +62,7 @@ integration_test/
 
 ### 핵심 클래스·인터페이스 시그니처
 
-Riverpod 3.x / riverpod_generator 4.x 기준이다. 생성 함수의 `Ref` 타입 표기는 구현 시 생성기 출력으로 확인한다.
+Riverpod 3.x / riverpod_generator 4.x 기준이다. 생성자는 Dart 3.14 의 `new` 문법을 쓴다(린트 `unnecessary_type_name_in_constructor`).
 
 ```dart
 // lib/main.dart
@@ -70,7 +70,7 @@ void main();  // runApp(const ProviderScope(child: NestApp()))
 
 // lib/app.dart
 class NestApp extends ConsumerWidget {
-  const NestApp({super.key});
+  const new({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref); // MaterialApp.router(routerConfig: ref.watch(appRouterProvider), title: 'Nest')
 }
@@ -86,14 +86,13 @@ GoRouter appRouter(Ref ref); // routes: [GoRoute(path: AppRoutes.home, builder: 
 
 // lib/core/ids/id_generator.dart
 abstract interface class IdGenerator {
-  /// UUID v7 문자열(소문자, 하이픈 포함 36자). 같은 isolate 안에서 단조 증가.
+  /// UUID v7 문자열(소문자, 하이픈 포함 36자). 같은 인스턴스 안에서 단조 증가(시계가 10초 넘게 뒤로 가면 순서가 다시 시작됨).
   String newId();
 }
 
 final class UuidV7IdGenerator implements IdGenerator {
-  UuidV7IdGenerator();
   @override
-  String newId(); // package:uuid 의 v7 (단조 증가가 필요하면 UuidV7Monotonic)
+  String newId(); // package:uuid/v7monotonic.dart 의 UuidV7Monotonic
 }
 
 @Riverpod(keepAlive: true)
@@ -102,13 +101,13 @@ IdGenerator idGenerator(Ref ref); // 테스트에서 override 가능
 // lib/core/app_info.dart
 @freezed
 abstract class AppInfo with _$AppInfo {
-  const factory AppInfo({required String name, required String version}) = _AppInfo;
-  factory AppInfo.fromJson(Map<String, Object?> json) => _$AppInfoFromJson(json);
+  const factory({required String name, required String version}) = _AppInfo;
+  factory fromJson(Map<String, Object?> json) => _$AppInfoFromJson(json);
 }
 
 // lib/features/home/presentation/home_screen.dart
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  const new({super.key});
   @override
   Widget build(BuildContext context); // Scaffold + AppBar(title: 'Nest') + 본문 Key('home.title')
 }
@@ -133,8 +132,9 @@ pub.dev 에서 2026-12-21 에 확인한 최신 안정 버전이다. **정책:** 
 | dependencies | flutter_riverpod | 3.5.0 | [pub.dev](https://pub.dev/packages/flutter_riverpod) |
 | dependencies | riverpod_annotation | 4.0.8 | [pub.dev](https://pub.dev/packages/riverpod_annotation) |
 | dependencies | go_router | 18.2.1 | [pub.dev](https://pub.dev/packages/go_router) |
-| dependencies | freezed_annotation | 미확인 (freezed 4.0.3 과 호환되는 버전을 pub 이 해석) | — |
+| dependencies | freezed_annotation | 3.1.0 (설치 시 pub 이 해석) | — |
 | dependencies | json_annotation | ^4.12.0 (json_serializable 6.15.2 의 요구 범위 >=4.12.0 <4.13.0) | [pub.dev](https://pub.dev/packages/json_serializable) |
+| dependencies | material_ui | ^1.1.0 (1.14.0 으로 해석) — Flutter 3.50 템플릿이 추가하는 Material 패키지 | `flutter create` 출력 |
 | dependencies | uuid | 4.7.0 — RFC 9562 v7 `uuid.v7()` 와 `UuidV7Monotonic` 지원 확인 | [pub.dev](https://pub.dev/packages/uuid) |
 | dev_dependencies | riverpod_generator | 4.0.10 | [pub.dev](https://pub.dev/packages/riverpod_generator) |
 | dev_dependencies | freezed | 4.0.3 | [pub.dev](https://pub.dev/packages/freezed) |
@@ -145,17 +145,17 @@ pub.dev 에서 2026-12-21 에 확인한 최신 안정 버전이다. **정책:** 
 
 - 린트: **very_good_analysis 권장.** flutter_lints 6.0.0 은 약 19개월 전 발행이고 규칙도 느슨하다([pub.dev](https://pub.dev/packages/flutter_lints)). `analysis_options.yaml` 은 `include: package:very_good_analysis/analysis_options.yaml` 로 시작한다. 생성 파일(`**/*.g.dart`, `**/*.freezed.dart`)은 analyzer `exclude` 에 넣는다. 규칙을 끄는 경우는 사유 주석과 함께 최소한으로 한다(예: 앱 프로젝트라 `public_member_api_docs` 비활성).
 - Flutter SDK: docs.flutter.dev 릴리스 노트의 최신 stable 은 3.50.0 이다(2026-11-23 갱신본 기준, 발행일 미표기 — [release notes](https://docs.flutter.dev/release/release-notes)). T1 에서 `flutter --version` 출력(Flutter/Dart 버전)을 기록하고, Dart 가 3.11 이상인지 확인한다. `pubspec.yaml` 의 `environment.sdk` 하한은 설치된 Dart 버전으로 둔다.
-- **build_runner `-d` 플래그:** 2.7.0 부터 `-d` 는 무시되고 항상 충돌 파일을 지운다([changelog](https://pub.dev/packages/build_runner/changelog)). CLAUDE.md 의 `dart run build_runner build -d` 는 동작하지만 `dart run build_runner build` 로 바꾸는 것을 제안한다(architect 는 CLAUDE.md 를 수정하지 않음 → 메인 세션 판단).
+- **build_runner `-d` 플래그:** 2.7.0 부터 무시되므로 쓰지 않는다([changelog](https://pub.dev/packages/build_runner/changelog)).
 
 ### drift 결정
 
-**drift 설치는 1단계로 미룬다.** 엔진이 PowerSync 로 정해지면 로컬 DB 는 `powersync` + `drift` + `drift_sqlite_async` 조합이 되고(ADR 001 §6), Firestore 로 정해지면 drift 를 쓰지 않을 수 있다. 엔진 결정 전에 drift 를 단독으로 넣으면 1단계에서 DB 연결 계층을 다시 짜야 하므로 0단계에는 넣지 않는다. 참고로 확인한 버전은 drift 2.36.0([pub.dev](https://pub.dev/packages/drift)), drift_sqlite_async 0.3.1(drift >=2.28.0 <3.0.0 요구)이다.
+**drift 설치는 1단계로 미룬다.** 엔진이 PowerSync 로 확정돼 로컬 DB 는 `powersync` + `drift` + `drift_sqlite_async` 조합으로 구성한다(ADR 001 §6). DB 연결 계층을 한 번에 짜기 위해 1단계 스파이크 후 함께 설치한다. 참고로 확인한 버전은 drift 2.36.0([pub.dev](https://pub.dev/packages/drift)), drift_sqlite_async 0.3.1(drift >=2.28.0 <3.0.0 요구)이다.
 
 ### CI (GitHub Actions)
 
-로드맵 0단계에 "CI용 analyze/test" 가 있으므로 **범위에 넣는다.** 단, 원격 저장소 유무는 열린 질문(Q5)이다.
+로드맵 0단계에 "CI용 analyze/test" 가 있으므로 **범위에 넣는다.** 원격은 `KiHwanY/Nest-app` 이고 `main` push 와 모든 PR 에서 실행한다.
 
-- `.github/workflows/ci.yml`: `ubuntu-latest`, `actions/checkout@v6`, `subosito/flutter-action@v2`(`channel: stable`, `cache: true`) → `flutter pub get` → `dart run build_runner build` → `git diff --exit-code`(생성 파일이 커밋본과 같은지) → `flutter analyze` → `flutter test`. ([flutter-action](https://github.com/subosito/flutter-action))
+- `.github/workflows/ci.yml`: `ubuntu-latest`, `actions/checkout@v6`, `subosito/flutter-action@v2`(`flutter-version: 3.50.1` 고정, `cache: true`) → `flutter pub get --enforce-lockfile` → `dart run build_runner build` → `git add --intent-to-add .` 후 `git diff --exit-code`(생성 파일이 커밋본과 같은지, 새로 생긴 파일도 검출) → `dart format` 검사 → `flutter analyze` → `flutter test`. ([flutter-action](https://github.com/subosito/flutter-action))
 - integration_test 와 iOS/Android 빌드는 CI 에 넣지 않는다(시뮬레이터 비용). 로컬 QA 에서 검증한다.
 - 비밀값이 필요 없는 단계이므로 Secrets 설정은 없다.
 
@@ -165,7 +165,7 @@ pub.dev 에서 2026-12-21 에 확인한 최신 안정 버전이다. **정책:** 
 | --- | --- | --- | --- |
 | T1 | `flutter create --platforms=ios,android --org <Q4> --project-name nest .` (기존 CLAUDE.md·docs 보존 확인), `flutter --version` 기록 | Flutter 기본 프로젝트, 버전 기록(구현 보고) | 1h |
 | T2 | 패키지 설치(위 표), `analysis_options.yaml`(very_good_analysis + 생성 파일 exclude), `.gitignore` 에 `.env`, `*.env`, `dart_defines*.json`(비밀값 파일) 추가, 기본 counter 코드·테스트 제거 | `pubspec.yaml`, `pubspec.lock`, `analysis_options.yaml`, `.gitignore` | 1.5h |
-| T3 | `main.dart`, `app.dart`, `core/router/*`, `features/home/presentation/home_screen.dart`, `sync/.gitkeep` | 홈 화면이 뜨는 기본 앱 | 2h |
+| T3 | `main.dart`, `app.dart`, `core/router/*`, `features/home/presentation/home_screen.dart`, `sync/.gitkeep` 작성 → `dart run build_runner build`(라우터 생성 파일이 있어야 컴파일됨) | 홈 화면이 뜨는 기본 앱 | 2h |
 | T4 | `core/ids/id_generator.dart`, `core/app_info.dart` 작성 → `dart run build_runner build` | `*.g.dart` 2개 이상, `*.freezed.dart` 1개 | 1.5h |
 | T5 | 테스트: ID 생성기 단위 테스트, AppInfo JSON 왕복 테스트, 홈 화면 위젯 테스트, integration_test 스모크 | `test/**`, `integration_test/app_smoke_test.dart` | 2h |
 | T6 | GitHub Actions CI 워크플로 | `.github/workflows/ci.yml` | 1h |
@@ -185,7 +185,7 @@ pub.dev 에서 2026-12-21 에 확인한 최신 안정 버전이다. **정책:** 
 | AC7 | 폴더 구조 | `ls lib/core/router lib/core/ids lib/features/home/presentation lib/sync` | 4개 경로 모두 존재. `lib/` 루트 Dart 파일은 `main.dart`, `app.dart` **2개만** |
 | AC8 | 위젯 파일 크기 | `wc -l lib/**/*.dart` (생성 파일 제외) | 모든 파일 **250줄 이하** |
 | AC9 | 비밀값 미포함 | `git grep -nIiE "(api[_-]?key|secret|password|token)\s*[:=]\s*['\"][^'\"]+" -- . ':!docs'`, `.gitignore` 확인 | 매치 **0건**. `.gitignore` 에 `.env` 패턴 포함 |
-| AC10 | 의존성 고정 | `git ls-files pubspec.lock`, `pubspec.yaml` 확인 | lock 파일 추적됨. 패키지 표의 11개(SDK 제외) 모두 선언됨. drift·동기화 엔진 패키지 **0개** |
+| AC10 | 의존성 고정 | `git ls-files pubspec.lock`, `pubspec.yaml` 확인 | lock 파일 추적됨. 패키지 표의 12개(SDK 제외) 모두 선언됨. drift·동기화 엔진 패키지 **0개** |
 | AC11 | CI | 원격 있음: push 후 GitHub Actions 실행 / 원격 없음: `ci.yml` 의 단계를 로컬에서 같은 순서로 실행 | 원격: 워크플로 결과 success 1회 / 로컬: 각 단계 exit 0 |
 | AC12 | 동기화 엔진 ADR | `docs/decisions/001-sync-engine.md` 검토 | 후보 **3개 이상**, 비교표 8개 열(비용·Flutter SDK·오프라인 쓰기·충돌·셀프호스팅·백엔드·그룹 권한·drift), 1·2순위 추천, 근거 링크·확인일 포함 |
 
@@ -197,14 +197,19 @@ pub.dev 에서 2026-12-21 에 확인한 최신 안정 버전이다. **정책:** 
 | 설치된 Flutter 의 Dart < 3.11 | build_runner 2.17 설치 불가 | T1 에서 버전 확인. 낮으면 `flutter upgrade` 여부를 사용자에게 묻는다 |
 | `flutter create .` 이 기존 파일과 겹침 | CLAUDE.md, docs 손상 | 실행 전 `git status` 로 기존 파일이 추적되는지 확인(필요하면 먼저 docs 커밋). 실행 후 `git diff -- CLAUDE.md docs` 변경 0 확인 |
 | very_good_analysis 규칙이 생성 코드·테스트에서 대량 경고 | AC1 실패 | 생성 파일 exclude. 규칙 비활성화는 사유 주석과 함께 최소화하고 reviewer 가 확인 |
-| 번들 ID(`--org`)를 나중에 바꾸기 어려움 | 스토어 등록 시 재작업 | 열린 질문 Q4 로 확정 후 T1 진행 |
+| 번들 ID(`--org`)를 나중에 바꾸기 어려움 | 스토어 등록 시 재작업 | 임시 값 `dev.nest` 로 생성(Q4). 스토어 등록 전인 6단계 전에 확정한다 |
 | iOS 실행 환경(Xcode·CocoaPods/SwiftPM) 미비 | AC6 지연 | Android 에뮬레이터로 대체 가능(AC6 는 둘 중 하나) |
 | 비밀값 유출 | 보안 사고 | 0단계는 비밀값이 필요 없다. 백엔드 계정·키 생성은 2단계에서 사용자가 직접 하고, `.gitignore` 패턴은 T2 에서 미리 둔다 |
-| 엔진 결정 지연 | 1단계 DB 계층 미정 | 0단계 자체는 엔진과 무관하게 완료 가능. 1단계 문서 작성 전까지 Q1 결정이 필요하다 |
 
-## 열린 질문
+## 결정 사항 (열린 질문의 답)
 
-| # | 질문 | architect 권장 답 |
+2026-12-22 사용자가 권장안을 승인했다. Q1·Q4 는 직접 확정했고, 나머지는 권장안을 기본값으로 진행한다. 결과로 확인된 값은 다음과 같다.
+
+- Q3: Flutter 3.50.1 기본값은 **iOS 15.0, Android API 24** 이다.
+- Q4: `--org dev.nest` → 앱 ID 는 **`dev.nest.nest`** (임시, 6단계 전에 확정).
+- Q5: 원격 저장소 `KiHwanY/Nest-app` (public).
+
+| # | 질문 | 채택한 권장안 |
 | --- | --- | --- |
 | Q1 | 동기화 엔진 최종 선택 | **PowerSync + Supabase** (2순위 Firestore). 근거는 ADR 001 §5 |
 | Q2 | 인증 방식 | 2단계 기준 **이메일 매직링크/OTP + Apple·Google 소셜**. iOS 에 소셜 로그인을 넣으면 Sign in with Apple 이 사실상 필요하다(스토어 정책은 2단계에서 공식 문서로 재확인). 엔진이 Supabase 면 Supabase Auth 사용 |

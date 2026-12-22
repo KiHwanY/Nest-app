@@ -73,3 +73,24 @@
 - 미완료: 공개 저장소 push.
 
 ---
+## 2026-12-22 10:34 ~ 10:42 (약 8분)
+
+| 항목 | 내용 |
+| --- | --- |
+| 브랜치 | `feature/stage-0-foundation (from main)` |
+| 작업 디렉터리 | `/Users/kihwan/etc/nest` |
+| 변경 규모 |  87 files changed, +3002 / -31 |
+| 커밋 | `a7ffeb9` |
+
+### 요청
+- 권장안(번들 ID `dev.nest`, 동기화 엔진 PowerSync + Supabase)대로 0단계 구현 시작.
+
+### 처리 결과
+- Flutter 3.50.1 로 iOS·Android 프로젝트를 만들고 `lib/` 에 홈 화면, go_router 라우터, UUID v7 `IdGenerator` 를 추가했다. ID 는 생성 순서대로 정렬되도록 `UuidV7Monotonic` 을 썼다. (`flutter create`·코드 생성 파일 포함)
+- `.github/workflows/ci.yml` 은 Flutter 버전을 고정하고, 생성 파일이 커밋본과 다르면 실패하게 했다.
+- reviewer 검수 통과([차단] 0건). 권장 사항대로 keepAlive 누락을 잡도록 테스트를 보강하고, 공개 저장소에 서명 키가 올라가지 않게 `.gitignore` 패턴을 추가했다.
+- qa 검증 결과 통과 11, 실패 0, 미검증 1. iPhone 17 시뮬레이터 스모크 테스트를 포함하며 상세는 `docs/qa/stage-0-report.md` 에 있다.
+- 특이사항: `docs/decisions/001-sync-engine.md` 의 PowerSync 서버 라이선스가 FSL 로 잘못 적혀 있어 Apache-2.0(2026-11-03 전환)으로 정정했다.
+- 미완료: AC11(GitHub Actions 실제 실행)은 PR 을 열어야 확인할 수 있다. Android 에뮬레이터 실행은 확인하지 않았다.
+
+---

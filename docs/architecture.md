@@ -68,4 +68,4 @@
 
 ## 5. 결정 기록
 
-- [001 — 동기화 엔진 선정](decisions/001-sync-engine.md) (0단계에서 작성)
+- [001 — 동기화 엔진 선정](decisions/001-sync-engine.md) — PowerSync + Supabase 로 확정
