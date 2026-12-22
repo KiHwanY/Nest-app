@@ -231,3 +231,25 @@
 - 미완료: 나머지 E2E(`app_smoke`, `shopping_flow`, `auth_flow`, `qa_offline_session`, `qa_reinstall`) 실행, 화면 눈으로 확인, README, reviewer, QA, PR·CI·병합.
 
 ---
+
+## 2026-12-23 00:05 ~ 00:38 (약 33분)
+
+| 항목 | 내용 |
+| --- | --- |
+| 브랜치 | `feature/stage-2b-groups (from main)` |
+| 작업 디렉터리 | `/Users/kihwan/etc/nest` |
+| 변경 규모 | 21 files changed, +629 / -102 |
+| 커밋 | `6cb31a6` |
+
+### 요청
+- 중단했던 2단계 2b 작업을 이어서 진행. QA 를 통과하면 PR 을 병합.
+
+### 처리 결과
+- 그룹 E2E 와 바뀐 화면 경로의 기존 E2E 를 시뮬레이터에서 모두 통과시키고, 화면 6개를 눈으로 확인했다. README 의 진행 상황을 고쳤다.
+- reviewer 가 찾은 차단 1건을 고쳤다: 확인 창을 띄운 사이 로그인이 풀리면 창이 닫히지 않던 문제(`confirm_dialog.dart`, `group_screen.dart`, `invite_card.dart`).
+- "갱신 끝남" 이 새 목록보다 먼저 도착해 잠깐 "그룹 없음" 으로 보일 수 있던 순서를 `group_cache.dart` 에서 바로잡았다.
+- QA 통과 15 / 실패 0 / 미검증 2(AC27 실제 메일, AC28 Android. 미루기로 승인됨). QA 가 찾은 테스트 빈틈을 테스트 2개 파일로 보강했다.
+- 특이사항: 브랜치를 전환하면 로컬 Supabase 의 로그인 메일 템플릿 연결이 끊길 수 있다(QA 보고서 E1). QA 의 E2E 는 따로 띄운 스택에서 실행했다.
+- 미완료: PR 의 CI 확인과 병합.
+
+---
