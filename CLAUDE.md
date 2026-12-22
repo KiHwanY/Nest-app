@@ -50,6 +50,8 @@ docs/
 ```
 
 - feature 간 직접 import 는 `domain` 계층만 허용한다. 다른 feature 의 `data`/`presentation` 을 import 하지 않는다.
+- `core/` 는 feature 를 import 하지 않는다. 예외는 조립 파일 2개뿐이다: `core/router/app_router.dart`(화면), `core/db/app_database.dart`(테이블).
+- 엔진 패키지(`powersync`, `sqlite_async`, `drift_sqlite_async`)는 `lib/sync` 에서만 import 한다.
 - `sync/` 는 feature 를 모른다. feature 의 Repository 가 `sync/` 의 인터페이스를 사용한다.
 
 ## 작업 방식 (멀티 에이전트)

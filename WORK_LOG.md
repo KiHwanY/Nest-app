@@ -94,3 +94,22 @@
 - 미완료: AC11(GitHub Actions 실제 실행)은 PR 을 열어야 확인할 수 있다. Android 에뮬레이터 실행은 확인하지 않았다.
 
 ---
+## 2026-12-22 11:11 ~ 11:20 (약 9분)
+
+| 항목 | 내용 |
+| --- | --- |
+| 브랜치 | `docs/stage-1-design (from main)` |
+| 작업 디렉터리 | `/Users/kihwan/etc/nest` |
+| 변경 규모 |  3 files changed, +377 / -6 |
+| 커밋 | `-` |
+
+### 요청
+- 0단계 PR 병합과 1단계(로컬 전용 장보기 목록) 설계 시작.
+
+### 처리 결과
+- PR #1 을 `main` 에 병합했고(`72413c7`) 병합 후 CI 도 통과했다. `docs/qa/stage-0-report.md` 의 AC11 을 통과로 갱신했다.
+- PowerSync 와 drift 조합을 저장소 밖 임시 프로젝트에서 시험했다. 연결 없는 CRUD·watch·재시작 유지와 로컬 → 동기화 테이블 복사가 동작했고, SQL 기본값·NOT NULL·UPSERT 는 쓸 수 없음을 확인했다.
+- architect 가 `docs/stages/stage-1.md` 를 작성했다(작업 T1~T9, AC1~AC24). 3단계 업로드 거부를 피하려고 로컬 전용 테이블로 시작하는 안을 추천했다. `docs/decisions/001-sync-engine.md` 의 미확인 항목도 시험 결과로 갱신했다.
+- 미완료: 1단계 열린 질문 답변과 승인 대기. 설계 문서는 아직 커밋하지 않았다.
+
+---
