@@ -100,6 +100,46 @@ void main() {
     expect(await cachedRows(), 0);
   });
 
+  test('"갱신 끝남" 은 목록이 나간 뒤에 알린다', () async {
+    await backend.signInAs('a');
+    var shown = <Group>[];
+    var refresh = GroupRefresh.idle;
+    final wrong = <String>[];
+    var expected = <String>[];
+    void check() {
+      final names = [for (final group in shown) group.name];
+      if (refresh == GroupRefresh.done && '$names' != '$expected') {
+        wrong.add('$names');
+      }
+    }
+
+    final subscriptions = [
+      repository.watchGroups('a').listen((groups) {
+        shown = groups;
+        check();
+      }),
+      repository.watchRefresh('a').listen((state) {
+        refresh = state;
+        check();
+      }),
+    ];
+    for (var i = 0; i < 20; i++) {
+      final name = '집$i';
+      backend.handlers['groups'] = (_) {
+        expected = [name];
+        return jsonReply([
+          groupRow('g1', name, members: {'a': '엄마'}),
+        ]);
+      };
+      await repository.refresh();
+      expect([for (final group in shown) group.name], [name]);
+    }
+    for (final subscription in subscriptions) {
+      await subscription.cancel();
+    }
+    expect(wrong, isEmpty);
+  });
+
   test('갱신이 실패하면 캐시를 유지하고 이유를 구분한다', () async {
     backend.handlers['groups'] = serving([homeOfA]);
     await backend.signInAs('a');

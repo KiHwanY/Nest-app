@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nest/core/router/app_routes.dart';
 import 'package:nest/features/groups/domain/group_repository.dart';
+import 'package:nest/features/groups/presentation/group_messages.dart';
 import 'package:nest/features/shopping/domain/shopping_item_input.dart';
 import 'package:nest/features/shopping/presentation/widgets/shopping_item_tile.dart';
 
@@ -108,6 +109,26 @@ void main() {
     expect(groups.refreshes, 4);
   });
 
+  testWidgets('시트를 연 채 세션이 끊겨도 닫고 다시 로그인할 수 있다', (tester) async {
+    final auth = FakeAuthRepository(
+      status: FakeAuthRepository.signedIn,
+      serverName: '엄마',
+    );
+    final groups = FakeGroupRepository()..failure = GroupFailure.signedOut;
+    await tester.openGroups(groups, auth: auth);
+    await tester.tapAndSettle('groups.join');
+    auth.expireSession();
+    await settle(tester);
+    await tester.enterText(key('join.code'), 'ABCDEFGH');
+    await tester.tapAndSettle('join.submit');
+    expect(find.text('로그인이 풀렸어요. 다시 로그인해 주세요'), findsOneWidget);
+    await tester.tapAt(const Offset(200, 20));
+    await settle(tester);
+    expect(key('join.code'), findsNothing);
+    expect(key('auth.email'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   group('만들기', () {
     testWidgets('만들면 상세로 간다', (tester) async {
       final groups = FakeGroupRepository();
@@ -152,7 +173,7 @@ void main() {
       expect(key('groupName.field'), findsNothing);
       expect(key('group.screen'), findsNothing);
       expect(key('groups.notice'), findsOneWidget);
-      expect(find.text(GroupFailure.offline.name), findsNothing);
+      expect(find.text(GroupFailure.offline.message), findsNothing);
       expect(key('groups.stale'), findsNothing);
 
       groups.refreshFailure = null;
@@ -160,6 +181,27 @@ void main() {
       await settle(tester);
       expect(key('groups.notice'), findsNothing);
       expect(key('groups.item.new-0'), findsOneWidget);
+    });
+
+    testWidgets('나중에 시작한 갱신이 먼저 끝났으면 알리지 않는다', (tester) async {
+      final groups = FakeGroupRepository(server: [home]);
+      await tester.openGroups(groups);
+      await tester.tapAndSettle('groups.create');
+      await tester.enterText(key('groupName.field'), '새집');
+      final slow = groups.refreshGate = Completer<void>();
+      await tester.tapAndSettle('groupName.submit');
+      await tester.tapAt(const Offset(200, 20));
+      await settle(tester);
+
+      groups.refreshGate = null;
+      await tester.fling(key('groups.item.g1'), const Offset(0, 400), 1000);
+      await settle(tester);
+      expect(key('groups.item.new-0'), findsOneWidget);
+      slow.completeError(const GroupFailureException(GroupFailure.offline));
+      await settle(tester);
+
+      expect(key('groups.notice'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('처리 중에 시트를 닫으면 이동하지 않는다', (tester) async {

@@ -56,7 +56,7 @@ final class GroupsNotifierProvider
   }
 }
 
-String _$groupsNotifierHash() => r'3e8fdff5aab6c1fb1d5d2ab115d3910c15292916';
+String _$groupsNotifierHash() => r'fb3aad1697291c7b1f0a4a4606d8b5aec01c81da';
 
 /// 목록은 로컬 캐시로만 바뀐다. 명령은 저장소를 먼저 받아 두므로 화면이 닫혀도
 /// 끝까지 진행된다.

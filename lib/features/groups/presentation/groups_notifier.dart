@@ -1,4 +1,5 @@
 import 'dart:developer' as developer;
+import 'dart:math';
 
 import 'package:nest/core/no_retry.dart';
 import 'package:nest/features/groups/data/supabase_group_repository.dart';
@@ -105,13 +106,19 @@ class GroupsNotifier extends _$GroupsNotifier {
     return (value: value, failure: null, refreshed: refreshed);
   }
 
+  int _lastStarted = 0;
+  int _lastSucceeded = 0;
+
+  /// 이 갱신이 실패했어도 나중에 시작한 갱신이 끝났으면 새 정보를 받은 것이다.
   Future<bool> _refresh(GroupRepository repository) async {
+    final number = ++_lastStarted;
     try {
       await repository.refresh();
+      _lastSucceeded = max(_lastSucceeded, number);
       return true;
     } on Object catch (error) {
       _log(error);
-      return false;
+      return _lastSucceeded > number;
     }
   }
 

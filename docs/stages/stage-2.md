@@ -141,16 +141,16 @@ lib/                 # (+) 는 2b 에서 추가, (~) 는 2b 에서 수정
   core/backend/      backend_config, backend_client, secure_session_storage(설치 ID 포함), (+) offline_error
   core/db/           (~) app_database: 테이블 2개, clearServerCache
   core/text/         (~) visible_text: 200 코드포인트 상한
-  core/widgets/      (+) single_field_form: 2a 의 auth_form 을 옮긴 것
+  core/widgets/      (+) single_field_form: 2a 의 auth_form 을 옮긴 것, pop_if_current
   features/auth/
     domain/          auth_status, email_address, display_name, auth_repository
     data/            (~) supabase_auth_repository, (~) auth_error_mapper, unavailable_auth_repository, profile_cache_table
     presentation/    (~) account_screen, auth_notifier, auth_messages, widgets/ (+) signed_in_gate
   features/groups/   (+) 전부
     domain/          group(GroupMember·Invite 포함), group_name, invite_code, group_repository
-    data/            supabase_group_repository, group_error_mapper, group_cache_tables
-    presentation/    groups_screen, group_detail_screen, groups_notifier, group_messages,
-                     widgets/(group_name_sheet, join_group_sheet, invite_card, member_tile, confirm_dialog, group_status_views)
+    data/            supabase_group_repository, group_rpc, invite_joiner, group_error_mapper, group_cache, group_cache_tables
+    presentation/    groups_screen, group_screen, groups_notifier, group_messages,
+                     widgets/(group_name_form, join_group_form, invite_card, member_tile, confirm_dialog, group_notices, groups_body)
 ```
 
 의존 규칙(`import_rules_test.dart`, 변경 없음): `supabase_flutter` 는 `lib/core/backend` 와 `features/*/data` 만, `flutter_secure_storage` 는 `lib/core/backend` 만. Supabase 타입은 domain·presentation 으로 나가지 않는다.
@@ -350,13 +350,15 @@ Stream<GroupRefresh> groupRefresh(Ref ref, String userId);
 | 처리 중 시트를 닫거나 화면을 벗어남 | 요청은 끝까지 진행하고 성공하면 목록에 나타난다. 이동과 실패 안내는 하지 않는다. 다시 입력해도 안전하다 | |
 | 요청 사이에 로그아웃·계정 전환 | 다음 요청 전에 시작할 때의 사용자 id 와 비교해 다르면 중단한다. 비교하지 않으면 **다른 계정이 참여**할 수 있다 | `signedOut` |
 
+확인 창이 떠 있는 동안 세션이 끊기면 아래 화면만 로그인으로 바뀐다. 창에서 실행하면 이유를 보이고 닫을 수 있어야 한다. 갱신 상태 `done` 은 새 목록이 화면에 나간 뒤에 알린다(먼저 알리면 잠깐 "그룹 없음" 으로 보인다).
+
 멤버십은 (그룹, 사용자)로 유일하므로 `member_id` 는 한 번 누를 때마다 새로 만들어도 중복되지 않는다.
 
 1단계에서 배운 점: 오류는 **해당 입력칸이나 버튼 옆에** 표시하고 장보기의 실행 취소 SnackBar 를 지우지 않는다(QA D1). 그룹 화면은 SnackBar 를 쓰지 않는다. 로그에는 오류 종류만 남기고 이메일·코드·토큰·이름은 남기지 않는다.
 
 접근성: 아이콘 버튼에는 tooltip("그룹", "계정", "엄마 관리"), 결과·오류 문구에는 `liveRegion`, 초대 코드는 한 글자씩 읽히는 라벨("초대 코드 A B C D E F G H"), 역할은 색이 아니라 글자("소유자", "나")로 보인다.
 
-2b 의 테스트용 Key(2a 의 것은 유지하고 `shopping.openAccount` 만 제거): `shopping.openGroups`, `auth.gate`, `groups.screen`, `groups.openAccount`, `groups.create`, `groups.join`, `groups.notShared`, `groups.stale`, `groups.retry`, `groups.empty`, `groups.notice`, `groups.item.<id>`, `groupName.field`, `groupName.submit`, `join.code`, `join.submit`, `group.screen`, `group.gone`, `group.rename`, `group.leave`, `group.delete`, `group.member.<userId>`, `group.member.menu.<userId>`, `group.member.remove`, `group.member.makeOwner`, `group.invite.show`, `group.invite.code`, `group.invite.copy`, `group.invite.renew`, `group.invite.revoke`, `confirm.submit`, `confirm.error`.
+2b 의 테스트용 Key(2a 의 것은 유지하고 `shopping.openAccount` 만 제거): `shopping.openGroups`, `auth.gate`, `groups.screen`, `groups.openAccount`, `groups.create`, `groups.join`, `groups.notShared`, `groups.stale`, `groups.retry`, `groups.empty`, `groups.notice`, `groups.item.<id>`, `groupName.field`, `groupName.submit`, `join.code`, `join.submit`, `group.screen`, `group.gone`, `group.rename`, `group.leave`, `group.delete`, `group.member.<userId>`, `group.member.menu.<userId>`, `group.member.remove`, `group.member.makeOwner`, `group.invite.show`, `group.invite.code`, `group.invite.copy`, `group.invite.renew`, `group.invite.revoke`, `group.invite.error`, `confirm.submit`, `confirm.error`.
 
 ### 테스트 방식
 

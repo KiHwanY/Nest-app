@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:nest/core/db/app_database.dart';
 import 'package:nest/features/groups/domain/group.dart';
 
@@ -8,51 +11,68 @@ final class GroupCache {
 
   final AppDatabase _database;
 
-  Stream<List<Group>> watch(String userId) {
+  Stream<List<Group>> watch(String userId) =>
+      _query(userId).watch().map((rows) => _toGroups(rows, userId));
+
+  /// 방금 쓴 내용이 [watch] 로 나갈 때까지 기다린다. 기다리지 않으면 "갱신
+  /// 끝남" 이 먼저 보여 그룹이 없는 것처럼 보인다.
+  Future<void> waitUntilWatched(String userId) async {
+    final written = _toGroups(await _query(userId).get(), userId);
+    try {
+      await watch(userId)
+          .firstWhere((groups) => listEquals(groups, written))
+          .timeout(const Duration(seconds: 1));
+    } on TimeoutException {
+      // 그 사이에 더 새로운 내용으로 바뀌었다.
+    }
+  }
+
+  JoinedSelectStatement<HasResultSet, dynamic> _query(String userId) {
     final groups = _database.cachedGroups;
     final members = _database.cachedGroupMembers;
-    final query =
-        _database.select(groups).join([
-          innerJoin(
-            members,
-            members.groupId.equalsExp(groups.id) &
-                members.accountId.equalsExp(groups.accountId),
-          ),
-        ])..where(
-          groups.accountId.equals(userId) &
-              groups.name.isNotNull() &
-              members.userId.isNotNull() &
-              members.displayName.isNotNull() &
-              members.role.isNotNull(),
-        );
-    return query.watch().map((rows) {
-      final byGroup = <String, (String, List<GroupMember>)>{};
-      for (final row in rows) {
-        final group = row.readTable(groups);
-        final member = row.readTable(members);
-        byGroup
-            .putIfAbsent(group.id, () => (group.name, []))
-            .$2
-            .add(
-              GroupMember(
-                userId: member.userId,
-                displayName: member.displayName,
-                role: _role(member.role),
-              ),
-            );
-      }
-      return [
-        for (final MapEntry(key: id, value: (name, members)) in byGroup.entries)
-          if (members.where((m) => m.userId == userId).firstOrNull
-              case final me?)
-            Group(
-              id: id,
-              name: name,
-              myRole: me.role,
-              members: members..sort(_compareMembers),
+    return _database.select(groups).join([
+      innerJoin(
+        members,
+        members.groupId.equalsExp(groups.id) &
+            members.accountId.equalsExp(groups.accountId),
+      ),
+    ])..where(
+      groups.accountId.equals(userId) &
+          groups.name.isNotNull() &
+          members.userId.isNotNull() &
+          members.displayName.isNotNull() &
+          members.role.isNotNull(),
+    );
+  }
+
+  List<Group> _toGroups(List<TypedResult> rows, String userId) {
+    final groups = _database.cachedGroups;
+    final members = _database.cachedGroupMembers;
+    final byGroup = <String, (String, List<GroupMember>)>{};
+    for (final row in rows) {
+      final group = row.readTable(groups);
+      final member = row.readTable(members);
+      byGroup
+          .putIfAbsent(group.id, () => (group.name, []))
+          .$2
+          .add(
+            GroupMember(
+              userId: member.userId,
+              displayName: member.displayName,
+              role: _role(member.role),
             ),
-      ]..sort((a, b) => _compare(a.name, b.name, a.id, b.id));
-    });
+          );
+    }
+    return [
+      for (final MapEntry(key: id, value: (name, members)) in byGroup.entries)
+        if (members.where((m) => m.userId == userId).firstOrNull case final me?)
+          Group(
+            id: id,
+            name: name,
+            myRole: me.role,
+            members: members..sort(_compareMembers),
+          ),
+    ]..sort((a, b) => _compare(a.name, b.name, a.id, b.id));
   }
 
   /// [canWrite] 는 쓰기 직전에 트랜잭션 안에서 확인한다. 이전 계정의 행이 남아

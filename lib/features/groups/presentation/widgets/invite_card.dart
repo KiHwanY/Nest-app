@@ -64,13 +64,13 @@ class _InviteCardState extends ConsumerState<InviteCard> {
     if (mounted) setState(() => _isCopied = true);
   }
 
-  Future<void> _renew() => confirmAndRun(
+  Future<void> _renew(GroupsNotifier notifier, String groupId) => confirmAndRun(
     context,
     title: '새 코드를 만들까요?',
     message: '지금 코드는 바로 쓸 수 없게 돼요.',
     confirmLabel: '새로 만들기',
     action: () async {
-      final result = await _notifier.getInvite(widget.groupId, renew: true);
+      final result = await notifier.getInvite(groupId, renew: true);
       if (result.value case final invite? when mounted) {
         widget.onChanged(invite);
       }
@@ -78,17 +78,18 @@ class _InviteCardState extends ConsumerState<InviteCard> {
     },
   );
 
-  Future<void> _revoke() => confirmAndRun(
-    context,
-    title: '코드를 취소할까요?',
-    message: '지금 코드로는 더 이상 참여할 수 없어요. 이미 참여한 사람은 그대로예요.',
-    confirmLabel: '코드 취소',
-    action: () async {
-      final result = await _notifier.revokeInvite(widget.groupId);
-      if (result.failure == null && mounted) widget.onChanged(null);
-      return result.failure;
-    },
-  );
+  Future<void> _revoke(GroupsNotifier notifier, String groupId) =>
+      confirmAndRun(
+        context,
+        title: '코드를 취소할까요?',
+        message: '지금 코드로는 더 이상 참여할 수 없어요. 이미 참여한 사람은 그대로예요.',
+        confirmLabel: '코드 취소',
+        action: () async {
+          final result = await notifier.revokeInvite(groupId);
+          if (result.failure == null && mounted) widget.onChanged(null);
+          return result.failure;
+        },
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -156,12 +157,12 @@ class _InviteCardState extends ConsumerState<InviteCard> {
         children: [
           TextButton(
             key: const Key('group.invite.renew'),
-            onPressed: () => unawaited(_renew()),
+            onPressed: () => unawaited(_renew(_notifier, widget.groupId)),
             child: const Text('새 코드 만들기'),
           ),
           TextButton(
             key: const Key('group.invite.revoke'),
-            onPressed: () => unawaited(_revoke()),
+            onPressed: () => unawaited(_revoke(_notifier, widget.groupId)),
             child: const Text('코드 취소'),
           ),
         ],

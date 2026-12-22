@@ -7,6 +7,7 @@ import 'package:nest/core/router/app_routes.dart';
 import 'package:nest/features/groups/domain/group_repository.dart';
 import 'package:nest/features/groups/presentation/group_messages.dart';
 
+import '../../../support/fake_auth_repository.dart';
 import '../../../support/fake_group_repository.dart';
 import '../../../support/pump_app.dart';
 import 'support.dart';
@@ -170,6 +171,46 @@ void main() {
     expect(key('group.leave'), findsOneWidget);
     expect(key('group.invite.show'), findsNothing);
   });
+
+  for (final (name, prepare) in <(String, Future<void> Function(WidgetTester))>[
+    ('삭제', (tester) => tester.tapAndSettle('group.delete')),
+    ('내보내기', (tester) => openMenu(tester, 'group.member.remove')),
+    ('넘기기', (tester) => openMenu(tester, 'group.member.makeOwner')),
+    for (final action in ['renew', 'revoke'])
+      (
+        action,
+        (tester) async {
+          await tester.tapAndSettle('group.invite.show');
+          await tester.tapAndSettle('group.invite.$action');
+        },
+      ),
+  ]) {
+    testWidgets('확인 창을 연 채 세션이 끊겨도 창을 닫을 수 있다: $name', (tester) async {
+      final auth = FakeAuthRepository(
+        status: FakeAuthRepository.signedIn,
+        serverName: '엄마',
+      );
+      final groups = FakeGroupRepository(server: [home]);
+      await tester.openGroups(
+        groups,
+        location: AppRoutes.group('g1'),
+        auth: auth,
+      );
+      await prepare(tester);
+      groups.failure = GroupFailure.signedOut;
+      auth.expireSession();
+      await settle(tester);
+
+      await tester.tapAndSettle('confirm.submit');
+      expect(key('confirm.error'), findsOneWidget);
+      await tester.tap(find.text('취소'));
+      await settle(tester);
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(key('auth.email'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   final changes = <_Change>[
     (

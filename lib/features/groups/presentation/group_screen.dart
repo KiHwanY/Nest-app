@@ -35,6 +35,8 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
 
   Future<void> _onMemberAction(GroupMember member, MemberAction action) async {
     final name = member.displayName;
+    final notifier = _notifier;
+    final groupId = widget.groupId;
     final isDone = await switch (action) {
       MemberAction.makeOwner => confirmAndRun(
         context,
@@ -42,8 +44,8 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
         message: '초대, 내보내기, 그룹 삭제는 새 소유자만 할 수 있어요.',
         confirmLabel: '넘기기',
         action: () async {
-          final result = await _notifier.transferOwnership(
-            widget.groupId,
+          final result = await notifier.transferOwnership(
+            groupId,
             member.userId,
           );
           return result.failure;
@@ -55,10 +57,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
         message: '지금 초대 코드도 취소돼요. 다시 참여하려면 새 코드가 필요해요.',
         confirmLabel: '내보내기',
         action: () async {
-          final result = await _notifier.removeMember(
-            widget.groupId,
-            member.userId,
-          );
+          final result = await notifier.removeMember(groupId, member.userId);
           return result.failure;
         },
       ),
@@ -69,6 +68,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
   /// 성공하면 그룹이 목록에서 사라져 아래 내용이 먼저 바뀔 수 있으므로, 이동은
   /// 사라지지 않는 이 화면이 맡는다.
   Future<void> _exit(Group group, {required bool isOwner}) async {
+    final notifier = _notifier;
     final isDone = await confirmAndRun(
       context,
       title: isOwner ? '그룹을 삭제할까요?' : '그룹에서 나갈까요?',
@@ -78,8 +78,8 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
       confirmLabel: isOwner ? '삭제' : '나가기',
       action: () async =>
           (isOwner
-                  ? await _notifier.delete(group.id)
-                  : await _notifier.leave(group.id))
+                  ? await notifier.delete(group.id)
+                  : await notifier.leave(group.id))
               .failure,
     );
     if (isDone && mounted) context.go(AppRoutes.groups);

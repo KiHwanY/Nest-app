@@ -110,7 +110,10 @@ final class SupabaseGroupRepository implements GroupRepository {
         rows,
         canWrite: () => _rpc.userId == userId && number > _lastApplied,
       );
-      if (isApplied) _lastApplied = number;
+      if (isApplied) {
+        _lastApplied = number;
+        await _cache.waitUntilWatched(userId);
+      }
       result = GroupRefresh.done;
     } on Object catch (error) {
       final failure = toGroupFailure(error);
