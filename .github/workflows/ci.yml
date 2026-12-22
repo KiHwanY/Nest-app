@@ -29,6 +29,25 @@ jobs:
           dart run build_runner build
           git add --intent-to-add .
           git diff --exit-code
-      - run: dart format --output=none --set-exit-if-changed lib test integration_test
+      - run: dart format --output=none --set-exit-if-changed lib test test_backend integration_test
       - run: flutter analyze
       - run: flutter test
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.7.0
+      - name: 로컬 Supabase 시작 (비밀값 불필요)
+        run: tool/start_backend.sh
+      - run: supabase test db
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter test test_backend --dart-define-from-file=dart_defines.local.json
