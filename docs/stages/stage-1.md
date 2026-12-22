@@ -113,8 +113,8 @@ lib/
     domain/   shopping_item.dart, shopping_item_input.dart, shopping_repository.dart
     data/     shopping_items_table.dart, drift_shopping_repository.dart
     presentation/
-      shopping_list_screen.dart, shopping_list_notifier.dart
-      widgets/  add_item_bar.dart, shopping_item_tile.dart, edit_item_sheet.dart, status_views.dart
+      shopping_list_screen.dart, shopping_list_notifier.dart, shopping_messages.dart
+      widgets/  add_item_bar.dart, shopping_list_view.dart, shopping_item_tile.dart, edit_item_sheet.dart, status_views.dart
 test/                                       # lib/ 미러링
   support/  fake_clock.dart, fake_shopping_repository.dart, test_database.dart
   architecture/import_rules_test.dart
@@ -165,6 +165,7 @@ const List<LocalTableSpec> appTableSpecs; // [shoppingItemsSpec]
 class AppDatabase extends _$AppDatabase {
   int get schemaVersion; // 1
   MigrationStrategy get migration; // onCreate/onUpgrade 는 비움
+  Future<void> close(); // 여러 번 불러도 한 번만 닫음(엔진은 동시에 두 번 닫으면 오류)
 }
 @Riverpod(keepAlive: true, retry: noRetry)
 Future<AppDatabase> appDatabase(Ref ref); // onDispose 에서 닫음
@@ -286,8 +287,8 @@ UI 는 `package:material_ui/material_ui.dart` 를 쓴다.
 | 체크 | 체크박스 탭. 완료 구역은 항상 펼쳐 두고 취소선으로 표시한다. 0건이면 구역을 숨긴다 |
 | 삭제 | 왼쪽으로 밀기 또는 수정 시트의 삭제 버튼. 확인 창 없이 실행 취소를 제공한다 |
 | 비우기 | 화면에 보이는 완료 항목을 한꺼번에 soft delete. 실행 취소로 모두 복원한다 |
-| 실행 취소 | SnackBar 4초. 새 삭제가 생기면 이전 SnackBar 를 대체한다. **액션이 있는 SnackBar 는 기본적으로 자동으로 닫히지 않으므로** `persist: false` 를 지정한다. [SnackBar.persist](https://api.flutter.dev/flutter/material/SnackBar/persist.html) (2026-12-22 확인) |
-| 로딩 / 오류 | 첫 값 전에는 진행 표시, watch·DB 열기 실패는 오류 화면, 쓰기 실패는 "저장하지 못했어요" SnackBar |
+| 실행 취소 | SnackBar 4초. 새 삭제가 생기면 이전 SnackBar 를 대체한다. **액션이 있는 SnackBar 는 기본적으로 자동으로 닫히지 않으므로** `persist` 를 직접 지정한다: 평소에는 `false`, 스크린 리더 사용 중에는 `true`(실행 취소가 유일한 복구 수단이므로). [SnackBar.persist](https://api.flutter.dev/flutter/material/SnackBar/persist.html) (2026-12-22 확인) |
+| 로딩 / 오류 | 첫 값 전에는 진행 표시, watch·DB 열기 실패는 오류 화면, 쓰기 실패는 "저장하지 못했어요" SnackBar(떠 있던 실행 취소 버튼은 유지). 추가 실패는 입력칸 아래에 표시 |
 
 테스트용 Key: `shopping.screen`, `shopping.input.name`, `shopping.input.quantity`, `shopping.input.add`, `shopping.item.<id>`, `shopping.empty`, `shopping.error`, `shopping.retry`, `shopping.clearChecked`.
 
