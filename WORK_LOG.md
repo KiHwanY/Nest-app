@@ -1,0 +1,75 @@
+## 2026-12-21 18:58 ~ 19:07 (약 9분)
+
+| 항목 | 내용 |
+| --- | --- |
+| 브랜치 | `main` |
+| 작업 디렉터리 | `/Users/kihwan/etc/nest` |
+| 변경 규모 | 7 files changed, +682 / -0 |
+| 커밋 | `-` |
+
+### 요청
+- Nest(오프라인 우선 공유 가계부·장보기 목록 Flutter 앱)의 프로젝트 지침, 서브에이전트(architect/reviewer/qa), 아키텍처 문서, 0단계 문서 초안 생성.
+- architect 로 stage-0 보완과 동기화 엔진 비교 문서 작성. 구현은 사용자 승인 전까지 보류.
+
+### 처리 결과
+- `CLAUDE.md` 에 기술 스택, feature-first 폴더 원칙, 멀티 에이전트 작업 절차, 코딩·local-first·보안 규칙을 정리했다.
+- `.claude/agents/` 에 architect(docs/ 전용), reviewer(수정 금지, 검사용 Bash), qa(sonnet, test/·docs/qa/ 만 작성) 를 frontmatter 와 함께 정의했다.
+- `docs/architecture.md` 에 계층 구조·데이터 흐름·0~6단계 로드맵·공통 레코드 규약을 작성했다.
+- 신규 에이전트가 현재 세션에 로드되지 않아(`architect` not found), architect.md 지침을 주입한 general-purpose 에이전트로 `docs/stages/stage-0.md` 를 보완(작업 T1~T8, AC1~AC12, 패키지 버전표, CI 포함)하고 `docs/decisions/001-sync-engine.md` 를 작성했다. 추천은 PowerSync + Supabase, 2순위 Firestore.
+- 특이사항: 이 Mac 에 flutter/dart 미설치. build_runner 2.7.0+ 에서 `-d` 플래그가 무시된다는 architect 지적은 CLAUDE.md 에 아직 반영하지 않았다.
+- 미완료: 열린 질문 답변·사용자 승인 대기, 구현(T1~T8)·reviewer·qa·커밋 미진행.
+
+---
+## 2026-12-22 10:20 ~ 10:22 (약 2분)
+
+| 항목 | 내용 |
+| --- | --- |
+| 브랜치 | `main` |
+| 작업 디렉터리 | `/Users/kihwan/etc/nest` |
+| 변경 규모 | 1 files changed, +530 / -0 |
+| 커밋 | `-` |
+
+### 요청
+- plan-doc 으로 0단계 계획서를 만들고, 승인 전에 해결해야 할 항목만 나열.
+
+### 처리 결과
+- 저장소 밖 바탕화면의 `계획서/NEST_0단계기반_계획서.html` 에 0단계 구현 계획서를 작성했다. 변경 규모는 이 파일의 라인 수다. plan-doc 의 파일명 규칙은 PCFILTER 용이라 접두어를 NEST 로 바꿨다.
+- 개발 환경을 조회해 Flutter 외에 Xcode 와 Android Studio 도 없음을 확인하고 승인 전 해결 항목에 넣었다.
+- stage-0 설계에서 고칠 점 3가지(T3 의 코드 생성 순서, CI 의 미추적 생성 파일 검사, 문서 보존 검사용 선행 커밋)를 찾아 계획서에 적었다. 설계 문서에는 아직 반영하지 않았다.
+- 미완료: Flutter·Xcode 설치, 번들 ID·동기화 엔진 결정, 문서 선행 커밋, 0단계 구현 승인 대기.
+
+---
+## 2026-12-22 10:30 ~ 10:30 (약 1분)
+
+| 항목 | 내용 |
+| --- | --- |
+| 브랜치 | `main` |
+| 작업 디렉터리 | `/Users/kihwan/etc/nest` |
+| 변경 규모 | 0 files changed, +0 / -0 |
+| 커밋 | `-` |
+
+### 요청
+- 새로 만든 공개 GitHub 저장소를 로컬 저장소에 연결.
+
+### 처리 결과
+- `origin` 을 `https://github.com/KiHwanY/Nest-app.git` 로 등록하고 접근 권한과 빈 저장소 상태를 확인했다. git 설정만 바뀌어 파일 변경은 없다.
+- 미완료: 커밋 작성자 이메일 결정, 첫 커밋과 push.
+
+---
+## 2026-12-22 10:32 ~ 10:32 (약 1분)
+
+| 항목 | 내용 |
+| --- | --- |
+| 브랜치 | `main` |
+| 작업 디렉터리 | `/Users/kihwan/etc/nest` |
+| 변경 규모 | 0 files changed, +0 / -0 |
+| 커밋 | `ecdcb75` |
+
+### 요청
+- 커밋 작성자 이메일 교체.
+
+### 처리 결과
+- 이 저장소의 git 설정에만 새 이메일을 지정하고, push 전이던 커밋 2개의 작성자를 새 이메일로 다시 기록했다. 전역 git 설정과 커밋된 문서 내용은 그대로다.
+- 미완료: 공개 저장소 push.
+
+---
