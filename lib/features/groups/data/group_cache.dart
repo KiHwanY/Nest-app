@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:nest/core/db/app_database.dart';
@@ -15,16 +13,18 @@ final class GroupCache {
       _query(userId).watch().map((rows) => _toGroups(rows, userId));
 
   /// 방금 쓴 내용이 [watch] 로 나갈 때까지 기다린다. 기다리지 않으면 "갱신
-  /// 끝남" 이 먼저 보여 그룹이 없는 것처럼 보인다.
+  /// 끝남" 이 먼저 보여 그룹이 없는 것처럼 보인다. drift 가 같은 쿼리의
+  /// 스트림을 공유해 먼저 구독한 화면부터 알리는 데 기댄다.
   Future<void> waitUntilWatched(String userId) async {
     final written = _toGroups(await _query(userId).get(), userId);
-    try {
-      await watch(userId)
-          .firstWhere((groups) => listEquals(groups, written))
-          .timeout(const Duration(seconds: 1));
-    } on TimeoutException {
-      // 그 사이에 더 새로운 내용으로 바뀌었다.
-    }
+    await watch(userId)
+        // 그 사이에 더 새로운 내용으로 바뀌면 오지 않는다. 구독까지 끝내도록
+        // Future 가 아니라 스트림에 시간 제한을 건다.
+        .timeout(const Duration(seconds: 1), onTimeout: (sink) => sink.close())
+        .firstWhere(
+          (groups) => listEquals(groups, written),
+          orElse: () => const [],
+        );
   }
 
   JoinedSelectStatement<HasResultSet, dynamic> _query(String userId) {
