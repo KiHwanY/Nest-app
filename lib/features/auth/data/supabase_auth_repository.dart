@@ -167,7 +167,8 @@ final class SupabaseAuthRepository implements AuthRepository {
     try {
       await _database.transaction(() async {
         if (_userId != null) return;
-        await _database.delete(_database.cachedProfiles).go();
+        // 그룹 화면을 연 적이 없으면 그룹 저장소가 없으므로 여기서 모두 비운다.
+        await _database.clearServerCache();
       });
     } on Object catch (error) {
       developer.log('캐시 정리 실패: ${error.runtimeType}', name: 'auth');

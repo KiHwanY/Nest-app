@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:nest/core/db/database_path.dart';
 import 'package:nest/core/no_retry.dart';
 import 'package:nest/features/auth/data/profile_cache_table.dart';
+import 'package:nest/features/groups/data/group_cache_tables.dart';
 import 'package:nest/features/shopping/data/shopping_items_table.dart';
 import 'package:nest/sync/local_store.dart';
 import 'package:nest/sync/local_table_spec.dart';
@@ -14,9 +15,13 @@ part 'app_database.g.dart';
 const List<LocalTableSpec> appTableSpecs = [
   shoppingItemsSpec,
   cachedProfilesSpec,
+  cachedGroupsSpec,
+  cachedGroupMembersSpec,
 ];
 
-@DriftDatabase(tables: [ShoppingItems, CachedProfiles])
+@DriftDatabase(
+  tables: [ShoppingItems, CachedProfiles, CachedGroups, CachedGroupMembers],
+)
 class AppDatabase extends _$AppDatabase {
   new(this._store) : super(_store.executor);
 
@@ -33,6 +38,13 @@ class AppDatabase extends _$AppDatabase {
   @override
   DriftDatabaseOptions get options =>
       const DriftDatabaseOptions(storeDateTimeAsText: true);
+
+  /// 서버 사본(`cache_*`)만 비운다. 사용자 원본(`local_*`)은 건드리지 않는다.
+  Future<void> clearServerCache() async {
+    for (final table in allTables) {
+      if (table.actualTableName.startsWith('cache_')) await delete(table).go();
+    }
+  }
 
   Future<void>? _closing;
 
