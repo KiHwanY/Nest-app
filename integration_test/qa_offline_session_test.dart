@@ -31,6 +31,7 @@ void main() {
       backendConfigProvider.overrideWithValue(
         BackendConfig.parse(
           url: 'http://127.0.0.1:1',
+          syncUrl: 'http://127.0.0.1:1',
           publishableKey: const String.fromEnvironment(
             'SUPABASE_PUBLISHABLE_KEY',
           ),

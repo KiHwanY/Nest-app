@@ -1,0 +1,26 @@
+# 로컬 개발과 CI 용 PowerSync 서비스. 비밀값은 PS_ 환경 변수로만 받는다.
+replication:
+  connections:
+    - type: postgresql
+      uri: !env PS_SOURCE_URI
+      # 로컬 Postgres 는 SSL 을 지원하지 않는다. URI 의 sslmode 는 무시되므로 여기 적는다.
+      sslmode: disable
+
+storage:
+  type: postgresql
+  uri: !env PS_STORAGE_URI
+  sslmode: disable
+
+port: 8080
+
+sync_config:
+  path: /config/sync-config.yaml
+
+client_auth:
+  jwks_uri: http://supabase_auth_nest:9999/.well-known/jwks.json
+  block_local_jwks: false
+  audience:
+    - authenticated
+
+telemetry:
+  disable_telemetry_sharing: true

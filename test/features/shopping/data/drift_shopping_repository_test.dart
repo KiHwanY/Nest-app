@@ -1,7 +1,9 @@
+import 'package:drift/drift.dart' show Variable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nest/core/db/app_database.dart';
 import 'package:nest/core/ids/id_generator.dart';
 import 'package:nest/features/shopping/data/drift_shopping_repository.dart';
+import 'package:nest/features/shopping/data/shopping_items_table.dart';
 import 'package:nest/features/shopping/domain/shopping_item.dart';
 import 'package:nest/features/shopping/domain/shopping_item_input.dart';
 import 'package:nest/features/shopping/domain/shopping_repository.dart';
@@ -34,8 +36,18 @@ void main() {
     for (final item in await items()) item.name,
   ];
   Future<ShoppingItemRow> row(String id) => (database.select(
-    database.shoppingItems,
+    database.localShoppingItems,
   )..where((t) => t.id.equals(id))).getSingle();
+
+  /// 저장된 값 그대로. 하나라도 다시 썼는지 비교할 때 쓴다.
+  Future<Map<String, Object?>> stored(String id) async =>
+      (await database
+              .customSelect(
+                'SELECT * FROM local_shopping_items WHERE id = ?',
+                variables: [Variable(id)],
+              )
+              .getSingle())
+          .data;
 
   test('쓰기 결과가 구독 중인 스트림에 반영된다', () async {
     final events = <List<ShoppingItem>>[];
@@ -125,18 +137,18 @@ void main() {
       expect(updatedAt.isUtc, isTrue);
     }
 
-    final last = await row(id);
+    final last = await stored(id);
     clock.advance();
     await repository.edit(id, ShoppingItemInput.parse(name: '두유'));
     await repository.setChecked(id, checked: true);
     await repository.restore({id});
-    expect(await row(id), last);
+    expect(await stored(id), last);
 
     await repository.softDelete({id});
-    final deleted = await row(id);
+    final deleted = await stored(id);
     clock.advance();
     await repository.softDelete({id});
-    expect(await row(id), deleted);
+    expect(await stored(id), deleted);
   });
 
   test('없거나 삭제된 항목은 수정하거나 체크할 수 없다', () async {
@@ -150,7 +162,7 @@ void main() {
       await expectLater(repository.setChecked(id, checked: true), notFound);
     }
 
-    final rows = await database.select(database.shoppingItems).get();
+    final rows = await database.select(database.localShoppingItems).get();
     expect(rows.single.name, '우유');
   });
 

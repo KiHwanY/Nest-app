@@ -19,6 +19,11 @@ final class ShoppingItemInput {
   static const int maxNameLength = 100;
   static const int maxQuantityLength = 20;
 
+  /// 서버가 받는 한도. 눈에 보이는 글자 하나가 코드 포인트 수십 개일 수 있어
+  /// 따로 센다. 넘으면 저장은 되지만 그룹에 올라가지 못한다.
+  static const int _maxNameRunes = 1000;
+  static const int _maxQuantityRunes = 200;
+
   final String name;
   final String? quantity;
 
@@ -29,10 +34,13 @@ final class ShoppingItemInput {
   }) {
     final trimmedName = name.trim();
     if (trimmedName.isEmpty) return ShoppingInputError.emptyName;
-    if (trimmedName.characters.length > maxNameLength) {
+    if (trimmedName.characters.length > maxNameLength ||
+        trimmedName.runes.length > _maxNameRunes) {
       return ShoppingInputError.nameTooLong;
     }
-    if ((quantity?.trim() ?? '').characters.length > maxQuantityLength) {
+    final trimmedQuantity = quantity?.trim() ?? '';
+    if (trimmedQuantity.characters.length > maxQuantityLength ||
+        trimmedQuantity.runes.length > _maxQuantityRunes) {
       return ShoppingInputError.quantityTooLong;
     }
     return null;

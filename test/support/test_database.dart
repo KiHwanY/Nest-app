@@ -12,5 +12,9 @@ String createTemporaryDatabasePath() {
 }
 
 Future<AppDatabase> openTestDatabase(String path) async => AppDatabase(
-  await openPowerSyncLocalStore(path: path, tables: appTableSpecs),
+  await openPowerSyncLocalStore(
+    path: path,
+    tables: appTableSpecs,
+    retryDelay: const Duration(milliseconds: 100),
+  ),
 );
