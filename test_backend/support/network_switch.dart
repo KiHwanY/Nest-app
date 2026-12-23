@@ -70,6 +70,9 @@ final class LossyClient extends http.BaseClient {
   bool isOn = true;
   int repliesToLose = 0;
 
+  /// 이 이름의 요청 하나의 응답을 잃는다.
+  String? loseReplyOf;
+
   /// 서버에 함수를 배포하지 않은 상태를 흉내 낸다.
   bool isFunctionMissing = false;
 
@@ -81,8 +84,9 @@ final class LossyClient extends http.BaseClient {
           ? _toMissingFunction(request as http.Request)
           : request,
     );
-    if (repliesToLose > 0 && request.url.path.contains('/rpc/')) {
-      repliesToLose--;
+    final isNamed = request.url.pathSegments.last == loseReplyOf;
+    if (isNamed || (repliesToLose > 0 && request.url.path.contains('/rpc/'))) {
+      isNamed ? loseReplyOf = null : repliesToLose--;
       await response.stream.drain<void>();
       throw const SocketException('응답을 받지 못함');
     }

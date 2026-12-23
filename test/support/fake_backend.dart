@@ -65,23 +65,3 @@ final class FakeBackend {
     await pumpEventQueue();
   }
 }
-
-/// `groups` 조회 응답의 한 행. [members] 는 사용자 id 와 이름이다.
-Map<String, Object?> groupRow(
-  String id,
-  String name, {
-  required Map<String, String> members,
-  String? owner,
-}) => {
-  'id': id,
-  'name': name,
-  'group_members': [
-    for (final MapEntry(key: userId, value: name) in members.entries)
-      {
-        'id': '$id-$userId',
-        'user_id': userId,
-        'role': userId == (owner ?? members.keys.first) ? 'owner' : 'member',
-        'profiles': {'display_name': name},
-      },
-  ],
-};

@@ -48,7 +48,6 @@ void main() {
     await open(tester);
     expect(find.text('구성원 2명'), findsOneWidget);
     expect(find.text('소유자 · 나'), findsOneWidget);
-    expect(key('groups.notShared'), findsOneWidget);
     expect(key('group.rename'), findsOneWidget);
     expect(key('group.invite.show'), findsOneWidget);
     expect(key('group.member.menu.b'), findsOneWidget);
@@ -152,8 +151,9 @@ void main() {
 
   testWidgets('보는 중에 그룹이 사라지면 제자리에서 알린다', (tester) async {
     final groups = await open(tester);
-    groups.server = [];
-    await tester.fling(key('group.member.a'), const Offset(0, 400), 1000);
+    groups
+      ..server = []
+      ..deliver();
     await settle(tester);
     expect(key('group.gone'), findsOneWidget);
     expect(key('group.rename'), findsNothing);
@@ -162,12 +162,12 @@ void main() {
     expect(key('groups.empty'), findsOneWidget);
   });
 
-  testWidgets('권한이 없다고 하면 새로 받아 화면을 맞춘다', (tester) async {
+  testWidgets('권한이 바뀌면 도착하는 대로 화면을 맞춘다', (tester) async {
     final groups = await open(tester);
     groups
-      ..failure = GroupFailure.notAllowed
-      ..server = [cabin.copyWith(id: 'g1')];
-    await tester.tapAndSettle('group.invite.show');
+      ..server = [cabin.copyWith(id: 'g1')]
+      ..deliver();
+    await settle(tester);
     expect(key('group.leave'), findsOneWidget);
     expect(key('group.invite.show'), findsNothing);
   });

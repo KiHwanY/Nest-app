@@ -73,8 +73,7 @@ void main() {
     await tester.tap(byName('shopping.input.add'));
     await tester.pumpUntilFound(tile('우유'));
     await tester.tap(byName('shopping.openGroups'));
-    await tester.pumpUntilFound(byName('groups.stale'));
-    expect(find.text('우리집'), findsOneWidget);
+    await tester.pumpUntilFound(find.text('우리집'));
     await tester.tapWhenFound('groups.openAccount');
     await tester.pumpUntilFound(byName('account.name'));
     // 갱신 실패가 지나간 뒤에도 로그인 상태여야 한다.
@@ -100,14 +99,6 @@ void main() {
     expect(Supabase.instance.client.auth.currentSession!.isExpired, isFalse);
     final rows = await Supabase.instance.client.from('profiles').select();
     expect(rows.single['display_name'], '엄마');
-    for (
-      var i = 0;
-      i < 100 && byName('groups.stale').evaluate().isNotEmpty;
-      i++
-    ) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(byName('groups.stale'), findsNothing);
     expect(find.text('우리집'), findsOneWidget);
     await tester.closeApp(third);
 

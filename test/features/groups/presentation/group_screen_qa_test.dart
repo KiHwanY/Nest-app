@@ -71,12 +71,11 @@ void main() {
       },
     ),
   ]) {
-    testWidgets('$name 은 성공하고 갱신만 실패하면 오류 없이 알린다', (tester) async {
+    testWidgets('$name 은 성공하고 도착만 늦으면 오류 없이 알린다', (tester) async {
       final groups = await open(tester);
-      groups.refreshFailure = GroupFailure.offline;
+      groups.isDelivering = false;
       await change(tester);
       expect(key('groups.notice'), findsOneWidget);
-      expect(key('groups.stale'), findsNothing);
       expect(find.text(GroupFailure.offline.message), findsNothing);
       expect(find.byType(AlertDialog), findsNothing);
       expect(key('groupName.field'), findsNothing);
@@ -92,7 +91,7 @@ void main() {
         auth: FakeAuthRepository(status: const AuthStatus.unavailable()),
       );
       expect(find.text('이 빌드에는 서버 설정이 없어요'), findsOneWidget);
-      expect(groups.refreshes, 0);
+      expect(groups.calls, isEmpty);
     });
   }
 }

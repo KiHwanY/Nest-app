@@ -11,7 +11,7 @@ import 'package:nest/features/groups/domain/group_repository.dart';
 import 'package:nest/features/groups/domain/invite_code.dart';
 
 import '../../../support/fake_backend.dart';
-import '../../../support/test_database.dart';
+import '../../../support/fake_sync_engine.dart';
 
 const _register = 'register_invite_attempt';
 const _accept = 'accept_invite';
@@ -22,13 +22,14 @@ void main() {
   late SupabaseGroupRepository repository;
 
   setUp(() async {
-    database = await openTestDatabase(createTemporaryDatabasePath());
+    database = await openDatabaseWith(FakeSyncEngine());
     backend = FakeBackend();
     repository = SupabaseGroupRepository(
       backend.client,
       database,
       UuidV7IdGenerator(),
       timeout: const Duration(milliseconds: 200),
+      goneTimeout: const Duration(milliseconds: 200),
     );
     addTearDown(() async {
       await repository.dispose();
@@ -215,29 +216,23 @@ void main() {
 
   group('나가기와 삭제', () {
     setUp(() async {
-      backend.handlers['groups'] = (_) => jsonReply([
-        groupRow('g1', '우리집', members: {'a': '엄마'}),
-      ]);
-      await repository.refresh();
+      await arriveGroup(database, 'g1', '우리집', members: {'a': '엄마'});
       backend.handlers['leave_group'] = backend.handlers['delete_group'] = (
         _,
       ) => rejected('not_allowed');
     });
 
-    test('거부됐어도 그룹이 이미 없으면 성공이다', () async {
-      backend.handlers['groups'] = (_) => jsonReply(<Object?>[]);
-      await repository.leave('g1');
+    test('거부됐어도 그룹이 이미 없거나 곧 사라지면 성공이다', () async {
+      final left = repository.leave('g1');
+      await pumpEventQueue();
+      await removeGroup(database, 'g1');
+      await left;
       await repository.delete('g1');
     });
 
-    test('그룹이 남아 있거나 확인하지 못하면 거부를 알린다', () async {
+    test('그룹이 남아 있으면 거부를 알린다', () async {
       await expectLater(
         repository.delete('g1'),
-        failsWith(GroupFailure.notAllowed),
-      );
-      backend.handlers['groups'] = offline;
-      await expectLater(
-        repository.leave('g1'),
         failsWith(GroupFailure.notAllowed),
       );
     });
@@ -294,6 +289,9 @@ void main() {
       failsWith(GroupFailure.signedOut),
     );
     expect(backend.client.auth.currentUser, isNull);
-    await expectLater(repository.refresh(), failsWith(GroupFailure.signedOut));
+    await expectLater(
+      repository.revokeInvite('g1'),
+      failsWith(GroupFailure.signedOut),
+    );
   });
 }

@@ -6,7 +6,6 @@ import 'package:nest/core/router/app_routes.dart';
 import 'package:nest/core/widgets/single_field_form.dart';
 import 'package:nest/features/groups/domain/group.dart';
 import 'package:nest/features/groups/presentation/widgets/group_name_form.dart';
-import 'package:nest/features/groups/presentation/widgets/group_notices.dart';
 import 'package:nest/features/groups/presentation/widgets/groups_body.dart';
 import 'package:nest/features/groups/presentation/widgets/join_group_form.dart';
 
@@ -58,8 +57,6 @@ class GroupsScreen extends StatelessWidget {
         child: GroupsBody(
           userId: userId,
           builder: (groups) => [
-            const SizedBox(height: 8),
-            const NotSharedNotice(),
             const SizedBox(height: 8),
             if (groups.isEmpty)
               const Padding(

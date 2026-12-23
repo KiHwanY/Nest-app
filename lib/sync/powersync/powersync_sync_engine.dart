@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:nest/sync/local_table_spec.dart';
+import 'package:nest/sync/powersync/backend_authenticator.dart';
 import 'package:nest/sync/powersync/reread_stream.dart';
 import 'package:nest/sync/powersync/upload_queue.dart';
 import 'package:nest/sync/sync_backend.dart';
@@ -51,16 +52,33 @@ final class PowerSyncSyncEngine implements SyncEngine {
     final queue = UploadQueue(backend, _tables, onChanged: _notify);
     _backend = backend;
     _queue = queue;
-    await _database.connect(
-      connector: ConnectRequest(
-        endpoint: backend.endpoint.toString(),
-        authenticator: _BackendAuthenticator(backend),
-        uploader: queue,
-      ),
-      options: _options,
-    );
+    await _open(backend, queue);
     _notify();
   }
+
+  Future<void> _open(SyncBackend backend, UploadQueue queue) =>
+      _database.connect(
+        connector: ConnectRequest(
+          endpoint: backend.endpoint.toString(),
+          authenticator: BackendAuthenticator(backend),
+          uploader: queue,
+        ),
+        options: _options,
+      );
+
+  @override
+  Future<void> restart() => _exclusive(() async {
+    final (backend, queue) = (_backend, _queue);
+    if (backend == null || queue == null) return;
+    try {
+      await _database.disconnect();
+      await _open(backend, queue);
+      _notify();
+    } on Object {
+      await _disconnect();
+      rethrow;
+    }
+  });
 
   @override
   Future<void> disconnect() => _exclusive(_disconnect);
@@ -221,22 +239,5 @@ final class PowerSyncSyncEngine implements SyncEngine {
   Future<void> close() async {
     await _exclusive(_disconnect);
     await _changes.close();
-  }
-}
-
-final class _BackendAuthenticator implements Authenticator {
-  new(this._backend);
-
-  final SyncBackend _backend;
-  bool _isRejected = false;
-
-  @override
-  void invalidateCredentials() => _isRejected = true;
-
-  @override
-  Future<String> resolveCredentials(Future<void> _) async {
-    final token = await _backend.accessToken(refresh: _isRejected);
-    _isRejected = false;
-    return token;
   }
 }

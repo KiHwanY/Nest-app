@@ -2,7 +2,6 @@ import 'package:drift/drift.dart';
 import 'package:nest/core/db/database_path.dart';
 import 'package:nest/core/no_retry.dart';
 import 'package:nest/features/auth/data/profile_cache_table.dart';
-import 'package:nest/features/groups/data/group_cache_tables.dart';
 import 'package:nest/features/groups/data/synced_group_tables.dart';
 import 'package:nest/features/shopping/data/shopping_items_table.dart';
 import 'package:nest/sync/local_store.dart';
@@ -21,8 +20,6 @@ const List<LocalTableSpec> appTableSpecs = [
   syncedGroupMembersSpec,
   syncedProfilesSpec,
   cachedProfilesSpec,
-  cachedGroupsSpec,
-  cachedGroupMembersSpec,
 ];
 
 @DriftDatabase(
@@ -33,8 +30,6 @@ const List<LocalTableSpec> appTableSpecs = [
     SyncedGroupMembers,
     SyncedProfiles,
     CachedProfiles,
-    CachedGroups,
-    CachedGroupMembers,
   ],
 )
 class AppDatabase extends _$AppDatabase {

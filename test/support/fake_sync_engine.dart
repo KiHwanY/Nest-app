@@ -1,0 +1,144 @@
+import 'dart:async';
+
+import 'package:drift/drift.dart';
+import 'package:nest/core/db/app_database.dart';
+import 'package:nest/sync/local_store.dart';
+import 'package:nest/sync/powersync/powersync_local_store.dart';
+import 'package:nest/sync/sync_backend.dart';
+import 'package:nest/sync/sync_engine.dart';
+
+import 'test_database.dart';
+
+/// 상태를 시험이 정하는 엔진. 서버와 통신하지 않는다.
+final class FakeSyncEngine implements SyncEngine {
+  static const synced = SyncState(
+    phase: SyncPhase.online,
+    hasSynced: true,
+    lastSyncedAt: null,
+    pendingRecords: 0,
+    isUploading: false,
+    ownerId: 'a',
+    isSuspended: false,
+  );
+
+  SyncState _state = synced;
+  final StreamController<void> _changes = StreamController.broadcast();
+  final List<String> calls = [];
+
+  SyncState get state => _state;
+  set state(SyncState value) {
+    _state = value;
+    _changes.add(null);
+  }
+
+  List<SyncRejection> _rejections = const [];
+  List<SyncRejection> get rejections => _rejections;
+  set rejections(List<SyncRejection> value) {
+    _rejections = value;
+    _changes.add(null);
+  }
+
+  Stream<T> _watch<T>(T Function() read) => Stream<T>.multi((listener) {
+    listener.add(read());
+    final subscription = _changes.stream.listen((_) => listener.add(read()));
+    listener.onCancel = subscription.cancel;
+  }).distinct();
+
+  @override
+  Stream<SyncState> watchState() => _watch(() => _state);
+
+  @override
+  Stream<List<SyncRejection>> watchRejections() => _watch(() => _rejections);
+
+  @override
+  Future<void> connect(SyncBackend backend) async => calls.add('connect');
+
+  @override
+  Future<void> disconnect() async => calls.add('disconnect');
+
+  @override
+  Future<void> restart() async => calls.add('restart');
+
+  @override
+  Future<int> pendingRecords() async => _state.pendingRecords;
+
+  @override
+  Future<bool> flush(Duration timeout) async {
+    calls.add('flush');
+    return _state.pendingRecords == 0;
+  }
+
+  @override
+  Future<bool> endSession({required bool discardPending}) async {
+    calls.add('end discard=$discardPending');
+    return true;
+  }
+}
+
+final class _FakeStore implements LocalStore {
+  new(this._store, this.sync);
+
+  final LocalStore _store;
+  @override
+  final SyncEngine sync;
+
+  @override
+  QueryExecutor get executor => _store.executor;
+
+  @override
+  Future<void> close() => _store.close();
+}
+
+/// 실제 SQLite 에 [engine] 을 붙인 DB.
+Future<AppDatabase> openDatabaseWith(FakeSyncEngine engine) async =>
+    AppDatabase(
+      _FakeStore(
+        await openPowerSyncLocalStore(
+          path: createTemporaryDatabasePath(),
+          tables: appTableSpecs,
+        ),
+        engine,
+      ),
+    );
+
+/// 서버에서 도착한 그룹을 흉내 낸다. [members] 는 사용자 id 와 이름이다.
+Future<void> arriveGroup(
+  AppDatabase database,
+  String id,
+  String name, {
+  required Map<String, String> members,
+  String? owner,
+}) => database.transaction(() async {
+  await removeGroup(database, id);
+  await database
+      .into(database.syncedGroups)
+      .insert(SyncedGroupsCompanion.insert(id: id, name: name));
+  for (final MapEntry(key: userId, value: name) in members.entries) {
+    await database
+        .into(database.syncedGroupMembers)
+        .insert(
+          SyncedGroupMembersCompanion.insert(
+            id: '$id-$userId',
+            groupId: id,
+            userId: userId,
+            role: userId == (owner ?? members.keys.first) ? 'owner' : 'member',
+          ),
+        );
+    await (database.delete(
+      database.syncedProfiles,
+    )..where((t) => t.id.equals(userId))).go();
+    await database
+        .into(database.syncedProfiles)
+        .insert(SyncedProfilesCompanion.insert(id: userId, displayName: name));
+  }
+});
+
+Future<void> removeGroup(AppDatabase database, String id) =>
+    database.transaction(() async {
+      await (database.delete(
+        database.syncedGroupMembers,
+      )..where((t) => t.groupId.equals(id))).go();
+      await (database.delete(
+        database.syncedGroups,
+      )..where((t) => t.id.equals(id))).go();
+    });

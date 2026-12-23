@@ -4,14 +4,14 @@ import 'package:nest/core/backend/backend_client.dart';
 import 'package:nest/core/db/app_database.dart';
 import 'package:nest/core/ids/id_generator.dart';
 import 'package:nest/core/no_retry.dart';
-import 'package:nest/features/groups/data/group_cache.dart';
-import 'package:nest/features/groups/data/group_error_mapper.dart';
 import 'package:nest/features/groups/data/group_rpc.dart';
 import 'package:nest/features/groups/data/invite_joiner.dart';
+import 'package:nest/features/groups/data/synced_groups.dart';
 import 'package:nest/features/groups/domain/group.dart';
 import 'package:nest/features/groups/domain/group_name.dart';
 import 'package:nest/features/groups/domain/group_repository.dart';
 import 'package:nest/features/groups/domain/invite_code.dart';
+import 'package:nest/sync/sync_engine.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -20,20 +20,16 @@ part 'supabase_group_repository.g.dart';
 final class SupabaseGroupRepository implements GroupRepository {
   new(
     this._client,
-    AppDatabase database,
+    this._database,
     this._ids, {
-    this._timeout = const Duration(seconds: 10),
-  }) : _cache = GroupCache(database),
-       _rpc = GroupRpc(_client, _timeout) {
+    Duration timeout = const Duration(seconds: 10),
+    this._goneTimeout = const Duration(seconds: 3),
+  }) : _groups = SyncedGroupReader(_database),
+       _rpc = GroupRpc(_client, timeout) {
     _joiner = InviteJoiner(_rpc, _ids);
     _subscription = _client.auth.onAuthStateChange.listen(
       (state) {
-        if (state.session != null) return;
-        // 로그아웃하면 사본도 비워진다. 다시 로그인했을 때 "그룹 없음" 으로
-        // 보이지 않게 처음 상태로 돌린다.
-        _joiner.forget();
-        _refresh = (userId: null, state: GroupRefresh.idle);
-        _changes.add(null);
+        if (state.session == null) _joiner.forget();
       },
       // 오프라인에서 토큰 갱신이 실패해도 오류가 온다. 세션은 그대로다.
       onError: (Object _) {},
@@ -44,88 +40,56 @@ final class SupabaseGroupRepository implements GroupRepository {
   final GroupRpc _rpc;
   late final InviteJoiner _joiner;
   late final StreamSubscription<AuthState> _subscription;
-  final GroupCache _cache;
+  final AppDatabase _database;
+  final SyncedGroupReader _groups;
   final IdGenerator _ids;
-  final Duration _timeout;
-  final StreamController<void> _changes = StreamController.broadcast();
-
-  /// 갱신마다 번호를 매긴다. 이미 반영한 것보다 새것만 쓰므로, 변경 전에 떠난
-  /// 갱신이 늦게 와도 변경 결과를 덮지 못한다.
-  int _lastStarted = 0;
-  int _lastApplied = 0;
-  ({String? userId, GroupRefresh state}) _refresh = (
-    userId: null,
-    state: GroupRefresh.idle,
-  );
+  final Duration _goneTimeout;
 
   /// 만들기 요청으로 보낸 이름들. 서버는 처음 받은 이름을 유지한다.
   final Map<String, Set<String>> _sentNames = {};
 
-  Future<void> dispose() async {
-    await _subscription.cancel();
-    await _changes.close();
-  }
+  Future<void> dispose() => _subscription.cancel();
 
   @override
-  Stream<List<Group>> watchGroups(String userId) => _cache.watch(userId);
+  Stream<List<Group>> watchGroups(String userId) => _groups.watch(userId);
 
   @override
-  Stream<GroupRefresh> watchRefresh(String userId) =>
-      Stream<GroupRefresh>.multi((listener) {
-        GroupRefresh current() =>
-            _refresh.userId == userId ? _refresh.state : GroupRefresh.idle;
-        listener.add(current());
-        final subscription = _changes.stream.listen(
-          (_) => listener.add(current()),
-          onDone: listener.close,
-        );
-        listener.onCancel = subscription.cancel;
-      }).distinct();
-
-  void _setRefresh(String userId, GroupRefresh state) {
-    _refresh = (userId: userId, state: state);
-    if (!_changes.isClosed) _changes.add(null);
-  }
+  Stream<GroupSync> watchSync(String userId) => _database.sync
+      .watchState()
+      .map(
+        (state) => switch (state.phase) {
+          _ when state.hasSynced && state.ownerId == userId => GroupSync.ready,
+          SyncPhase.offline => GroupSync.offline,
+          SyncPhase.failed => GroupSync.failed,
+          _ => GroupSync.receiving,
+        },
+      )
+      .distinct();
 
   @override
-  Future<void> refresh() async {
-    final userId = _rpc.requireUser();
-    final number = ++_lastStarted;
-    _setRefresh(userId, GroupRefresh.running);
-    var result = GroupRefresh.failed;
+  Future<void> retrySync() => _database.sync.restart();
+
+  @override
+  Future<bool> waitUntil(
+    bool Function(List<Group> groups) settled, {
+    Duration timeout = const Duration(seconds: 10),
+  }) async {
+    final userId = _rpc.userId;
+    if (userId == null) return false;
+    final result = Completer<bool>();
+    void finish(bool value) {
+      if (!result.isCompleted) result.complete(value);
+    }
+
+    final timer = Timer(timeout, () => finish(false));
+    final subscription = watchGroups(userId).listen((groups) {
+      if (settled(groups)) finish(true);
+    }, onError: (Object _) => finish(false));
     try {
-      final rows = await _client
-          .from('groups')
-          .select(
-            'id, name, group_members(id, user_id, role, '
-            'profiles(display_name))',
-          )
-          .isFilter('deleted_at', null)
-          // 나간 구성원의 행도 읽을 수 있으므로 직접 뺀다.
-          .isFilter('group_members.deleted_at', null)
-          .retry(enabled: false)
-          .timeout(_timeout);
-      final isApplied = await _cache.replace(
-        userId,
-        rows,
-        canWrite: () => _rpc.userId == userId && number > _lastApplied,
-      );
-      if (isApplied) {
-        _lastApplied = number;
-        await _cache.waitUntilWatched(userId);
-      }
-      result = GroupRefresh.done;
-    } on Object catch (error) {
-      final failure = toGroupFailure(error);
-      if (failure.failure == GroupFailure.offline) {
-        result = GroupRefresh.offline;
-      }
-      throw failure;
+      return await result.future;
     } finally {
-      // 더 새로운 갱신이 있으면 그 결과가 상태를 정한다.
-      if (number == _lastStarted && _rpc.userId == userId) {
-        _setRefresh(userId, result);
-      }
+      timer.cancel();
+      await subscription.cancel();
     }
   }
 
@@ -189,18 +153,15 @@ final class SupabaseGroupRepository implements GroupRepository {
   /// 응답만 받지 못하고 이미 처리됐으면 다시 보낼 때 거부된다. 그룹이 사라졌는지
   /// 확인해 성공으로 본다.
   Future<void> _exit(String function, String groupId) async {
-    final userId = _rpc.requireUser();
     try {
       await _rpc.call(function, {'group_id': groupId});
     } on GroupFailureException catch (error) {
       if (error.failure != GroupFailure.notAllowed) rethrow;
-      try {
-        await refresh();
-      } on GroupFailureException {
-        throw error;
-      }
-      final groups = await watchGroups(userId).first;
-      if (_rpc.userId != userId || groups.any((g) => g.id == groupId)) rethrow;
+      final isGone = await waitUntil(
+        (groups) => groups.every((group) => group.id != groupId),
+        timeout: _goneTimeout,
+      );
+      if (!isGone) rethrow;
     }
   }
 

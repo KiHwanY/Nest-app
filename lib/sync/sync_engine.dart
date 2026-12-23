@@ -61,6 +61,9 @@ abstract interface class SyncEngine {
   /// 데이터와 보내지 못한 변경은 남긴다.
   Future<void> disconnect();
 
+  /// 연결을 지금 다시 시도한다. 연결한 계정이 없으면 아무것도 하지 않는다.
+  Future<void> restart();
+
   Future<int> pendingRecords();
 
   /// [timeout] 안에 모두 보냈으면 true.

@@ -9,7 +9,6 @@ import 'package:nest/features/groups/domain/group.dart';
 import 'package:nest/features/groups/presentation/groups_notifier.dart';
 import 'package:nest/features/groups/presentation/widgets/confirm_dialog.dart';
 import 'package:nest/features/groups/presentation/widgets/group_name_form.dart';
-import 'package:nest/features/groups/presentation/widgets/group_notices.dart';
 import 'package:nest/features/groups/presentation/widgets/groups_body.dart';
 import 'package:nest/features/groups/presentation/widgets/invite_card.dart';
 import 'package:nest/features/groups/presentation/widgets/member_tile.dart';
@@ -123,10 +122,8 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
     final isOwner = group.myRole == GroupRole.owner;
     final error = Theme.of(context).colorScheme.error;
     return [
-      const SizedBox(height: 8),
-      const NotSharedNotice(),
       if (isOwner) ...[
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
         InviteCard(
           userId: widget.userId,
           groupId: group.id,

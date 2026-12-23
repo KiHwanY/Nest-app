@@ -5,12 +5,12 @@ import 'package:nest/features/groups/domain/group_name.dart';
 import 'package:nest/features/groups/domain/group_repository.dart';
 import 'package:nest/features/groups/domain/invite_code.dart';
 
-/// 메모리에서 도는 그룹. 실제 저장소처럼 변경은 [server] 에만 반영되고
-/// [refresh] 를 거쳐야 화면에 보인다. 로그인한 사용자는 `a` 다.
+/// 메모리에서 도는 그룹. 실제 저장소처럼 변경은 [server] 에 반영되고 [deliver]
+/// 를 거쳐야 화면에 보인다. 로그인한 사용자는 `a` 다.
 final class FakeGroupRepository implements GroupRepository {
-  new({List<Group> server = const [], List<Group>? cached})
+  new({List<Group> server = const [], this._sync = GroupSync.ready})
     : server = [...server],
-      _cached = [...?cached];
+      _local = [...server];
 
   static const me = GroupMember(
     userId: 'a',
@@ -51,32 +51,30 @@ final class FakeGroupRepository implements GroupRepository {
   );
 
   List<Group> server;
-  List<Group> _cached;
-  GroupRefresh _state = GroupRefresh.idle;
+  List<Group> _local;
+  GroupSync _sync;
   final StreamController<void> _changes = StreamController.broadcast();
 
   /// null 이 아니면 변경이 이 이유로 실패한다.
   GroupFailure? failure;
 
-  /// null 이 아니면 갱신이 이 이유로 실패한다.
-  GroupFailure? refreshFailure;
+  /// false 이면 변경이 도착하지 않는다.
+  bool isDelivering = true;
 
-  /// null 이 아니면 변경이나 갱신이 이것을 기다린다.
+  /// null 이 아니면 변경이 이것을 기다린다.
   Completer<void>? gate;
-  Completer<void>? refreshGate;
 
-  /// 갱신을 뺀 호출.
   final List<String> calls = [];
   final List<NewGroupIds> createdIds = [];
-  int refreshes = 0;
+  int retries = 0;
   int _sequence = 0;
 
   @override
   Stream<List<Group>> watchGroups(String userId) =>
-      _watch(() => userId == me.userId ? _cached : const []);
+      _watch(() => userId == me.userId ? _local : const []);
 
   @override
-  Stream<GroupRefresh> watchRefresh(String userId) => _watch(() => _state);
+  Stream<GroupSync> watchSync(String userId) => _watch(() => _sync);
 
   Stream<T> _watch<T>(T Function() read) => Stream.multi((listener) {
     listener.add(read());
@@ -84,26 +82,28 @@ final class FakeGroupRepository implements GroupRepository {
     listener.onCancel = subscription.cancel;
   });
 
-  void _set(GroupRefresh state) {
-    _state = state;
+  GroupSync get sync => _sync;
+  set sync(GroupSync value) {
+    _sync = value;
+    _changes.add(null);
+  }
+
+  /// 서버의 상태가 이 기기에 도착한다.
+  void deliver() {
+    _local = [...server];
     _changes.add(null);
   }
 
   @override
-  Future<void> refresh() async {
-    refreshes++;
-    _set(GroupRefresh.running);
-    await refreshGate?.future;
-    if (refreshFailure case final failure?) {
-      _set(
-        failure == GroupFailure.offline
-            ? GroupRefresh.offline
-            : GroupRefresh.failed,
-      );
-      throw GroupFailureException(failure);
-    }
-    _cached = [...server];
-    _set(GroupRefresh.done);
+  Future<void> retrySync() async => retries++;
+
+  @override
+  Future<bool> waitUntil(
+    bool Function(List<Group> groups) settled, {
+    Duration timeout = const Duration(seconds: 10),
+  }) async {
+    if (isDelivering) deliver();
+    return settled(_local);
   }
 
   Future<void> _run(String name) async {
