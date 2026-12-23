@@ -18,26 +18,25 @@ Stream<T> rereadOn<T extends Object>(
     isStale = true;
     if (isReading) return;
     isReading = true;
-    try {
-      while (isStale && !controller.isClosed) {
-        isStale = false;
+    while (isStale && !controller.isClosed) {
+      isStale = false;
+      try {
         final value = await read();
-        if (controller.isClosed) return;
+        if (controller.isClosed) break;
         if (last case final last? when isSame(last, value)) continue;
         last = value;
         controller.add(value);
-      }
-    } on Object catch (error, stackTrace) {
-      if (!isClosed() && !controller.isClosed) {
+      } on Object catch (error, stackTrace) {
+        if (isClosed() || controller.isClosed) break;
         controller.addError(error, stackTrace);
       }
-    } finally {
-      isReading = false;
     }
+    isReading = false;
   }
 
   final subscriptions = [
-    for (final signal in signals) signal.listen((_) => refresh()),
+    for (final signal in signals)
+      signal.listen((_) => refresh(), onError: controller.addError),
   ];
   controller.onCancel = () =>
       Future.wait([for (final s in subscriptions) s.cancel()]);

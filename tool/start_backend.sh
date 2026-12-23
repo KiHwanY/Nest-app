@@ -46,6 +46,12 @@ fi
 password=$(openssl rand -hex 24)
 docker exec -i supabase_db_nest psql -q -v ON_ERROR_STOP=1 -U postgres \
   <<<"alter role powersync_role login password '$password';"
+# PowerSync 의 저장소는 끌 때 사라지므로 새로 켜면 새 복제 슬롯을 만든다. 남은 옛
+# 슬롯은 개수 한도(5)를 채우고 WAL 을 쌓으므로 지운다.
+if [ -z "$(PS_SOURCE_URI=unused "${compose[@]}" ps -q --status running storage)" ]; then
+  docker exec -i supabase_db_nest psql -q -v ON_ERROR_STOP=1 -U postgres -o /dev/null \
+    <<<"select pg_drop_replication_slot(slot_name) from pg_replication_slots where not active and slot_name like 'powersync\_%';"
+fi
 export PS_SOURCE_URI="postgresql://powersync_role:$password@supabase_db_nest:5432/postgres"
 "${compose[@]}" up -d
 

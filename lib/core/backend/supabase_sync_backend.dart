@@ -16,8 +16,9 @@ final class SupabaseSyncBackend implements SyncBackend {
   final SupabaseClient _client;
   final Duration _timeout;
 
-  /// 마지막 갱신에서 지난 시간. 서버 설정이 틀리면 새 토큰도 계속 거부되는데,
-  /// 그때마다 갱신하면 인증 서버의 요청 한도에 걸린다.
+  /// 인증 서버가 마지막으로 갱신에 답한 뒤 지난 시간. 서버 설정이 틀리거나 기기
+  /// 시계가 앞서면 새 토큰도 계속 거부되거나 만료로 보이는데, 그때마다 갱신하면
+  /// 인증 서버의 요청 한도에 걸린다.
   final Stopwatch _sinceRefresh = Stopwatch();
   static const _minRefreshInterval = Duration(minutes: 1);
 
@@ -29,7 +30,7 @@ final class SupabaseSyncBackend implements SyncBackend {
   @override
   Future<String> accessToken({required bool refresh}) async {
     var session = _requireSession();
-    if (session.isExpired || (refresh && !_hasJustRefreshed)) {
+    if ((refresh || session.isExpired) && !_hasJustRefreshed) {
       // 네트워크 문제로 실패하면 세션은 그대로이고 엔진이 다시 요청한다.
       await _refresh();
       session = _requireSession();
@@ -41,7 +42,17 @@ final class SupabaseSyncBackend implements SyncBackend {
       _sinceRefresh.isRunning && _sinceRefresh.elapsed < _minRefreshInterval;
 
   Future<void> _refresh() async {
-    await _client.auth.refreshSession().timeout(_timeout);
+    try {
+      await _client.auth.refreshSession().timeout(_timeout);
+    } on Object catch (error) {
+      // 서버에 닿지 못했으면 연결되자마자 갱신할 수 있어야 한다.
+      if (!isOfflineError(error)) _markRefreshed();
+      rethrow;
+    }
+    _markRefreshed();
+  }
+
+  void _markRefreshed() {
     _sinceRefresh
       ..reset()
       ..start();

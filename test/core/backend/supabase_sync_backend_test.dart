@@ -127,6 +127,16 @@ void main() {
     expect(server.client.auth.currentUser?.id, 'a');
   });
 
+  test('기기 시계가 앞서 새 토큰이 만료로 보여도 거듭 갱신하지 않는다', () async {
+    server.handlers['token'] = (_) => jsonReply(
+      jsonDecode(fakeSession('a', validFor: const Duration(seconds: -60))),
+    );
+    for (var i = 0; i < 3; i++) {
+      await backend.accessToken(refresh: i == 0);
+    }
+    expect(server.names, ['token']);
+  });
+
   test('새 토큰도 계속 거부되면 1분 안에 다시 갱신하지 않는다', () async {
     server.handlers['token'] = (_) => jsonReply(jsonDecode(fakeSession('a')));
     for (var i = 0; i < 3; i++) {

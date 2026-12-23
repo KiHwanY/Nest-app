@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNotNull, isNull;
@@ -274,6 +275,84 @@ void main() {
     await until((state) => state.phase == SyncPhase.offline);
   });
 
+  test('응답을 기다리는 중에 계정이 바뀌어도 기다리지 않고, 섞이지 않는다', () async {
+    final first = backend()
+      ..hold = Completer()
+      ..rejects = {'1': 'not_allowed'};
+    await store.sync.connect(first);
+    await addNote('1');
+    await first.isHeld.future.timeout(const Duration(seconds: 5));
+
+    final next = backend('b');
+    await store.sync.connect(next).timeout(const Duration(seconds: 3));
+    await addNote('2');
+    first.hold!.complete();
+    final state = await until((state) => state.pendingRecords == 0);
+
+    expect(state.ownerId, 'b');
+    expect(next.sent.map((mutation) => mutation.id), ['2']);
+    expect((await rows('notes')).map((row) => row['id']), ['2']);
+    expect(await rows('sync_rejections'), isEmpty);
+  });
+
+  test('나눠 보내는 중에도 끊으면 남은 것을 보내지 않는다', () async {
+    final server = backend()..isOffline = true;
+    await store.sync.connect(server);
+    for (final id in ['1', '2', '3']) {
+      await addNote(id);
+    }
+    // 묶음은 값 오류로 실패하고, 첫 단건에서 응답이 멈춘다.
+    server
+      ..poison = '3'
+      ..hold = Completer()
+      ..isOffline = false;
+    await server.isHeld.future.timeout(const Duration(seconds: 5));
+    await store.sync.disconnect().timeout(const Duration(seconds: 3));
+    server.hold!.complete();
+    await pumpEventQueue();
+
+    expect(server.sent.map((mutation) => mutation.id), ['1']);
+    expect(await store.sync.pendingRecords(), 3);
+  });
+
+  test('거부를 기록하지 못하면 큐에서 빼지 않는다', () async {
+    await run(
+      'CREATE TRIGGER broken BEFORE INSERT ON ps_data_local__sync_rejections '
+      "BEGIN SELECT RAISE(ABORT, 'x'); END",
+    );
+    await store.sync.connect(backend()..rejects = {'1': 'not_allowed'});
+    await addNote('1');
+    final state = await until((state) => state.phase == SyncPhase.failed);
+    expect(state.pendingRecords, 1);
+
+    await run('DROP TRIGGER broken');
+    await until((state) => state.pendingRecords == 0);
+    expect(await store.sync.watchRejections().first, hasLength(1));
+  });
+
+  test('같은 항목이 두 계정에서 거부되면 각자의 기록이 남는다', () async {
+    for (final (user, body) in [('a', '우유'), ('b', '달걀')]) {
+      await store.sync.connect(backend(user)..rejects = {'1': 'not_allowed'});
+      await addNote('1', body);
+      await until((state) => state.pendingRecords == 0);
+      final [rejection] = await store.sync.watchRejections().first;
+      expect((rejection.recordId, rejection.data['body']), ('1', body));
+    }
+    expect(await rows('sync_rejections'), hasLength(2));
+  });
+
+  test('연결에 실패한 뒤 같은 계정으로 다시 연결할 수 있다', () async {
+    final server = backend()..isEndpointBroken = true;
+    await expectLater(store.sync.connect(server), throwsStateError);
+    expect((await until((_) => true)).phase, SyncPhase.off);
+
+    server.isEndpointBroken = false;
+    await store.sync.connect(server);
+    await addNote('1');
+    await until((state) => state.pendingRecords == 0);
+    expect(server.sent, hasLength(1));
+  });
+
   test('토큰이 거부되면 다음에는 새 토큰을 요청한다', () async {
     serviceStatus = 401;
     final server = backend();
@@ -288,12 +367,18 @@ void main() {
 }
 
 final class _FakeBackend implements SyncBackend {
-  new(this.userId, this.endpoint);
+  new(this.userId, this._endpoint);
 
   @override
   final String userId;
+  final Uri _endpoint;
+  bool isEndpointBroken = false;
   @override
-  final Uri endpoint;
+  Uri get endpoint => isEndpointBroken ? throw StateError('x') : _endpoint;
+
+  /// 있으면 요청을 받은 뒤 완료될 때까지 응답하지 않는다.
+  Completer<void>? hold;
+  final isHeld = Completer<void>();
 
   UploadFailure? failure;
   Map<String, String> rejects = const {};
@@ -326,6 +411,10 @@ final class _FakeBackend implements SyncBackend {
     }
     functions.add(function);
     sent.addAll(mutations);
+    if (hold case final hold?) {
+      if (!isHeld.isCompleted) isHeld.complete();
+      await hold.future;
+    }
     return [
       for (final mutation in mutations)
         if (rejects[mutation.id] case final reason?)

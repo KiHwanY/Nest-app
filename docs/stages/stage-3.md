@@ -363,13 +363,13 @@ Future<bool> waitUntil(bool Function(List<Group>) settled, {Duration timeout});
 | `shopping_items` | 동기화 (신규) | 서버와 같음. `uploadFunction: apply_shopping_changes`, `trackedPrevious: [checked_at]` |
 | `groups`, `group_members`, `profiles` | 동기화, 읽기만 (신규) | `name` / `group_id, user_id, role` / `display_name` |
 | `sync_owner` | localOnly (신규) | `account_id`, `is_suspended` |
-| `sync_rejections` | localOnly (신규) | `account_id`, `table_name`, `kind`, `reason`, `data`(거부될 때의 행, JSON). id 는 거부된 항목의 id |
+| `sync_rejections` | localOnly (신규) | `account_id`, `record_id`, `table_name`, `kind`, `reason`, `data`(거부될 때의 행, JSON). id 는 계정과 항목 id 의 조합 |
 | `cache_current_list` | localOnly (신규) | `group_id`(NULL 이면 이 휴대폰) |
 | `cache_groups`, `cache_group_members` | 삭제 | 3b |
 
 - 새 접두사 `sync_*` 는 동기화 계층의 기기 전용 상태다. `clearServerCache()` 대상이 아니며 `lib/sync` 만 쓴다.
 - 새 테이블 추가에는 SQL 마이그레이션이 필요 없다(stage-1 스파이크). `localOnly` 를 바꾸거나 `local_*` 정의를 없애지 않는다.
-- 거부 기록은 큐 완료보다 **먼저** 쓴다. 항목마다 1행이라 다시 보내도 중복되지 않고, 추가와 그 뒤의 수정이 모두 거부돼도 한 건으로 보인다. `lib/sync` 가 장보기를 모르도록 이름·수량은 `data` 에 통째로 둔다.
+- 거부 기록은 큐 완료보다 **먼저** 쓴다. 계정과 항목마다 1행이라 다시 보내도 중복되지 않고, 추가와 그 뒤의 수정이 모두 거부돼도 한 건으로 보인다. `lib/sync` 가 장보기를 모르도록 이름·수량은 `data` 에 통째로 둔다.
 - 서버 시각은 마이크로초 6자리 ISO 8601 로 온다. [Compatibility](https://docs.powersync.com/sync/advanced/compatibility) T1 에서 확인한 실제 값은 `2026-12-23T00:37:12.262787Z` 로 `Z` 가 붙어 있어 변환이 필요 없다.
 
 ### 로컬 개발과 CI
@@ -382,7 +382,7 @@ Future<bool> waitUntil(bool Function(List<Group>) settled, {Duration timeout});
 | 설정 | `sslmode: disable` 은 YAML 키로 지정한다. 환경 변수는 `PS_` 로 시작해야 한다. [설정](https://docs.powersync.com/configuration/powersync-service/self-hosted-instances) |
 
 - `tool/start_backend.sh`: Supabase 시작 → `powersync_role` 에 임의의 로컬 비밀번호 설정(커밋하지 않음) → 서비스 시작과 준비 확인 → `dart_defines.local.json` 에 `POWERSYNC_URL` 추가.
-- `tool/reset_backend.sh`: PowerSync 정지 → 복제 슬롯 제거 → `supabase db reset` → 다시 시작. 켜진 채로도 `supabase db reset` 은 성공하지만 역할과 슬롯이 새로 만들어져 서비스가 멈추므로 묶는다(T1).
+- `tool/reset_backend.sh`: PowerSync 정지 → `supabase db reset` → 다시 시작. `start_backend.sh` 는 PowerSync 저장소가 꺼져 있었으면 남은 옛 복제 슬롯을 지운다. 켜진 채로도 `supabase db reset` 은 성공하지만 역할과 슬롯이 새로 만들어져 서비스가 멈추므로 묶는다(T1).
 - `POWERSYNC_URL` 이 없으면 `BackendConfig` 는 지금의 "서버 설정 없음" 과 같게 처리한다.
 - **E1 을 포함한다**(T2, 약 1시간). `start_backend.sh` 가 끝날 때 임의 주소로 코드를 요청해 Mailpit 메일에 6자리 코드가 1개 있는지 본다. 없으면 `supabase_kong_nest` 와 `supabase_auth_nest` 를 한 번 재시작해 다시 확인하고, 그래도 없으면 이유와 함께 exit 1 로 끝낸다. 3단계는 이 스택을 훨씬 자주 켜고 끄므로 막아 둘 가치가 있다.
 - **두 기기 시험에 시뮬레이터 2대는 필요 없다.** `flutter test test_backend` 는 호스트에서 실제 SQLite 와 SDK 를 쓴다. 한 프로세스에서 계정·DB 파일·엔진을 각각 2벌 만들고, 기기마다 작은 TCP 중계기(`network_switch.dart`)를 거치게 해 연결을 끊고 잇는다. 도착 순서를 정할 수 있어 충돌 결과가 매번 같다. 시뮬레이터는 1대로 화면만 확인한다.
@@ -484,7 +484,7 @@ T1~T16 에는 필요 없다. T17 에만 필요하다. 비밀번호는 대화나 
 | AC11 | 삭제 충돌 | 같은 파일: 삭제 대 수정, 완료 비우기 대 체크 해제, 삭제 뒤 PUT 재전송, 실행 취소 | 삭제 유지 / 항목 유지 / 되살아남 0 / 복원 1. 두 기기 수렴 |
 | AC12 | 틀린 시계 | A 의 `Clock` 을 2년 앞, B 를 2년 뒤로 두고 같은 필드를 수정 | 결과는 도착 순서만 따름. 서버의 `updated_at`·`checked_at` 은 서버 시각과 5초 이내 |
 | AC13 | 재전송 | RPC 가 처리된 뒤 응답만 버리고 재시도(추가 1, 수정 1) | 항목 1개, 값 일치, 거부 0 |
-| AC14 | **큐 막힘** | `flutter test test_backend/sync/queue_test.dart <defs>`: ① 내보내진 뒤 남은 쓰기 3개, 뒤이어 다른 그룹에 쓰기 1개 ② U+0000 이 든 이름 ③ 1,001번째 항목 ④ RPC 실행 권한을 회수했다가 복구 | ① 거부 3건 기록, 뒤의 1개 반영, 큐 0 ② 제거하고 저장 ③ `limit_reached` 1건, 큐 0 ④ 회수 중 큐 유지·`failed`·버린 쓰기 0, 복구 뒤 큐 0 |
+| AC14 | **큐 막힘** | `flutter test test_backend/sync/queue_test.dart <defs>`: ① 내보내진 뒤 남은 쓰기 3개, 뒤이어 다른 그룹에 쓰기 1개 ② U+0000 이 든 이름 ③ 1,001번째 항목 ④ RPC 가 없는 서버를 흉내 냈다가 복구(실행 권한 오류 42501 의 분류는 단위 시험) | ① 거부 3건 기록, 뒤의 1개 반영, 큐 0 ② 제거하고 저장 ③ `limit_reached` 1건, 큐 0 ④ 없는 동안 큐 유지·`failed`·버린 쓰기 0, 복구 뒤 큐 0 |
 | AC15 | **계정 전환** | `flutter test test_backend/sync/account_test.dart <defs>`: A 가 오프라인에서 쓰기 2개 → ① 버리고 로그아웃 → C 로그인 ② 비우기 직후 강제 종료를 흉내 내고 C 로그인 ③ 세션 거부 뒤 A 로 다시 로그인 ④ 세션 거부 뒤 C 로 로그인 | ①②④ C 에게 A 의 행 0, C 이름으로 올라간 변경 0 ③ 2개 전송. 모두 `local_shopping_items` 변화 0 |
 | AC16 | 토큰 갱신 | `accessToken` 이 만료된 토큰을 먼저 주게 함. 네트워크가 끊긴 채 갱신 | 갱신 1회 뒤 연결. 끊긴 경우 로그아웃 0회 |
 | AC17 | 구성원 변화 | B 가 맡은 항목 2개가 있을 때 B 나가기, 내보내기, 계정 삭제. 혼자인 소유자의 계정 삭제 | 담당자 0. 마지막 경우 그 그룹 항목의 원래 이름 0건 |

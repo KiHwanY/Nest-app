@@ -14,7 +14,12 @@ part 'sync_connection.g.dart';
 /// 로그인 상태를 따라 동기화를 켜고 끈다. 사용자가 직접 로그아웃할 때는 보내지
 /// 못한 변경을 먼저 물어야 하므로, 여기서는 버리지 않고 보관만 한다.
 final class SyncConnection {
-  new(this._client, this._engine, this._endpoint) {
+  new(
+    this._client,
+    this._engine,
+    this._endpoint, {
+    this._retryDelay = const Duration(seconds: 5),
+  }) {
     _subscription = _client.auth.onAuthStateChange.listen(
       (state) => _follow(state.session?.user.id),
       // 오프라인에서 토큰 갱신이 실패해도 오류가 온다. 세션은 그대로다.
@@ -26,14 +31,18 @@ final class SyncConnection {
   final SupabaseClient _client;
   final SyncEngine _engine;
   final Uri _endpoint;
+  final Duration _retryDelay;
   late final StreamSubscription<AuthState> _subscription;
   String? _userId;
   bool _hasStarted = false;
+  bool _isDisposed = false;
+  Timer? _retry;
 
   void _follow(String? userId) {
     if (_hasStarted && userId == _userId) return;
     _hasStarted = true;
     _userId = userId;
+    _retry?.cancel();
     unawaited(_apply(userId));
   }
 
@@ -48,10 +57,18 @@ final class SyncConnection {
       }
     } on Object catch (error) {
       developer.log('동기화 연결 실패: ${error.runtimeType}', name: 'sync');
+      // 기다리는 사이에 계정이 바뀌었으면 그쪽에서 새로 연결한다.
+      if (_isDisposed || userId != _userId) return;
+      _retry?.cancel();
+      _retry = Timer(_retryDelay, () => unawaited(_apply(userId)));
     }
   }
 
-  Future<void> dispose() => _subscription.cancel();
+  Future<void> dispose() {
+    _isDisposed = true;
+    _retry?.cancel();
+    return _subscription.cancel();
+  }
 }
 
 /// 서버 설정이 없으면 아무것도 하지 않는다.

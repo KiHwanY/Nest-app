@@ -1,6 +1,6 @@
 -- 장보기 변경 RPC 의 권한과 충돌 규칙. 설계: docs/stages/stage-3.md 결정 4·5
 begin;
-select plan(56);
+select plan(60);
 truncate public.shopping_items, public.profiles, public.groups, public.group_members,
   public.group_invites, private.invite_attempts;
 create function pg_temp.uid(who text) returns uuid language sql as
@@ -133,6 +133,25 @@ reset role;
 select is((select assignee_id from shopping_items where id = pg_temp.item(1)), null, '내보내면 담당자를 비운다');
 select is(pg_temp.send('b', 'patch', 1, '{"name": "침입"}'), 'rejected:not_allowed', '내보낸 사람의 수정');
 select is(pg_temp.put('b', 3, 1), 'rejected:not_allowed', '내보낸 사람의 추가');
+
+-- 계정을 지운 사람도 담당자로 남지 않는다
+insert into auth.users (id, email) values (pg_temp.uid('d'), 'd@example.test');
+insert into profiles (id, display_name) values (pg_temp.uid('d'), 'D');
+insert into group_members (id, group_id, user_id, role)
+values (pg_temp.mid(5), pg_temp.gid(1), pg_temp.uid('d'), 'member');
+select pg_temp.send('a', 'patch', 1, jsonb_build_object('assignee_id', pg_temp.uid('d')));
+select is((select assignee_id from shopping_items where id = pg_temp.item(1)), pg_temp.uid('d'), '담당자 지정');
+select pg_temp.login('d');
+select delete_account();
+reset role;
+select is((select assignee_id from shopping_items where id = pg_temp.item(1)), null, '계정을 지우면 담당자를 비운다');
+
+-- 잠금: 하이픈 없는 id 로도 피할 수 없다. 행을 잠그면 xmax 가 채워진다.
+insert into groups (id, name) values (pg_temp.gid(4), '잠금');
+select is((select xmax::text from groups where id = pg_temp.gid(4)), '0', '아직 잠기지 않았다');
+select pg_temp.send('a', 'put', 40, jsonb_build_object(
+  'group_id', replace(pg_temp.gid(4)::text, '-', ''), 'name', '우유'));
+select isnt((select xmax::text from groups where id = pg_temp.gid(4)), '0', '형식이 달라도 그룹을 잠근다');
 
 -- 여러 건: 하나가 거부돼도 나머지는 반영되고 순서가 유지된다
 select pg_temp.login('a');

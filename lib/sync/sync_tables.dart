@@ -14,11 +14,12 @@ const syncOwnerSpec = LocalTableSpec(
   localOnly: true,
 );
 
-/// 항목마다 1행. id 는 거부된 항목의 id 다.
+/// 계정과 항목마다 1행. id 는 [syncRejectionId] 다.
 const syncRejectionsSpec = LocalTableSpec(
   name: 'sync_rejections',
   columns: {
     'account_id': LocalColumnType.text,
+    'record_id': LocalColumnType.text,
     'table_name': LocalColumnType.text,
     'kind': LocalColumnType.text,
     'reason': LocalColumnType.text,
@@ -26,3 +27,7 @@ const syncRejectionsSpec = LocalTableSpec(
   },
   localOnly: true,
 );
+
+/// 같은 휴대폰의 두 계정이 같은 항목을 거부당해도 서로 덮지 않는다.
+String syncRejectionId(String accountId, String recordId) =>
+    '$accountId/$recordId';

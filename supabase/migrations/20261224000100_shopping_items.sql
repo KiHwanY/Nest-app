@@ -144,13 +144,19 @@ begin
   end if;
 
   -- 같은 그룹의 쓰기는 한 번에 하나씩, 그룹은 항상 id 순으로 잠근다. 내보내기와도
-  -- 순서가 정해지므로 내보낸 뒤의 쓰기는 반드시 거부된다.
+  -- 순서가 정해지므로 내보낸 뒤의 쓰기는 반드시 거부된다. 문자열로 비교하면 하이픈
+  -- 없는 id 가 잠금을 피해 가고 인덱스도 쓰지 못하므로 uuid 로 바꿔 비교한다.
   perform 1 from public.groups g
-  where g.id::text in (
-    select lower(c -> 'data' ->> 'group_id') from jsonb_array_elements(changes) c
+  where g.id in (
+    select case when pg_input_is_valid(c -> 'data' ->> 'group_id', 'uuid')
+      then (c -> 'data' ->> 'group_id')::uuid end
+    from jsonb_array_elements(changes) c
     union
-    select i.group_id::text from public.shopping_items i
-    where i.id::text in (select lower(c ->> 'id') from jsonb_array_elements(changes) c)
+    select i.group_id from public.shopping_items i
+    where i.id in (
+      select case when pg_input_is_valid(c ->> 'id', 'uuid') then (c ->> 'id')::uuid end
+      from jsonb_array_elements(changes) c
+    )
   )
   order by g.id for no key update;
 

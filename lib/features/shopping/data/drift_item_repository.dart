@@ -79,9 +79,8 @@ abstract base class DriftItemRepository<T extends ShoppingItemColumns>
       write(() async {
         final row = await findLive(id);
         if ((row.checkedAt != null) == checked) return;
-        await update(id, {
-          'checked_at': Variable(checked ? _clock.nowUtc() : null),
-        });
+        final now = _clock.nowUtc();
+        await update(id, {'checked_at': Variable(checked ? now : null)}, now);
       });
 
   @override
@@ -125,10 +124,17 @@ abstract base class DriftItemRepository<T extends ShoppingItemColumns>
     return row;
   }
 
-  Future<void> update(String id, Map<String, Expression> values) async {
+  Future<void> update(
+    String id,
+    Map<String, Expression> values, [
+    DateTime? now,
+  ]) async {
     final statement = database.update(table)..where((t) => t.id.equals(id));
     await statement.write(
-      RawValuesInsertable({...values, 'updated_at': Variable(_clock.nowUtc())}),
+      RawValuesInsertable({
+        ...values,
+        'updated_at': Variable(now ?? _clock.nowUtc()),
+      }),
     );
   }
 

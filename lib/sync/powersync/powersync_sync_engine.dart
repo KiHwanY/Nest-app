@@ -35,6 +35,16 @@ final class PowerSyncSyncEngine implements SyncEngine {
   @override
   Future<void> connect(SyncBackend backend) => _exclusive(() async {
     if (_backend?.userId == backend.userId) return;
+    try {
+      await _connect(backend);
+    } on Object {
+      // 연결된 것으로 남겨 두면 다시 시도해도 위에서 끝난다.
+      await _disconnect();
+      rethrow;
+    }
+  });
+
+  Future<void> _connect(SyncBackend backend) async {
     final owner = await _readOwner();
     if (owner?.accountId != backend.userId) await _clear();
     await _writeOwner(backend.userId, isSuspended: false);
@@ -50,7 +60,7 @@ final class PowerSyncSyncEngine implements SyncEngine {
       options: _options,
     );
     _notify();
-  });
+  }
 
   @override
   Future<void> disconnect() => _exclusive(_disconnect);
@@ -200,7 +210,7 @@ final class PowerSyncSyncEngine implements SyncEngine {
       for (final row in rows)
         SyncRejection(
           table: row['table_name'] as String,
-          recordId: row['id'] as String,
+          recordId: row['record_id'] as String,
           kind: MutationKind.values.byName(row['kind'] as String),
           reason: row['reason'] as String,
           data: jsonDecode(row['data'] as String) as Map<String, Object?>,
