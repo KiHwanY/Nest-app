@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nest/features/shopping/domain/list_directory.dart';
 import 'package:nest/features/shopping/domain/shopping_item.dart';
 import 'package:nest/features/shopping/presentation/shopping_list_notifier.dart';
 import 'package:nest/features/shopping/presentation/shopping_messages.dart';
@@ -10,7 +11,9 @@ import 'package:nest/features/shopping/presentation/widgets/shopping_item_tile.d
 import 'package:nest/features/shopping/presentation/widgets/status_views.dart';
 
 class ShoppingListView extends ConsumerStatefulWidget {
-  const new({required this.items, super.key});
+  const new({required this.list, required this.items, super.key});
+
+  final ShoppingListRef list;
 
   /// 미완료가 먼저, 완료가 나중에 오도록 정렬된 목록.
   final List<ShoppingItem> items;
@@ -28,7 +31,8 @@ class _ShoppingListViewState extends ConsumerState<ShoppingListView> {
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _snackBar;
   VoidCallback? _undo;
 
-  ShoppingListNotifier get _notifier => ref.read(shoppingListProvider.notifier);
+  ShoppingListNotifier get _notifier =>
+      ref.read(shoppingListProvider(widget.list).notifier);
 
   @override
   void didUpdateWidget(ShoppingListView oldWidget) {
@@ -95,7 +99,7 @@ class _ShoppingListViewState extends ConsumerState<ShoppingListView> {
   }
 
   Future<void> _edit(ShoppingItem item) async {
-    final shouldDelete = await showEditItemSheet(context, item);
+    final shouldDelete = await showEditItemSheet(context, widget.list, item);
     if (shouldDelete && mounted) await _deleteOne(item);
   }
 

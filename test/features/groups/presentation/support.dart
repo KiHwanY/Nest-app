@@ -5,10 +5,10 @@ import 'package:nest/app.dart';
 import 'package:nest/core/router/app_routes.dart';
 import 'package:nest/features/auth/data/supabase_auth_repository.dart';
 import 'package:nest/features/groups/data/supabase_group_repository.dart';
-import 'package:nest/features/shopping/data/drift_shopping_repository.dart';
 
 import '../../../support/fake_auth_repository.dart';
 import '../../../support/fake_group_repository.dart';
+import '../../../support/fake_list_directory.dart';
 import '../../../support/fake_shopping_repository.dart';
 import '../../../support/pump_app.dart';
 
@@ -25,9 +25,7 @@ extension GroupsApp on WidgetTester {
     await pumpWidget(
       ProviderScope(
         overrides: [
-          shoppingRepositoryProvider.overrideWith(
-            (ref) async => shopping ?? FakeShoppingRepository(),
-          ),
+          ...shoppingOverrides(shopping ?? FakeShoppingRepository()),
           authRepositoryProvider.overrideWith(
             (ref) async =>
                 auth ??

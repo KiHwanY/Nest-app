@@ -12,7 +12,7 @@ part of 'shopping_list_notifier.dart';
 /// 넣지 않는다.
 
 @ProviderFor(ShoppingListNotifier)
-final shoppingListProvider = ShoppingListNotifierProvider._();
+final shoppingListProvider = ShoppingListNotifierFamily._();
 
 /// 상태는 로컬 DB 의 변경 스트림으로만 바뀐다. 명령의 결과를 상태에 직접
 /// 넣지 않는다.
@@ -20,34 +20,85 @@ final class ShoppingListNotifierProvider
     extends $StreamNotifierProvider<ShoppingListNotifier, List<ShoppingItem>> {
   /// 상태는 로컬 DB 의 변경 스트림으로만 바뀐다. 명령의 결과를 상태에 직접
   /// 넣지 않는다.
-  ShoppingListNotifierProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: noRetry,
-        name: r'shoppingListProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  ShoppingListNotifierProvider._({
+    required ShoppingListNotifierFamily super.from,
+    required ShoppingListRef super.argument,
+  }) : super(
+         retry: noRetry,
+         name: r'shoppingListProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$shoppingListNotifierHash();
 
+  @override
+  String toString() {
+    return r'shoppingListProvider'
+        ''
+        '($argument)';
+  }
+
   @$internal
   @override
   ShoppingListNotifier create() => ShoppingListNotifier();
+
+  @override
+  bool operator ==(Object other) {
+    return other is ShoppingListNotifierProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
 }
 
 String _$shoppingListNotifierHash() =>
-    r'1f3d19653f3e2073d3771baf2cb1aa227c5f4190';
+    r'a858c7b3fa0c597bcc51da7f22eb7e0c42722e2a';
+
+/// 상태는 로컬 DB 의 변경 스트림으로만 바뀐다. 명령의 결과를 상태에 직접
+/// 넣지 않는다.
+
+final class ShoppingListNotifierFamily extends $Family
+    with
+        $ClassFamilyOverride<
+          ShoppingListNotifier,
+          AsyncValue<List<ShoppingItem>>,
+          List<ShoppingItem>,
+          Stream<List<ShoppingItem>>,
+          ShoppingListRef
+        > {
+  ShoppingListNotifierFamily._()
+    : super(
+        retry: noRetry,
+        name: r'shoppingListProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// 상태는 로컬 DB 의 변경 스트림으로만 바뀐다. 명령의 결과를 상태에 직접
+  /// 넣지 않는다.
+
+  ShoppingListNotifierProvider call(ShoppingListRef list) =>
+      ShoppingListNotifierProvider._(argument: list, from: this);
+
+  @override
+  String toString() => r'shoppingListProvider';
+}
 
 /// 상태는 로컬 DB 의 변경 스트림으로만 바뀐다. 명령의 결과를 상태에 직접
 /// 넣지 않는다.
 
 abstract class _$ShoppingListNotifier
     extends $StreamNotifier<List<ShoppingItem>> {
-  Stream<List<ShoppingItem>> build();
+  late final _$args = ref.$arg as ShoppingListRef;
+  ShoppingListRef get list => _$args;
+
+  Stream<List<ShoppingItem>> build(ShoppingListRef list);
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -61,6 +112,6 @@ abstract class _$ShoppingListNotifier
               Object?,
               Object?
             >;
-    return element.handleCreate(ref, build);
+    return element.handleCreate(ref, () => build(_$args));
   }
 }

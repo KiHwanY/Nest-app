@@ -10,14 +10,19 @@ import 'package:nest/features/groups/presentation/widgets/groups_body.dart';
 import 'package:nest/features/groups/presentation/widgets/join_group_form.dart';
 
 class GroupsScreen extends StatelessWidget {
-  const new({required this.userId, super.key});
+  const new({required this.userId, required this.onEntered, super.key});
 
   final String userId;
+
+  /// 만들거나 참여한 그룹의 장보기를 보게 한다.
+  final Future<void> Function(String groupId) onEntered;
 
   /// 만들거나 참여한 그룹이 목록에 있으면 상세로 간다.
   Future<void> _openForm(BuildContext context, Widget form) async {
     final groupId = await showFormSheet<String>(context, (_) => form);
-    if (groupId != null && context.mounted) {
+    if (groupId == null) return;
+    await onEntered(groupId);
+    if (context.mounted) {
       context.go(AppRoutes.group(groupId));
     }
   }

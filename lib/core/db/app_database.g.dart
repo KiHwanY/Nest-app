@@ -1583,6 +1583,273 @@ class CachedProfilesCompanion extends UpdateCompanion<CachedProfileRow> {
   }
 }
 
+class $CurrentListsTable extends CurrentLists
+    with TableInfo<$CurrentListsTable, CurrentListRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CurrentListsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _groupIdMeta = const VerificationMeta(
+    'groupId',
+  );
+  @override
+  late final GeneratedColumn<String> groupId = GeneratedColumn<String>(
+    'group_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isLostMeta = const VerificationMeta('isLost');
+  @override
+  late final GeneratedColumn<bool> isLost = GeneratedColumn<bool>(
+    'is_lost',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_lost" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, groupId, isLost];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cache_current_list';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CurrentListRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('group_id')) {
+      context.handle(
+        _groupIdMeta,
+        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
+      );
+    }
+    if (data.containsKey('is_lost')) {
+      context.handle(
+        _isLostMeta,
+        isLost.isAcceptableOrUnknown(data['is_lost']!, _isLostMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_isLostMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CurrentListRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CurrentListRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      groupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}group_id'],
+      ),
+      isLost: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_lost'],
+      )!,
+    );
+  }
+
+  @override
+  $CurrentListsTable createAlias(String alias) {
+    return $CurrentListsTable(attachedDatabase, alias);
+  }
+}
+
+class CurrentListRow extends DataClass implements Insertable<CurrentListRow> {
+  /// 계정 id.
+  final String id;
+
+  /// 이 휴대폰 목록이면 null.
+  final String? groupId;
+
+  /// 고른 것이 아니라 보던 그룹이 사라져서 바뀌었다.
+  final bool isLost;
+  const CurrentListRow({required this.id, this.groupId, required this.isLost});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || groupId != null) {
+      map['group_id'] = Variable<String>(groupId);
+    }
+    map['is_lost'] = Variable<bool>(isLost);
+    return map;
+  }
+
+  CurrentListsCompanion toCompanion(bool nullToAbsent) {
+    return CurrentListsCompanion(
+      id: Value(id),
+      groupId: groupId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(groupId),
+      isLost: Value(isLost),
+    );
+  }
+
+  factory CurrentListRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CurrentListRow(
+      id: serializer.fromJson<String>(json['id']),
+      groupId: serializer.fromJson<String?>(json['groupId']),
+      isLost: serializer.fromJson<bool>(json['isLost']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'groupId': serializer.toJson<String?>(groupId),
+      'isLost': serializer.toJson<bool>(isLost),
+    };
+  }
+
+  CurrentListRow copyWith({
+    String? id,
+    Value<String?> groupId = const Value.absent(),
+    bool? isLost,
+  }) => CurrentListRow(
+    id: id ?? this.id,
+    groupId: groupId.present ? groupId.value : this.groupId,
+    isLost: isLost ?? this.isLost,
+  );
+  CurrentListRow copyWithCompanion(CurrentListsCompanion data) {
+    return CurrentListRow(
+      id: data.id.present ? data.id.value : this.id,
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      isLost: data.isLost.present ? data.isLost.value : this.isLost,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CurrentListRow(')
+          ..write('id: $id, ')
+          ..write('groupId: $groupId, ')
+          ..write('isLost: $isLost')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, groupId, isLost);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CurrentListRow &&
+          other.id == this.id &&
+          other.groupId == this.groupId &&
+          other.isLost == this.isLost);
+}
+
+class CurrentListsCompanion extends UpdateCompanion<CurrentListRow> {
+  final Value<String> id;
+  final Value<String?> groupId;
+  final Value<bool> isLost;
+  final Value<int> rowid;
+  const CurrentListsCompanion({
+    this.id = const Value.absent(),
+    this.groupId = const Value.absent(),
+    this.isLost = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CurrentListsCompanion.insert({
+    required String id,
+    this.groupId = const Value.absent(),
+    required bool isLost,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       isLost = Value(isLost);
+  static Insertable<CurrentListRow> custom({
+    Expression<String>? id,
+    Expression<String>? groupId,
+    Expression<bool>? isLost,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (groupId != null) 'group_id': groupId,
+      if (isLost != null) 'is_lost': isLost,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CurrentListsCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? groupId,
+    Value<bool>? isLost,
+    Value<int>? rowid,
+  }) {
+    return CurrentListsCompanion(
+      id: id ?? this.id,
+      groupId: groupId ?? this.groupId,
+      isLost: isLost ?? this.isLost,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (groupId.present) {
+      map['group_id'] = Variable<String>(groupId.value);
+    }
+    if (isLost.present) {
+      map['is_lost'] = Variable<bool>(isLost.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CurrentListsCompanion(')
+          ..write('id: $id, ')
+          ..write('groupId: $groupId, ')
+          ..write('isLost: $isLost, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1594,6 +1861,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $SyncedGroupMembersTable(this);
   late final $SyncedProfilesTable syncedProfiles = $SyncedProfilesTable(this);
   late final $CachedProfilesTable cachedProfiles = $CachedProfilesTable(this);
+  late final $CurrentListsTable currentLists = $CurrentListsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1605,6 +1873,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     syncedGroupMembers,
     syncedProfiles,
     cachedProfiles,
+    currentLists,
   ];
 }
 
@@ -2784,6 +3053,177 @@ typedef $$CachedProfilesTableProcessedTableManager =
       CachedProfileRow,
       PrefetchHooks Function()
     >;
+typedef $$CurrentListsTableCreateCompanionBuilder =
+    CurrentListsCompanion Function({
+      required String id,
+      Value<String?> groupId,
+      required bool isLost,
+      Value<int> rowid,
+    });
+typedef $$CurrentListsTableUpdateCompanionBuilder =
+    CurrentListsCompanion Function({
+      Value<String> id,
+      Value<String?> groupId,
+      Value<bool> isLost,
+      Value<int> rowid,
+    });
+
+class $$CurrentListsTableFilterComposer
+    extends Composer<_$AppDatabase, $CurrentListsTable> {
+  $$CurrentListsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isLost => $composableBuilder(
+    column: $table.isLost,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CurrentListsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CurrentListsTable> {
+  $$CurrentListsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isLost => $composableBuilder(
+    column: $table.isLost,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CurrentListsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CurrentListsTable> {
+  $$CurrentListsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get groupId =>
+      $composableBuilder(column: $table.groupId, builder: (column) => column);
+
+  GeneratedColumn<bool> get isLost =>
+      $composableBuilder(column: $table.isLost, builder: (column) => column);
+}
+
+class $$CurrentListsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CurrentListsTable,
+          CurrentListRow,
+          $$CurrentListsTableFilterComposer,
+          $$CurrentListsTableOrderingComposer,
+          $$CurrentListsTableAnnotationComposer,
+          $$CurrentListsTableCreateCompanionBuilder,
+          $$CurrentListsTableUpdateCompanionBuilder,
+          (
+            CurrentListRow,
+            BaseReferences<_$AppDatabase, $CurrentListsTable, CurrentListRow>,
+          ),
+          CurrentListRow,
+          PrefetchHooks Function()
+        > {
+  $$CurrentListsTableTableManager(_$AppDatabase db, $CurrentListsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CurrentListsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CurrentListsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CurrentListsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> groupId = const Value.absent(),
+                Value<bool> isLost = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CurrentListsCompanion(
+                id: id,
+                groupId: groupId,
+                isLost: isLost,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> groupId = const Value.absent(),
+                required bool isLost,
+                Value<int> rowid = const Value.absent(),
+              }) => CurrentListsCompanion.insert(
+                id: id,
+                groupId: groupId,
+                isLost: isLost,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CurrentListsTable, CurrentListRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CurrentListsTable,
+                    CurrentListRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CurrentListsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CurrentListsTable,
+      CurrentListRow,
+      $$CurrentListsTableFilterComposer,
+      $$CurrentListsTableOrderingComposer,
+      $$CurrentListsTableAnnotationComposer,
+      $$CurrentListsTableCreateCompanionBuilder,
+      $$CurrentListsTableUpdateCompanionBuilder,
+      (
+        CurrentListRow,
+        BaseReferences<_$AppDatabase, $CurrentListsTable, CurrentListRow>,
+      ),
+      CurrentListRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2800,6 +3240,8 @@ class $AppDatabaseManager {
       $$SyncedProfilesTableTableManager(_db, _db.syncedProfiles);
   $$CachedProfilesTableTableManager get cachedProfiles =>
       $$CachedProfilesTableTableManager(_db, _db.cachedProfiles);
+  $$CurrentListsTableTableManager get currentLists =>
+      $$CurrentListsTableTableManager(_db, _db.currentLists);
 }
 
 // **************************************************************************

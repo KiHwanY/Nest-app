@@ -16,6 +16,7 @@ extension ShoppingCommandResultMessage on ShoppingCommandResult {
   String? get errorMessage => switch (this) {
     ShoppingCommandResult.success => null,
     ShoppingCommandResult.notFound => '이미 삭제된 항목이에요',
+    ShoppingCommandResult.listGone => '이 그룹을 더 볼 수 없어 저장하지 않았어요',
     ShoppingCommandResult.failed => '저장하지 못했어요',
   };
 }

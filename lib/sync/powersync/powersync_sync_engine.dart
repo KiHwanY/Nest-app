@@ -4,8 +4,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:nest/sync/local_table_spec.dart';
 import 'package:nest/sync/powersync/backend_authenticator.dart';
-import 'package:nest/sync/powersync/reread_stream.dart';
 import 'package:nest/sync/powersync/upload_queue.dart';
+import 'package:nest/sync/reread_stream.dart';
 import 'package:nest/sync/sync_backend.dart';
 import 'package:nest/sync/sync_engine.dart';
 import 'package:nest/sync/sync_tables.dart';
@@ -105,8 +105,12 @@ final class PowerSyncSyncEngine implements SyncEngine {
     _notify();
   }
 
-  /// 주인 기록을 마지막에 지운다. 중간에 꺼지면 다음 연결에서 다시 비운다.
+  /// 주인 기록을 마지막에 지운다. 중간에 꺼지면 다음 연결에서 다시 비운다. 비우는
+  /// 동안 데이터가 서버에서 사라진 것으로 보이지 않게 먼저 숨긴다.
   Future<void> _clear() async {
+    if (await _readOwner() case final owner?) {
+      await _writeOwner(owner.accountId, isSuspended: true);
+    }
     // clearLocal 이 true 이면 이 휴대폰의 장보기 목록까지 지워진다.
     await _database.disconnectAndClear(clearLocal: false);
     await _database.execute('DELETE FROM sync_owner');
