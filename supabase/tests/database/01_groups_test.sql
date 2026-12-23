@@ -2,7 +2,7 @@
 begin;
 select plan(32);
 -- 개발 중 쌓인 데이터의 영향을 받지 않게 비운다. 끝나면 rollback 으로 되돌아온다.
-truncate public.profiles, public.groups, public.group_members, public.group_invites,
+truncate public.shopping_items, public.profiles, public.groups, public.group_members, public.group_invites,
   private.invite_attempts;
 create function pg_temp.login(who text) returns void language plpgsql as $$
 begin

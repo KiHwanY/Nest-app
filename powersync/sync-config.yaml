@@ -1,0 +1,25 @@
+# 누가 무엇을 받는지 정한다. PowerSync 는 RLS 를 거치지 않으므로 이 조건이 다른 가족의
+# 데이터를 막는 유일한 방어선이다. 고치면 test_backend/sync/read_access_test.dart 를
+# 반드시 실행한다. 클라이언트가 보내는 매개변수로 범위를 정하지 않는다.
+config:
+  edition: 3
+
+streams:
+  my_groups:
+    auto_subscribe: true
+    with:
+      my_group_ids: SELECT group_id FROM group_members WHERE user_id = auth.user_id() AND deleted_at IS NULL
+    queries:
+      - SELECT id, name FROM groups WHERE id IN my_group_ids AND deleted_at IS NULL
+      - SELECT id, group_id, user_id, role FROM group_members WHERE group_id IN my_group_ids AND deleted_at IS NULL
+      # 삭제 표시된 항목도 보낸다. 빼면 "실행 취소" 할 행이 기기에서 사라진다.
+      - SELECT id, group_id, name, quantity, checked_at, assignee_id, updated_at, deleted_at FROM shopping_items WHERE group_id IN my_group_ids
+
+  my_peers:
+    auto_subscribe: true
+    # profiles 에 별칭을 붙이면 기기의 테이블 이름도 별칭으로 바뀌어 데이터가 버려진다.
+    query: |
+      SELECT profiles.id, profiles.display_name FROM profiles
+      INNER JOIN group_members AS peer ON peer.user_id = profiles.id
+      INNER JOIN group_members AS me ON me.group_id = peer.group_id
+      WHERE me.user_id = auth.user_id() AND me.deleted_at IS NULL AND peer.deleted_at IS NULL

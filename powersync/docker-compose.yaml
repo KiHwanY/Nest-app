@@ -1,0 +1,35 @@
+# tool/start_backend.sh 가 실행한다. 직접 실행하면 비밀번호가 없어 실패한다.
+name: nest-powersync
+
+services:
+  storage:
+    image: postgres:17-alpine
+    environment:
+      # 바깥에 포트를 열지 않는 임시 저장소다. 서비스가 비밀번호 없는 접속을 거부해 값만 둔다.
+      POSTGRES_PASSWORD: local
+    # 내려받을 사본일 뿐이라 디스크에 남기지 않는다.
+    tmpfs: /var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U postgres -h 127.0.0.1
+      interval: 1s
+      retries: 60
+
+  service:
+    image: journeyapps/powersync-service:1.31.1
+    command: ["start", "-r", "unified", "-c", "/config/service.yaml"]
+    depends_on:
+      storage:
+        condition: service_healthy
+    environment:
+      PS_SOURCE_URI: ${PS_SOURCE_URI:?tool/start_backend.sh 로 실행한다}
+      PS_STORAGE_URI: postgresql://postgres:local@storage:5432/postgres
+    volumes:
+      - .:/config:ro
+    ports:
+      - "127.0.0.1:54380:8080"
+    networks: [default, supabase]
+
+networks:
+  supabase:
+    name: supabase_network_nest
+    external: true
