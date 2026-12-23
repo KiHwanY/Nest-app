@@ -132,8 +132,8 @@ apply_shopping_changes(user_id uuid, changes jsonb) returns jsonb
 | --- | --- |
 | 2xx, `applied`·`ignored` | 완료 |
 | 2xx, `rejected` | `sync_rejections` 에 기록한 뒤 완료. 다음 동기화에서 로컬이 서버 상태로 돌아간다 |
-| 오프라인, 시간 초과, 5xx, 408, 429 | 큐에 두고 5초 간격 재시도(SDK 기본값) |
-| 401 | 토큰을 새로 받아 재시도 |
+| 오프라인, 시간 초과, 5xx, 408, 429 | 큐에 두고 5초 간격 재시도(SDK 기본값). 동기화 연결도 끊겨 있으면 다시 연결된 직후나 다음 쓰기 때 보낸다 |
+| 401 | 토큰을 새로 받아 재시도. 새 토큰도 거부되면 1분 안에는 다시 갱신하지 않는다 |
 | `not_authenticated`(계정 삭제됨) | 로그아웃 처리(결정 7) |
 | 요청 전체가 SQLSTATE 22·23 | 1건씩 나눠 보내고, 혼자서도 실패하는 것만 `invalid` 로 기록 |
 | 그 밖의 4xx(함수 없음, 권한 설정 등) | **버리지 않는다.** 서버 배포 문제이므로 큐에 두고 오류로 표시한다 |
@@ -225,16 +225,16 @@ apply_shopping_changes(user_id uuid, changes jsonb) returns jsonb
 ```
 powersync/            sync-config.yaml, service.yaml, docker-compose.yaml    (+)
 supabase/migrations/  20261224000100_shopping_items.sql, 20261224000200_powersync.sql (+)
-tool/                 start_backend.sh (~), reset_backend.sh (+)
+tool/                 start_backend.sh (~), reset_backend.sh, stop_backend.sh (+)
 lib/sync/
   local_table_spec.dart (~), local_store.dart (~)
   sync_engine.dart, sync_backend.dart, sync_tables.dart (sync_owner, sync_rejections)  (+)
-  powersync/  powersync_local_store.dart (~), powersync_sync_engine.dart, upload_queue.dart (+)
+  powersync/  powersync_local_store.dart (~), powersync_sync_engine.dart, upload_queue.dart, reread_stream.dart (+)
 lib/core/backend/     backend_config.dart (~ POWERSYNC_URL), supabase_sync_backend.dart, sync_connection.dart (+)
 lib/core/db/          app_database.dart (~)
 lib/features/shopping/
   domain/        shopping_list_ref.dart, group_shopping_repository.dart, list_directory.dart (+)
-  data/          group_shopping_items_table.dart, drift_group_shopping_repository.dart,
+  data/          shopping_items_table.dart (~ 두 목록), drift_item_repository.dart (공통 규칙), drift_group_shopping_repository.dart,
                  drift_list_directory.dart, device_list_importer.dart (+)
   presentation/  widgets/ list_switcher, sync_status_bar, rejections_sheet, assignee_picker, import_card (+)
 lib/features/groups/data/   synced_group_tables.dart, synced_groups.dart (+) / group_cache*.dart (-)
@@ -264,7 +264,8 @@ abstract interface class LocalStore {
 
 // sync/sync_engine.dart
 enum SyncPhase { off, connecting, online, offline, failed }
-// SyncState: SyncPhase phase, bool hasSynced, DateTime? lastSyncedAt, int pendingRecords, bool isUploading
+// SyncState: SyncPhase phase, bool hasSynced, DateTime? lastSyncedAt, int pendingRecords, bool isUploading,
+//            String? ownerId, bool isSuspended
 abstract interface class SyncEngine {
   Stream<SyncState> watchState();         // 구독하면 현재 상태부터
   Future<void> connect(SyncBackend backend); // 주인이 다르면 먼저 비움. 같은 계정이면 다시 불러도 안전
@@ -272,6 +273,7 @@ abstract interface class SyncEngine {
   Future<int> pendingRecords();
   Future<bool> flush(Duration timeout);   // 다 보냈으면 true
   Future<bool> endSession({required bool discardPending}); // 비웠으면 true, 숨기고 보관했으면 false
+  Stream<List<SyncRejection>> watchRejections();
 }
 
 // sync/sync_backend.dart
@@ -361,13 +363,13 @@ Future<bool> waitUntil(bool Function(List<Group>) settled, {Duration timeout});
 | `shopping_items` | 동기화 (신규) | 서버와 같음. `uploadFunction: apply_shopping_changes`, `trackedPrevious: [checked_at]` |
 | `groups`, `group_members`, `profiles` | 동기화, 읽기만 (신규) | `name` / `group_id, user_id, role` / `display_name` |
 | `sync_owner` | localOnly (신규) | `account_id`, `is_suspended` |
-| `sync_rejections` | localOnly (신규) | `account_id`, `group_id`, `record_id`, `kind`, `reason`, `name`, `quantity`, `created_at` |
+| `sync_rejections` | localOnly (신규) | `account_id`, `table_name`, `kind`, `reason`, `data`(거부될 때의 행, JSON). id 는 거부된 항목의 id |
 | `cache_current_list` | localOnly (신규) | `group_id`(NULL 이면 이 휴대폰) |
 | `cache_groups`, `cache_group_members` | 삭제 | 3b |
 
 - 새 접두사 `sync_*` 는 동기화 계층의 기기 전용 상태다. `clearServerCache()` 대상이 아니며 `lib/sync` 만 쓴다.
 - 새 테이블 추가에는 SQL 마이그레이션이 필요 없다(stage-1 스파이크). `localOnly` 를 바꾸거나 `local_*` 정의를 없애지 않는다.
-- 거부 기록은 큐 완료보다 **먼저** 쓴다. id 는 큐 번호로 만들어 중간에 꺼져 다시 보내도 중복되지 않는다.
+- 거부 기록은 큐 완료보다 **먼저** 쓴다. 항목마다 1행이라 다시 보내도 중복되지 않고, 추가와 그 뒤의 수정이 모두 거부돼도 한 건으로 보인다. `lib/sync` 가 장보기를 모르도록 이름·수량은 `data` 에 통째로 둔다.
 - 서버 시각은 마이크로초 6자리 ISO 8601 로 온다. [Compatibility](https://docs.powersync.com/sync/advanced/compatibility) T1 에서 확인한 실제 값은 `2026-12-23T00:37:12.262787Z` 로 `Z` 가 붙어 있어 변환이 필요 없다.
 
 ### 로컬 개발과 CI

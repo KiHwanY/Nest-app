@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:nest/sync/local_table_spec.dart';
+import 'package:nest/sync/powersync/reread_stream.dart';
 import 'package:nest/sync/powersync/upload_queue.dart';
 import 'package:nest/sync/sync_backend.dart';
 import 'package:nest/sync/sync_engine.dart';
@@ -143,50 +144,16 @@ final class PowerSyncSyncEngine implements SyncEngine {
     {syncRejectionsSpec.name, syncOwnerSpec.name},
   );
 
-  /// 신호가 올 때마다 [read] 로 다시 읽고, 값이 달라졌을 때만 알린다.
   Stream<T> _watch<T extends Object>(
     Future<T> Function() read,
     bool Function(T, T) isSame,
     Set<String> tables,
-  ) => Stream.multi((controller) {
-    var isReading = false;
-    var isStale = false;
-    T? last;
-    Future<void> refresh() async {
-      isStale = true;
-      if (isReading) return;
-      isReading = true;
-      try {
-        while (isStale && !controller.isClosed) {
-          isStale = false;
-          final value = await read();
-          if (controller.isClosed) return;
-          if (last case final last? when isSame(last, value)) continue;
-          last = value;
-          controller.add(value);
-        }
-      } on Object catch (error, stackTrace) {
-        // DB 를 닫는 중이면 듣던 쪽도 사라지는 중이다.
-        if (!_database.closed && !controller.isClosed) {
-          controller.addError(error, stackTrace);
-        }
-      } finally {
-        isReading = false;
-      }
-    }
-
-    final subscriptions = [
-      _database.onChange(tables).listen((_) => refresh()),
-      _database.statusStream.listen((_) => refresh()),
-      _changes.stream.listen((_) => refresh()),
-    ];
-    controller.onCancel = () async {
-      for (final subscription in subscriptions) {
-        await subscription.cancel();
-      }
-    };
-    unawaited(refresh());
-  });
+  ) => rereadOn(
+    [_database.onChange(tables), _database.statusStream, _changes.stream],
+    read,
+    isSame: isSame,
+    isClosed: () => _database.closed,
+  );
 
   Future<SyncState> _readState() async {
     final owner = await _readOwner();
