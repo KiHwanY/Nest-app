@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,7 @@ import 'package:nest/core/backend/supabase_sync_backend.dart';
 import 'package:nest/sync/sync_backend.dart';
 
 import '../../support/fake_backend.dart';
+import '../../support/fake_session.dart';
 
 void main() {
   late FakeBackend server;
@@ -123,5 +125,13 @@ void main() {
     await expectLater(backend.accessToken(refresh: true), throwsA(anything));
     expect(server.names, contains('token'));
     expect(server.client.auth.currentUser?.id, 'a');
+  });
+
+  test('새 토큰도 계속 거부되면 1분 안에 다시 갱신하지 않는다', () async {
+    server.handlers['token'] = (_) => jsonReply(jsonDecode(fakeSession('a')));
+    for (var i = 0; i < 3; i++) {
+      await backend.accessToken(refresh: true);
+    }
+    expect(server.names, ['token']);
   });
 }

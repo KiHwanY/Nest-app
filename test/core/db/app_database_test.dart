@@ -66,13 +66,13 @@ void main() {
     // 1단계 앱이 만든 DB: 장보기 테이블만 있다.
     final old = await openPowerSyncLocalStore(
       path: path,
-      tables: [shoppingItemsSpec],
+      tables: [localShoppingItemsSpec],
     );
     final oldDatabase = AppDatabase(old);
     await oldDatabase
-        .into(oldDatabase.shoppingItems)
+        .into(oldDatabase.localShoppingItems)
         .insert(
-          ShoppingItemsCompanion.insert(
+          LocalShoppingItemsCompanion.insert(
             id: '1',
             name: '우유',
             updatedAt: DateTime.utc(2026),
@@ -84,7 +84,7 @@ void main() {
     addTearDown(database.close);
 
     expect(await database.select(database.cachedProfiles).get(), isEmpty);
-    final items = await database.select(database.shoppingItems).get();
+    final items = await database.select(database.localShoppingItems).get();
     expect(items.single.name, '우유');
   });
 
@@ -99,7 +99,7 @@ void main() {
 
     final opened = await container.read(appDatabaseProvider.future);
 
-    expect(await opened.select(opened.shoppingItems).get(), isEmpty);
+    expect(await opened.select(opened.localShoppingItems).get(), isEmpty);
   });
 }
 

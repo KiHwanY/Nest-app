@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ShoppingItem {
 
- String get id; String get name; DateTime get updatedAt; String? get quantity; DateTime? get checkedAt;
+ String get id; String get name; DateTime get updatedAt; String? get quantity; DateTime? get checkedAt;/// 이 휴대폰 목록의 항목에는 없다.
+ String? get assigneeId;
 /// Create a copy of ShoppingItem
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +28,20 @@ $ShoppingItemCopyWith<ShoppingItem> get copyWith => _$ShoppingItemCopyWithImpl<S
 @override
 bool operator ==(Object other) {
   final _this = this as ShoppingItem;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ShoppingItem&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.quantity, _this.quantity) || other.quantity == _this.quantity)&&(identical(other.checkedAt, _this.checkedAt) || other.checkedAt == _this.checkedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ShoppingItem&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.quantity, _this.quantity) || other.quantity == _this.quantity)&&(identical(other.checkedAt, _this.checkedAt) || other.checkedAt == _this.checkedAt)&&(identical(other.assigneeId, _this.assigneeId) || other.assigneeId == _this.assigneeId));
 }
 
 
 @override
 int get hashCode {
   final _this = this as ShoppingItem;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.updatedAt,_this.quantity,_this.checkedAt);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.updatedAt,_this.quantity,_this.checkedAt,_this.assigneeId);
 }
 
 @override
 String toString() {
   final _this = this as ShoppingItem;
-  return 'ShoppingItem(id: ${_this.id}, name: ${_this.name}, updatedAt: ${_this.updatedAt}, quantity: ${_this.quantity}, checkedAt: ${_this.checkedAt})';
+  return 'ShoppingItem(id: ${_this.id}, name: ${_this.name}, updatedAt: ${_this.updatedAt}, quantity: ${_this.quantity}, checkedAt: ${_this.checkedAt}, assigneeId: ${_this.assigneeId})';
 }
 
 
@@ -51,7 +52,7 @@ abstract mixin class $ShoppingItemCopyWith<$Res>  {
   factory $ShoppingItemCopyWith(ShoppingItem value, $Res Function(ShoppingItem) _then) = _$ShoppingItemCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, DateTime updatedAt, String? quantity, DateTime? checkedAt
+ String id, String name, DateTime updatedAt, String? quantity, DateTime? checkedAt, String? assigneeId
 });
 
 
@@ -68,14 +69,15 @@ class _$ShoppingItemCopyWithImpl<$Res>
 
 /// Create a copy of ShoppingItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? updatedAt = null,Object? quantity = freezed,Object? checkedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? updatedAt = null,Object? quantity = freezed,Object? checkedAt = freezed,Object? assigneeId = freezed,}) {
   return _then(ShoppingItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,quantity: freezed == quantity ? _self.quantity : quantity // ignore: cast_nullable_to_non_nullable
 as String?,checkedAt: freezed == checkedAt ? _self.checkedAt : checkedAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as DateTime?,assigneeId: freezed == assigneeId ? _self.assigneeId : assigneeId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -160,10 +162,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  DateTime updatedAt,  String? quantity,  DateTime? checkedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  DateTime updatedAt,  String? quantity,  DateTime? checkedAt,  String? assigneeId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ShoppingItem() when $default != null:
-return $default(_that.id,_that.name,_that.updatedAt,_that.quantity,_that.checkedAt);case _:
+return $default(_that.id,_that.name,_that.updatedAt,_that.quantity,_that.checkedAt,_that.assigneeId);case _:
   return orElse();
 
 }
@@ -181,10 +183,10 @@ return $default(_that.id,_that.name,_that.updatedAt,_that.quantity,_that.checked
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  DateTime updatedAt,  String? quantity,  DateTime? checkedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  DateTime updatedAt,  String? quantity,  DateTime? checkedAt,  String? assigneeId)  $default,) {final _that = this;
 switch (_that) {
 case _ShoppingItem():
-return $default(_that.id,_that.name,_that.updatedAt,_that.quantity,_that.checkedAt);case _:
+return $default(_that.id,_that.name,_that.updatedAt,_that.quantity,_that.checkedAt,_that.assigneeId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -201,10 +203,10 @@ return $default(_that.id,_that.name,_that.updatedAt,_that.quantity,_that.checked
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  DateTime updatedAt,  String? quantity,  DateTime? checkedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  DateTime updatedAt,  String? quantity,  DateTime? checkedAt,  String? assigneeId)?  $default,) {final _that = this;
 switch (_that) {
 case _ShoppingItem() when $default != null:
-return $default(_that.id,_that.name,_that.updatedAt,_that.quantity,_that.checkedAt);case _:
+return $default(_that.id,_that.name,_that.updatedAt,_that.quantity,_that.checkedAt,_that.assigneeId);case _:
   return null;
 
 }
@@ -216,7 +218,7 @@ return $default(_that.id,_that.name,_that.updatedAt,_that.quantity,_that.checked
 
 
 class _ShoppingItem extends ShoppingItem {
-  const _ShoppingItem({required this.id, required this.name, required this.updatedAt, this.quantity, this.checkedAt}): super._();
+  const _ShoppingItem({required this.id, required this.name, required this.updatedAt, this.quantity, this.checkedAt, this.assigneeId}): super._();
   
 
 @override final  String id;
@@ -224,6 +226,8 @@ class _ShoppingItem extends ShoppingItem {
 @override final  DateTime updatedAt;
 @override final  String? quantity;
 @override final  DateTime? checkedAt;
+/// 이 휴대폰 목록의 항목에는 없다.
+@override final  String? assigneeId;
 
 /// Create a copy of ShoppingItem
 /// with the given fields replaced by the non-null parameter values.
@@ -235,18 +239,18 @@ _$ShoppingItemCopyWith<_ShoppingItem> get copyWith => __$ShoppingItemCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ShoppingItem&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.checkedAt, checkedAt) || other.checkedAt == checkedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ShoppingItem&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.checkedAt, checkedAt) || other.checkedAt == checkedAt)&&(identical(other.assigneeId, assigneeId) || other.assigneeId == assigneeId));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,updatedAt,quantity,checkedAt);
+    return Object.hash(runtimeType,id,name,updatedAt,quantity,checkedAt,assigneeId);
 }
 
 @override
 String toString() {
-    return 'ShoppingItem(id: $id, name: $name, updatedAt: $updatedAt, quantity: $quantity, checkedAt: $checkedAt)';
+    return 'ShoppingItem(id: $id, name: $name, updatedAt: $updatedAt, quantity: $quantity, checkedAt: $checkedAt, assigneeId: $assigneeId)';
 }
 
 
@@ -257,7 +261,7 @@ abstract mixin class _$ShoppingItemCopyWith<$Res> implements $ShoppingItemCopyWi
   factory _$ShoppingItemCopyWith(_ShoppingItem value, $Res Function(_ShoppingItem) _then) = __$ShoppingItemCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, DateTime updatedAt, String? quantity, DateTime? checkedAt
+ String id, String name, DateTime updatedAt, String? quantity, DateTime? checkedAt, String? assigneeId
 });
 
 
@@ -274,14 +278,15 @@ class __$ShoppingItemCopyWithImpl<$Res>
 
 /// Create a copy of ShoppingItem
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? updatedAt = null,Object? quantity = freezed,Object? checkedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? updatedAt = null,Object? quantity = freezed,Object? checkedAt = freezed,Object? assigneeId = freezed,}) {
   return _then(_ShoppingItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,quantity: freezed == quantity ? _self.quantity : quantity // ignore: cast_nullable_to_non_nullable
 as String?,checkedAt: freezed == checkedAt ? _self.checkedAt : checkedAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as DateTime?,assigneeId: freezed == assigneeId ? _self.assigneeId : assigneeId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

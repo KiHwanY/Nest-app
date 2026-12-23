@@ -10,6 +10,9 @@ abstract class ShoppingItem with _$ShoppingItem {
     required DateTime updatedAt,
     String? quantity,
     DateTime? checkedAt,
+
+    /// 이 휴대폰 목록의 항목에는 없다.
+    String? assigneeId,
   }) = _ShoppingItem;
 
   const new _();

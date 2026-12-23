@@ -16,6 +16,11 @@ final class SupabaseSyncBackend implements SyncBackend {
   final SupabaseClient _client;
   final Duration _timeout;
 
+  /// 마지막 갱신에서 지난 시간. 서버 설정이 틀리면 새 토큰도 계속 거부되는데,
+  /// 그때마다 갱신하면 인증 서버의 요청 한도에 걸린다.
+  final Stopwatch _sinceRefresh = Stopwatch();
+  static const _minRefreshInterval = Duration(minutes: 1);
+
   @override
   final Uri endpoint;
   @override
@@ -24,12 +29,22 @@ final class SupabaseSyncBackend implements SyncBackend {
   @override
   Future<String> accessToken({required bool refresh}) async {
     var session = _requireSession();
-    if (refresh || session.isExpired) {
+    if (session.isExpired || (refresh && !_hasJustRefreshed)) {
       // 네트워크 문제로 실패하면 세션은 그대로이고 엔진이 다시 요청한다.
-      await _client.auth.refreshSession().timeout(_timeout);
+      await _refresh();
       session = _requireSession();
     }
     return session.accessToken;
+  }
+
+  bool get _hasJustRefreshed =>
+      _sinceRefresh.isRunning && _sinceRefresh.elapsed < _minRefreshInterval;
+
+  Future<void> _refresh() async {
+    await _client.auth.refreshSession().timeout(_timeout);
+    _sinceRefresh
+      ..reset()
+      ..start();
   }
 
   Session _requireSession() {
@@ -93,8 +108,9 @@ final class SupabaseSyncBackend implements SyncBackend {
   }
 
   Future<void> _tryRefresh() async {
+    if (_hasJustRefreshed) return;
     try {
-      await _client.auth.refreshSession().timeout(_timeout);
+      await _refresh();
     } on Object catch (error) {
       developer.log('토큰 갱신 실패: ${error.runtimeType}', name: 'sync');
     }

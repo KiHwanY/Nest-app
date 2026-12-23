@@ -33,4 +33,18 @@ void main() {
     expect(input.name, '우유');
     expect(input.quantity, isNull);
   });
+
+  test('보이는 글자 수가 적어도 서버 한도를 넘는 입력은 막는다', () {
+    // 한 글자에 결합 문자가 많이 붙은 경우다.
+    final heavy = 'e${'\u0301' * 1000}';
+
+    expect(
+      ShoppingItemInput.validate(name: heavy),
+      ShoppingInputError.nameTooLong,
+    );
+    expect(
+      ShoppingItemInput.validate(name: '우유', quantity: heavy),
+      ShoppingInputError.quantityTooLong,
+    );
+  });
 }

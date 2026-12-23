@@ -3,6 +3,7 @@ import 'package:nest/core/db/database_path.dart';
 import 'package:nest/core/no_retry.dart';
 import 'package:nest/features/auth/data/profile_cache_table.dart';
 import 'package:nest/features/groups/data/group_cache_tables.dart';
+import 'package:nest/features/groups/data/synced_group_tables.dart';
 import 'package:nest/features/shopping/data/shopping_items_table.dart';
 import 'package:nest/sync/local_store.dart';
 import 'package:nest/sync/local_table_spec.dart';
@@ -14,14 +15,27 @@ part 'app_database.g.dart';
 
 /// 엔진이 만들 테이블. [AppDatabase] 의 테이블과 항상 일치해야 한다.
 const List<LocalTableSpec> appTableSpecs = [
+  localShoppingItemsSpec,
   shoppingItemsSpec,
+  syncedGroupsSpec,
+  syncedGroupMembersSpec,
+  syncedProfilesSpec,
   cachedProfilesSpec,
   cachedGroupsSpec,
   cachedGroupMembersSpec,
 ];
 
 @DriftDatabase(
-  tables: [ShoppingItems, CachedProfiles, CachedGroups, CachedGroupMembers],
+  tables: [
+    LocalShoppingItems,
+    ShoppingItems,
+    SyncedGroups,
+    SyncedGroupMembers,
+    SyncedProfiles,
+    CachedProfiles,
+    CachedGroups,
+    CachedGroupMembers,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   new(this._store) : super(_store.executor);
