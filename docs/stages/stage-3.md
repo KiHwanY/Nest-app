@@ -93,13 +93,13 @@ streams:
   my_peers:
     auto_subscribe: true
     query: |
-      SELECT p.id, p.display_name FROM profiles AS p
-      INNER JOIN group_members AS peer ON peer.user_id = p.id
+      SELECT profiles.id, profiles.display_name FROM profiles
+      INNER JOIN group_members AS peer ON peer.user_id = profiles.id
       INNER JOIN group_members AS me ON me.group_id = peer.group_id
       WHERE me.user_id = auth.user_id() AND me.deleted_at IS NULL AND peer.deleted_at IS NULL
 ```
 
-- `IN (SELECT ...)`, CTE 의 추가 조건, 여러 번의 `INNER JOIN` 은 지원된다. [Queries](https://docs.powersync.com/sync/streams/queries), [CTE](https://docs.powersync.com/sync/streams/ctes), [Supported SQL](https://docs.powersync.com/sync/supported-sql) 하위 질의 안의 `IS NULL` 은 문서에 직접 나오지 않아 **확인 필요**(T1).
+- `IN (SELECT ...)`, CTE 의 추가 조건, 여러 번의 `INNER JOIN` 은 지원된다. [Queries](https://docs.powersync.com/sync/streams/queries), [CTE](https://docs.powersync.com/sync/streams/ctes), [Supported SQL](https://docs.powersync.com/sync/supported-sql) 하위 질의 안의 `IS NULL` 도 동작한다(T1). 결과로 내보내는 테이블에 별칭을 붙이면 기기의 테이블 이름까지 바뀌므로 `profiles` 에는 붙이지 않는다(T1).
 - **나가거나 내보내지면** 그 그룹의 묶음(bucket)이 대상에서 빠져 기기에서 지워진다. 오프라인이면 다음 연결 때 지워진다. 그 전에 이미 본 내용은 회수할 수 없다.
 - **삭제 표시된 항목도 내려보낸다.** 빼면 삭제가 올라간 직후 로컬에서 행이 사라져 "실행 취소" 가 아무것도 바꾸지 못한다. 화면은 지금처럼 `deleted_at IS NULL` 로 거른다.
 - 한도는 사용자당 묶음 1,000개와 조회 결과 1,000행이다. [Bucket count](https://docs.powersync.com/sync/streams/bucket-count) 그룹 10개·정원 20명이면 최악이 약 220 이라 여유가 있다.
@@ -123,7 +123,7 @@ apply_shopping_changes(user_id uuid, changes jsonb) returns jsonb
 - **부분 갱신**: SDK 의 PATCH 에는 바뀐 컬럼만 들어 있다([crud.dart](https://pub.dev/packages/powersync), 2.6.5 소스). 서버는 `data` 에 있는 키만 고친다. `updated_at` 은 무시하고 서버 시각을 쓴다. `group_id` 는 바꿀 수 없다.
 - **멱등성**: PUT 은 `on conflict (id) do nothing`. 이미 있는 id 가 다른 그룹 것이면 `not_allowed`. PATCH 재전송은 같은 값을 다시 쓴다. 응답을 잃고 재시도하는 몇 초 사이에 다른 사람이 같은 필드를 고쳤다면 덮을 수 있다. 이 틈은 수용한다.
 - **계정 섞임 방지**: `user_id` 가 `auth.uid()` 와 다르면 요청 전체를 `wrong_user` 로 거부한다.
-- 구성원 확인은 그룹 행을 `for share` 로 잠그고 한다. 내보내기(`for update`)와 순서가 정해져, 내보낸 뒤의 쓰기는 반드시 거부된다.
+- 구성원 확인은 그룹 행을 id 순으로 `for no key update` 로 잠그고 한다. 내보내기(`for update`)와 순서가 정해져, 내보낸 뒤의 쓰기는 반드시 거부된다. 같은 그룹의 쓰기도 하나씩 처리돼 항목 한도를 동시 요청으로 넘을 수 없다(처음 설계는 `for share`).
 - 항목마다 예외 블록을 두고 값 오류(SQLSTATE 22·23)만 `invalid` 로 바꾼다. 교착이나 시간 초과는 요청 전체를 실패시켜 재시도하게 한다.
 
 **큐가 막히지 않게 하는 규칙.** 큐는 순서대로 처리되고, 앞의 변경이 남아 있으면 새로 받은 데이터도 적용되지 않는다. 재시도로 풀리지 않는 쓰기는 2xx 로 이유를 돌려주고 완료 처리하라는 것이 공식 권장이다. [Write validation](https://docs.powersync.com/handling-writes/handling-write-validation-errors), [Consistency](https://docs.powersync.com/architecture/consistency)
@@ -350,7 +350,7 @@ Future<bool> waitUntil(bool Function(List<Group>) settled, {Duration timeout});
 | publication | 이름은 `powersync` 여야 한다. `profiles`, `groups`, `group_members`, `shopping_items` 만. 초대와 시도 기록은 넣지 않는다. [연동 문서](https://docs.powersync.com/integration-guides/supabase-+-powersync) |
 | `powersync_role` | `REPLICATION BYPASSRLS`, 위 4개 테이블의 SELECT 만. 마이그레이션은 **로그인 불가·비밀번호 없음**으로 만들고, 비밀번호는 환경마다 따로 넣는다 |
 
-`00_permissions_test.sql` 에 함수 1개를 허용 목록으로 추가하고, publication 의 테이블 목록과 `powersync_role` 의 권한도 고정한다. 삭제된 행의 replica identity 는 하드 삭제를 하지 않아 기본값으로 충분하다고 판단하지만 **확인 필요**(T1).
+`00_permissions_test.sql` 에 함수 1개를 허용 목록으로 추가하고, publication 의 테이블 목록과 `powersync_role` 의 권한도 고정한다. 삭제된 행의 replica identity 는 하드 삭제를 하지 않아 기본값으로 충분하다(T1 에서 내보내기·삭제 표시 전파 확인).
 
 ### 로컬 스키마·동기화 규칙 변경
 
@@ -368,19 +368,19 @@ Future<bool> waitUntil(bool Function(List<Group>) settled, {Duration timeout});
 - 새 접두사 `sync_*` 는 동기화 계층의 기기 전용 상태다. `clearServerCache()` 대상이 아니며 `lib/sync` 만 쓴다.
 - 새 테이블 추가에는 SQL 마이그레이션이 필요 없다(stage-1 스파이크). `localOnly` 를 바꾸거나 `local_*` 정의를 없애지 않는다.
 - 거부 기록은 큐 완료보다 **먼저** 쓴다. id 는 큐 번호로 만들어 중간에 꺼져 다시 보내도 중복되지 않는다.
-- 서버 시각은 마이크로초 6자리 ISO 8601 로 온다. [Compatibility](https://docs.powersync.com/sync/advanced/compatibility) 문서의 예시에는 `Z` 가 없다. `Z` 없이 오면 Dart 가 현지 시각으로 읽어 9시간 어긋나므로 T1 에서 실제 문자열을 확인하고, 필요하면 읽을 때 UTC 로 고정한다.
+- 서버 시각은 마이크로초 6자리 ISO 8601 로 온다. [Compatibility](https://docs.powersync.com/sync/advanced/compatibility) T1 에서 확인한 실제 값은 `2026-12-23T00:37:12.262787Z` 로 `Z` 가 붙어 있어 변환이 필요 없다.
 
 ### 로컬 개발과 CI
 
 | 항목 | 선택 |
 | --- | --- |
-| 서비스 | `journeyapps/powersync-service:1.32.2` 로 고정(2026-12-18). [릴리스](https://releases.powersync.com/announcements/powersync-service) `latest` 는 쓰지 않는다 |
+| 서비스 | `journeyapps/powersync-service:1.31.1` 로 고정. 공지된 1.32.x 는 2026-12-23 현재 Docker Hub 에 없다. `latest` 는 쓰지 않는다 |
 | 저장소 | **별도 Postgres 컨테이너**(tmpfs). Postgres 저장소는 GA 이고 [기능 상태](https://docs.powersync.com/resources/feature-status), MongoDB 는 replica set 구성이 더 필요하다. [배포 구조](https://docs.powersync.com/maintenance-ops/self-hosting/deployment-architecture) Supabase DB 안에 두면 `db diff` 와 `db reset` 에 섞인다 |
 | 네트워크 | Supabase CLI 의 Docker 네트워크에 붙어 DB 와 JWKS 를 컨테이너 이름으로 읽는다. 앱에는 `127.0.0.1:54380` 만 연다 |
 | 설정 | `sslmode: disable` 은 YAML 키로 지정한다. 환경 변수는 `PS_` 로 시작해야 한다. [설정](https://docs.powersync.com/configuration/powersync-service/self-hosted-instances) |
 
 - `tool/start_backend.sh`: Supabase 시작 → `powersync_role` 에 임의의 로컬 비밀번호 설정(커밋하지 않음) → 서비스 시작과 준비 확인 → `dart_defines.local.json` 에 `POWERSYNC_URL` 추가.
-- `tool/reset_backend.sh`: PowerSync 정지 → 복제 슬롯 제거 → `supabase db reset` → 다시 시작. 복제 연결이 있으면 `supabase db reset` 이 실패할 수 있어 묶는다(**확인 필요**).
+- `tool/reset_backend.sh`: PowerSync 정지 → 복제 슬롯 제거 → `supabase db reset` → 다시 시작. 켜진 채로도 `supabase db reset` 은 성공하지만 역할과 슬롯이 새로 만들어져 서비스가 멈추므로 묶는다(T1).
 - `POWERSYNC_URL` 이 없으면 `BackendConfig` 는 지금의 "서버 설정 없음" 과 같게 처리한다.
 - **E1 을 포함한다**(T2, 약 1시간). `start_backend.sh` 가 끝날 때 임의 주소로 코드를 요청해 Mailpit 메일에 6자리 코드가 1개 있는지 본다. 없으면 `supabase_kong_nest` 와 `supabase_auth_nest` 를 한 번 재시작해 다시 확인하고, 그래도 없으면 이유와 함께 exit 1 로 끝낸다. 3단계는 이 스택을 훨씬 자주 켜고 끄므로 막아 둘 가치가 있다.
 - **두 기기 시험에 시뮬레이터 2대는 필요 없다.** `flutter test test_backend` 는 호스트에서 실제 SQLite 와 SDK 를 쓴다. 한 프로세스에서 계정·DB 파일·엔진을 각각 2벌 만들고, 기기마다 작은 TCP 중계기(`network_switch.dart`)를 거치게 해 연결을 끊고 잇는다. 도착 순서를 정할 수 있어 충돌 결과가 매번 같다. 시뮬레이터는 1대로 화면만 확인한다.
@@ -438,6 +438,17 @@ T1~T16 에는 필요 없다. T17 에만 필요하다. 비밀번호는 대화나 
 
 합계 62h: 3a 29h, 3b 19h, 3c 14h.
 
+### T1 결과 (2026-12-23, macOS)
+
+설계를 바꿔야 하는 결과는 없었다. 기기 2대(SDK 2.6.5)와 로컬 서비스로 확인했다.
+
+- 전파 0.1초 이내. 거부될 쓰기가 큐에 있는 채 내보내도 0.2초 안에 큐와 그 그룹의 행이 모두 사라졌다.
+- PATCH 에는 실제로 바뀐 컬럼만 들어 있고 `previous.checked_at` 이 함께 왔다. `ignored` 뒤에는 로컬이 서버 값으로 돌아갔다.
+- `disconnectAndClear(clearLocal: false)` 뒤 `local_*` 유지, 큐 0. 큐 번호는 처음으로 돌아가지 않는다.
+- 로컬 JWT 는 ES256, `wal_level` 은 `logical`.
+- E1: 컨테이너를 재시작하면 템플릿이 다시 연결되지만 **첫 메일 한 통은 여전히 기본 템플릿**이다. 시작 스크립트가 여러 번 보내 확인한다.
+- 남은 확인: iOS 백그라운드 복귀(앱에서 연결을 켜는 3b), CI 시간(3a PR).
+
 ### T1 에서 확인할 것
 
 | 확인 | 기대와 다르면 |
@@ -460,7 +471,7 @@ T1~T16 에는 필요 없다. T17 에만 필요하다. 비밀번호는 대화나 
 | --- | --- | --- | --- |
 | AC1 | 분석·포맷·코드 생성 | `flutter analyze`, `dart format --output=none --set-exit-if-changed lib test test_backend integration_test`, `dart run build_runner build` 뒤 `git status --porcelain` | 모두 exit 0, 문제 0, 출력 0줄 |
 | AC2 | 전체 테스트(서버 없이) | `flutter test` | 실패 0, 건너뜀 0. `local_shopping_items` 스펙 변경 0 |
-| AC3 | 스택 재현 | `tool/reset_backend.sh` 2회, `supabase db diff` | exit 0, 차이 0 |
+| AC3 | 스택 재현 | `tool/reset_backend.sh` 2회, `supabase db diff` | exit 0, 차이는 로컬 비밀번호를 위한 `powersync_role` 의 `LOGIN` 1줄뿐 |
 | AC4 | 서버 규칙 | `supabase test db` | 실패 0. publication 테이블은 4개, `powersync_role` 권한은 SELECT 4개, 앱 역할의 `shopping_items` 권한 0 |
 | AC5 | **읽기 침투** | `flutter test test_backend/sync/read_access_test.dart <defs>`: A·B 의 그룹에 항목 3개. C 가 동기화. B 를 내보낸 뒤 같은 토큰으로 새 DB 에서 동기화. 비로그인·서명이 틀린 토큰. C 가 REST 로 `shopping_items` 조회 | C 와 내보낸 B 에게 그 그룹의 항목·그룹·구성원·프로필 0행. 틀린 토큰은 401. REST 는 거부. 같은 조건의 A 는 3행 |
 | AC6 | **쓰기 침투** | `flutter test test_backend/sync/write_access_test.dart <defs>`: C 와 내보낸 B 가 RPC 로 추가·수정·삭제·되살리기, B 가 다른 그룹의 항목 id 로 PUT, `group_id` 바꾸기, 다른 사람의 `user_id`, 테이블 직접 쓰기 | 8회 모두 `not_allowed` 이고 다른 `user_id` 는 요청 전체 거부, `group_id` 변화 0, 직접 쓰기 거부. A 의 데이터 변화 0 |
