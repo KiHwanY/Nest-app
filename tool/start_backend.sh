@@ -20,23 +20,26 @@ fi
 
 # 브랜치를 바꾸면 메일 템플릿 파일의 연결이 끊겨 코드 없는 기본 메일이 나간다.
 # 인증 서버는 첫 메일을 보낸 뒤에야 템플릿을 다시 읽으므로 몇 번 보내 본다.
+# 기본 메일의 링크에도 숫자 6개가 이어질 수 있어 낱말로 떨어진 것만 코드로 본다.
+# 인자는 보내 볼 횟수다.
 mail_has_code() {
   local address id
-  for _ in 1 2 3 4 5 6; do
+  for _ in $(seq 1 "$1"); do
     address="check-$(openssl rand -hex 12)@example.test"
     curl -s -o /dev/null --max-time 10 -X POST "$url/auth/v1/otp" \
       -H "apikey: $key" -H 'Content-Type: application/json' -d "{\"email\":\"$address\"}" || true
     sleep 1
     id=$(curl -s "$mail/api/v1/search?query=to:$address" | grep -o '"ID":"[^"]*"' | head -1 | cut -d'"' -f4 || true)
-    if [ -n "$id" ] && curl -s "$mail/view/$id.txt" | grep -Eq '(^|[^0-9])[0-9]{6}([^0-9]|$)'; then
+    if [ -n "$id" ] && curl -s "$mail/view/$id.txt" | grep -Eqw '[0-9]{6}'; then
       return 0
     fi
   done
   return 1
 }
-if ! mail_has_code; then
+if ! mail_has_code 6; then
   docker restart supabase_kong_nest supabase_auth_nest >/dev/null
-  if ! mail_has_code; then
+  # 인증 서버는 템플릿을 읽지 못하면 10초 뒤에 다시 읽는다.
+  if ! mail_has_code 25; then
     echo "로그인 메일에 6자리 코드가 없다. supabase/templates/code.html 을 확인한다" >&2
     exit 1
   fi

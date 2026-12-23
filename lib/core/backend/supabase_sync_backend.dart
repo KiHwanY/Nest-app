@@ -18,7 +18,8 @@ final class SupabaseSyncBackend implements SyncBackend {
 
   /// 인증 서버가 마지막으로 갱신에 답한 뒤 지난 시간. 서버 설정이 틀리거나 기기
   /// 시계가 앞서면 새 토큰도 계속 거부되거나 만료로 보이는데, 그때마다 갱신하면
-  /// 인증 서버의 요청 한도에 걸린다.
+  /// 인증 서버의 요청 한도에 걸린다. 동기화 연결용 토큰만 제한한다. 업로드 요청은
+  /// Supabase 클라이언트가 만료를 보고 스스로 갱신한다.
   final Stopwatch _sinceRefresh = Stopwatch();
   static const _minRefreshInterval = Duration(minutes: 1);
 
