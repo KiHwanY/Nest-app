@@ -7,6 +7,7 @@ import 'package:nest/features/shopping/data/shopping_items_table.dart';
 import 'package:nest/sync/local_store.dart';
 import 'package:nest/sync/local_table_spec.dart';
 import 'package:nest/sync/powersync/powersync_local_store.dart';
+import 'package:nest/sync/sync_engine.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'app_database.g.dart';
@@ -26,6 +27,8 @@ class AppDatabase extends _$AppDatabase {
   new(this._store) : super(_store.executor);
 
   final LocalStore _store;
+
+  SyncEngine get sync => _store.sync;
 
   @override
   int get schemaVersion => 1;
