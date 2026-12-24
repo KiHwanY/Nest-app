@@ -23,7 +23,8 @@ class AssigneePicker extends StatelessWidget {
         : null;
     Widget chip(String key, String? userId, String label) => ChoiceChip(
       key: Key('shopping.assignee.$key'),
-      label: Text(label),
+      // 칩은 기본으로 한 줄에서 자르므로, 긴 이름은 줄을 바꿔 끝까지 보인다.
+      label: Text(label, softWrap: true, maxLines: 5),
       selected: selected == userId,
       onSelected: (_) => onChanged(userId),
     );
@@ -34,6 +35,7 @@ class AssigneePicker extends StatelessWidget {
         Text('담당자', style: Theme.of(context).textTheme.labelLarge),
         Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
             chip('none', null, '없음'),
             for (final member in members)

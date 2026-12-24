@@ -114,6 +114,19 @@ void main() {
       expect(shared.visible.single.assigneeId, 'b');
     });
 
+    testWidgets('처음 담당자로 되돌리면 그사이 바뀐 담당자를 덮지 않는다', (tester) async {
+      await open(tester);
+      await tester.tap(find.text('우유'));
+      await tester.pumpAndSettle();
+      await shared.setAssignee('m', 'b');
+      await tester.pumpAndSettle();
+      await tester.tap(_key('shopping.assignee.none'));
+      await tester.pump();
+      await tester.tap(_key('shopping.assignee.a'));
+      await save(tester);
+      expect(shared.visible.single.assigneeId, 'b');
+    });
+
     testWidgets('저장하지 못하면 이름도 담당자도 그대로다', (tester) async {
       await open(tester);
       await tester.tap(find.text('우유'));
@@ -200,6 +213,36 @@ void main() {
       await tester.tap(find.text('실행 취소'));
       await tester.pumpAndSettle();
       expect(find.text('우유'), findsOneWidget);
+    });
+
+    testWidgets('긴 목록을 내렸다 올려도 안내가 튀지 않는다', (tester) async {
+      shared = FakeShoppingRepository(
+        items: [
+          for (var i = 0; i < 80; i++)
+            ShoppingItem(
+              id: '$i',
+              name: '물건 $i',
+              updatedAt: DateTime.utc(2026, 12, 24),
+            ),
+        ],
+      );
+      await open(tester);
+      final position = tester
+          .state<ScrollableState>(find.byType(Scrollable).last)
+          .position;
+      Future<void> scrollTo(double offset) async {
+        position.jumpTo(offset);
+        await tester.pumpAndSettle();
+      }
+
+      await scrollTo(2000);
+      expect(_key('shopping.import'), findsNothing);
+      while (position.pixels > 0) {
+        final target = position.pixels > 40 ? position.pixels - 40 : 0.0;
+        await scrollTo(target);
+        expect(position.pixels, target);
+      }
+      expect(_key('shopping.import'), findsOneWidget);
     });
 
     testWidgets('실패하면 알리고 안내를 남긴다', (tester) async {

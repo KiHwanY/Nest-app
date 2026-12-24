@@ -116,10 +116,17 @@ class _ShoppingListViewState extends ConsumerState<ShoppingListView> {
       for (final item in widget.items)
         if (!_hiddenIds.contains(item.id)) item,
     ];
-    final header = switch (widget.group) {
-      final group? => ImportCard(groupId: group.groupId, groupName: group.name),
-      null => const SizedBox.shrink(),
-    };
+    final group = widget.group;
+    final importable = group == null
+        ? 0
+        : ImportCard.countToOffer(ref, group.groupId);
+    final header = group == null || importable == 0
+        ? const SizedBox.shrink()
+        : ImportCard(
+            groupId: group.groupId,
+            groupName: group.name,
+            count: importable,
+          );
     if (items.isEmpty) {
       return ListView(children: [header, const ShoppingEmptyView()]);
     }

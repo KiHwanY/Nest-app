@@ -128,8 +128,12 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
                 final chosen? => chosen.userId,
                 null => widget.item.assigneeId,
               },
-              onChanged: (userId) =>
-                  setState(() => _assignee = (userId: userId)),
+              // 처음 값으로 되돌리면 건드리지 않은 것과 같다.
+              onChanged: (userId) => setState(
+                () => _assignee = userId == widget.item.assigneeId
+                    ? null
+                    : (userId: userId),
+              ),
             ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

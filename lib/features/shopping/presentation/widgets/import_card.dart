@@ -4,20 +4,30 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nest/features/shopping/presentation/device_import_notifier.dart';
 
-/// 이 휴대폰 목록을 그룹으로 복사할지 묻는다. 가져올 것이 없거나 접었으면 자리를
-/// 차지하지 않는다.
+/// 이 휴대폰 목록을 그룹으로 복사할지 묻는다.
 class ImportCard extends ConsumerWidget {
-  const new({required this.groupId, required this.groupName, super.key});
+  const new({
+    required this.groupId,
+    required this.groupName,
+    required this.count,
+    super.key,
+  });
 
   final String groupId;
   final String groupName;
+  final int count;
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  /// 물어볼 항목 수. 가져올 것이 없거나 안내를 접었으면 0 이다. 스크롤로 사라졌다
+  /// 돌아오는 카드가 아니라 늘 떠 있는 목록이 읽어야 높이가 튀지 않는다.
+  static int countToOffer(WidgetRef ref, String groupId) {
     final count = ref.watch(deviceImportProvider(groupId)).value ?? 0;
     // 접었는지 알기 전에는 보이지 않아 깜빡이지 않는다.
     final isDismissed = ref.watch(importDismissedProvider(groupId)).value;
-    if (count == 0 || (isDismissed ?? true)) return const SizedBox.shrink();
+    return isDismissed ?? true ? 0 : count;
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     return Card(
       key: const Key('shopping.import'),
       margin: const EdgeInsets.all(12),
