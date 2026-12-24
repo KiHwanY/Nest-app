@@ -227,3 +227,129 @@
 - `test/features/shopping/presentation/qa_stage3b_status_test.dart` (6개): 상태 5가지와 내보내진 뒤 화면의 320x568·글자 2배
 
 D2 를 재현한 화면 시험은 고친 뒤 개발자가 `integration_test/qa_removed_member_test.dart` 로 저장소에 넣었다.
+
+## 3c
+
+- 실행 일시: 2026-12-24 13:08 ~ 13:23 (사용량 한도로 중단한 뒤 16:21 부터 보고서 작성. 그사이 HEAD 와 앱·서버 코드는 같다)
+- 환경: Flutter 3.50.1 / Dart 3.14.0 / macOS 26.6 / 로컬 Supabase·PowerSync(Docker) / iOS 시뮬레이터 "Nest Test"
+- 커밋 기준: `12957f3` + QA 가 더한 시험 3개 파일(미커밋). `lib`, `supabase`, `powersync` 는 고치지 않았다
+- 동기화가 있는 단계이므로 오프라인 시나리오와 두 기기 시나리오를 실행했다
+
+### 결론
+
+**[차단] 결함 없음. [권장] 4건.** AC1~AC29 중 통과 26 / 실패 0 / 미검증 2(AC27, AC29: 준비물 대기) / PR 대기 1(AC28).
+
+### AC 별 결과
+
+`<defs>` 는 `--dart-define-from-file=dart_defines.local.json`. "전체 실행" 은 `flutter test test test_backend <defs>` 이며 QA 시험을 더하기 전 392개, 더한 뒤 402개가 모두 통과했다(실패·건너뜀 0).
+
+| 기준 | 결과 | 실행한 것과 근거 |
+| --- | --- | --- |
+| AC1 분석·포맷·코드 생성 | 통과 | `flutter analyze` → `No issues found!`, 포맷 변경 0(QA 시험 포함 207개). 임시 복제본에서 `dart run build_runner build` → exit 0, `git status --porcelain` 0줄 |
+| AC2 전체 테스트(서버 없이) | 통과 | `flutter test` → 324개(QA 시험 추가 뒤 326개) 통과. `shopping_items_table.dart` 는 `main` 과 차이 0 |
+| AC3 스택 재현 | 통과 | `tool/reset_backend.sh` 2회 exit 0(각 14초). `supabase db diff` 는 `ALTER ROLE "powersync_role" WITH LOGIN;` 1줄 |
+| AC4 서버 규칙 | 통과 | `supabase test db` → 159개 PASS. publication 4개, `powersync_role` SELECT 4개, 앱 역할의 `shopping_items` 테이블·컬럼 권한 0 |
+| AC5 읽기 침투 | 통과 | 전체 실행의 `sync/read_access_test.dart` |
+| AC6 쓰기 침투 | 통과 | 전체 실행의 `sync/write_access_test.dart` |
+| AC7 나가면 사라짐 | 통과 | 전체 실행의 `sync/qa_stage3a_test.dart` |
+| AC8 온라인 전파 | 통과 | 전체 실행의 `sync/queue_test.dart` |
+| AC9 오프라인 재연결 | 통과 | 전체 실행의 `sync/queue_test.dart` |
+| AC10 필드 충돌 | 통과 | 전체 실행의 `sync/conflict_test.dart`. 시트를 연 사이의 충돌은 아래 "요청받은 확인" 1 |
+| AC11 삭제 충돌 | 통과 | 전체 실행의 `sync/conflict_test.dart`, `qa_stage3a_test.dart` |
+| AC12 틀린 시계 | 통과 | 전체 실행의 `sync/conflict_test.dart` |
+| AC13 재전송 | 통과 | 전체 실행의 `sync/conflict_test.dart` |
+| AC14 큐 막힘 | 통과 | 전체 실행의 `sync/queue_test.dart`, `test/core/backend` |
+| AC15 계정 전환 | 통과 | 전체 실행의 `sync/account_test.dart` |
+| AC16 토큰 갱신 | 통과 | 전체 실행의 `sync/queue_test.dart`, `qa_expired_token_test.dart` |
+| AC17 구성원 변화 | 통과 | 전체 실행의 `sync/qa_stage3a_test.dart` |
+| AC18 그룹 조회 전환 | 통과 | 전체 실행의 `test/features/groups`, `group_repository_test.dart`. `grep` 0건 |
+| AC19 목록 선택 | 통과 | 전체 실행의 `test/features/shopping` |
+| AC20 가져오기 | 통과 | 전체 실행의 `drift_device_list_importer_test.dart`, `sync/import_test.dart` |
+| AC21 상태와 접근성 | 통과 | 전체 실행의 `test/features/shopping`. 추가로 20명·이름 20자·그룹 이름 30자, 320x568, 글자 1배·2배에서 넘침 0, 탭 크기·라벨 위반 0. 이 검사는 글자가 잘리는 것은 잡지 않는다(R4) |
+| AC22 로그아웃 경고 | 통과 | 전체 실행의 `test/features/auth` |
+| AC23 안내 제거 | 통과 | `grep` 0건 |
+| AC24 iOS E2E | 통과 | 파일 하나씩 8회 모두 exit 0: `sync_flow`(B 의 체크가 1,156ms 뒤 화면에 보임), `app_smoke`, `shopping_flow`, `auth_flow`, `group_flow`, `qa_offline_session`, `qa_reinstall`(seed, 앱 제거, check). 기준 밖의 `qa_removed_member` 도 통과 |
+| AC25 비밀값·계층·크기 | 통과 | `git grep` 0건, `git ls-files` 0개, 계층 시험 통과, 생성 파일을 뺀 `lib` 최대 225줄 |
+| AC26 메일 템플릿(E1) | 통과 | `code.html` 을 지웠다 다시 만들고 `tool/reset_backend.sh` exit 0, `login_test.dart` 2개 통과, `git status` 변화 없음. 1회 실행이며, 스크립트의 컨테이너 재시작 경로를 탔는지는 확인하지 못했다 |
+| AC27 실제 메일 + 개발 프로젝트 | 미검증(준비물 대기) | Supabase 개발 프로젝트, 도메인, 메일이 없다 |
+| AC28 CI | PR 대기 | 확인하지 않음 |
+| AC29 개발 서버 | 미검증(준비물 대기) | 개발 프로젝트와 PowerSync 인스턴스가 없다 |
+
+### 요청받은 확인
+
+| 확인 | 결과 |
+| --- | --- |
+| 1. 수정 시트를 연 사이 상대가 이름·수량을 고치고, 이쪽은 담당자만 저장 | 실서버 두 기기, 이쪽이 온라인·오프라인인 두 경우 모두 이름·수량·담당자가 남고 두 기기와 서버가 같아졌다. Repository 의 `edit(base, assignee)` 를 직접 불렀고, 화면 쪽은 기존 위젯 시험(가짜 저장소)이 본다 |
+| 2. 담당자가 그룹에서 나감 | 시뮬레이터의 실제 화면에서 내보낸 뒤 50ms 만에 "담당 아빠" 가 사라졌다. 오프라인에서 그 사람을 지정해 둔 경우도 재연결 뒤 담당자 0, 거부 0. 본인이 나가기를 누른 경우는 AC17 시험이 본다 |
+| 3. 오프라인 가져오기 → 내보내짐 → 거부 → 담기 | 실서버에서 4개(같은 이름 2개, 완료 1개, 결합 이모지 1개) 모두 담아도 `local_shopping_items` 의 행 값 변화 0, 남은 거부 0. 가져온 뒤 그룹에서 이름을 고친 것은 새로 1개 담기고, 체크만 한 것은 늘지 않았다. 담기는 화면이 아니라 `addedItem` → `keepRejected` → `dismissRejections` 를 직접 불렀다 |
+| 4. 가져오는 시간 | 시뮬레이터(디버그 빌드) 300개: 누른 뒤 안내까지 201ms, 상대 DB 도착까지 +74ms. 호스트 300개: 로컬 100ms, 전송 끝 167ms, 상대 도착 190ms. 호스트 999개: 277ms, 506ms, 532ms. 모두 로컬 서버이며 실제 망과 실제 기기는 아니다 |
+| 5. 화면 | 안내(1배·2배), 목록 고르기, 가져온 뒤 목록, 담당자 고르기(1배·키보드·2배), 담당자 표시를 스크린샷으로 봤다. 어색한 곳은 R4 하나 |
+
+오프라인에서 가져온 것과 쓴 것은 로컬에 바로 반영되고 재연결 뒤 상대에게 닿는다(AC9, AC24, 위 3).
+
+### 결함
+
+[차단] 없음.
+
+#### R1 [권장] 안내 카드가 있는 긴 목록을 위로 올리면 화면이 튄다
+
+1. 이 휴대폰에 가져올 물건이 있고 안내를 접지 않은 상태에서, 항목 80개인 그룹 목록을 연다.
+2. 맨 아래로 내린 뒤 40px 씩 위로 올린다.
+
+기대: 올린 만큼만 움직인다. 실제: 위에서 250px 지점에서 40px 올렸는데 163px 움직였다(123px 튐, 1회).
+
+가짜 가져오기 저장소를 쓴 위젯 시험에서 확인했고 시뮬레이터에서 손으로 확인하지는 않았다. 원인은 코드상의 추정이다. 카드가 목록의 첫 항목이라 화면 밖에서 버려지고, 다시 만들 때 수를 새로 읽는 동안 높이가 0 이다(`import_card.dart`, `shopping_list_view.dart`).
+
+#### R2 [권장] 담당자 칩을 다시 누르면 그사이 다른 사람이 바꾼 담당자를 덮는다
+
+1. 담당자가 "엄마" 인 항목의 수정 시트를 연다.
+2. 그사이 다른 사람이 "아빠" 로 바꾼다. 시트는 계속 "엄마" 를 보인다.
+3. 골라져 있는 "엄마" 를 누르거나, "아빠" 를 눌렀다가 "엄마" 로 되돌리고 저장한다.
+
+기대: 연 때와 같은 값이므로 쓰지 않는다("달라진 것만 저장"). 실제: "엄마" 를 써서 "아빠" 를 덮는다. 칩을 건드리지 않으면 덮지 않는다. 가짜 저장소 위젯 시험으로 두 방법 모두 확인했다.
+
+#### R3 [권장] 가져온 완료 항목의 순서가 동기화 뒤에 바뀐다
+
+1. 이 휴대폰에 가, 나, 다 순으로 적고 다, 가, 나 순으로 체크한다. 목록은 `나, 가, 다` 다.
+2. 그룹으로 가져온다. 올리기 전에는 `나, 가, 다` 다.
+3. 동기화가 끝나면 `다, 나, 가` 가 된다(실서버).
+
+서버가 `checked_at` 을 받은 시각으로 정하기 때문이다(결정 5). 가져오기의 "원래 순서" 는 미완료 항목에만 지켜진다. 고치지 않는다면 문서에 적으면 된다.
+
+#### R4 [권장] 글자 2배에서 긴 구성원 이름이 잘리고 칩 줄이 맞붙는다
+
+시뮬레이터, 글자 2배, 담당자 고르기:
+
+- 이름 20자 `가나다라마바사아자차카타파하가나다라마바` 가 칩에서 한 줄로 잘려 `…차카타파` 와 흐려진 `ㅎ` 까지만 보인다. 앞 14자가 같은 구성원은 구분할 수 없다.
+- 칩 줄 사이에 간격이 없어 "없음", 긴 이름, "아빠·엄마" 세 줄의 테두리가 맞붙는다(`assignee_picker.dart` 의 `Wrap` 에 `runSpacing` 이 없다). 1배에서는 칩의 터치 여백 때문에 떨어져 보인다.
+
+목록의 "담당 …" 표시는 1배에서 잘리지 않았다. 2배의 목록 표시는 보지 않았다.
+
+### 수정과 재확인 (개발자 실행, 2026-12-24)
+
+| 결함 | 처리 | 확인 |
+| --- | --- | --- |
+| R1 | 가져올 수를 카드가 아니라 목록이 읽는다 | 80개 목록을 40px 씩 올리는 위젯 시험. 고치기 전 코드에서는 실패 |
+| R2 | 시트를 연 때의 담당자로 되돌리면 쓰지 않는다 | 위젯 시험. 고치기 전 코드에서는 실패 |
+| R3 | 고치지 않고 [stage-3](../stages/stage-3.md) 의 "구현하며 바꾼 것(3c)" 에 적었다 | - |
+| R4 | 긴 이름은 줄을 바꿔 끝까지 보이고, 칩 줄 사이를 띄웠다 | 20명 시험에 이름 잘림 검사를 더함(고치기 전 코드에서는 실패). 시뮬레이터 스크린샷으로 2배 화면 확인 |
+
+고친 뒤 `flutter test test test_backend <defs>` 404개, `sync_flow_test.dart`, `qa_import_assignee_test.dart` 통과. 나머지 E2E 는 `12957f3` 때의 결과다. QA 에이전트가 다시 검증한 것은 아니다.
+
+### 확인하지 못한 것
+
+- AC27, AC29(준비물 대기), AC28(PR 대기)
+- 실제 기기, Android, 실제 망에서의 가져오기 시간
+- VoiceOver 로 직접 듣기(라벨은 위젯 시험만)
+- 수정 시트가 열린 동안 담당자로 고른 사람이 내보내지는 상황
+- 정원 20명을 실서버·시뮬레이터에서 보기(가짜 저장소 위젯 시험만. 시뮬레이터는 3명)
+- 가져온 뒤 이 휴대폰의 원본 이름을 바꾸고 내보내져 담는 상황
+- 새 시험이 결함을 잡는지 코드를 일부러 망가뜨려 보는 검사
+
+### 추가한 테스트
+
+- `test_backend/sync/qa_stage3c_test.dart` (8개): 시트를 연 사이의 충돌, 담당자 정리, 가져오기 뒤 내보내짐과 담기, 300·999개 시간과 순서, 완료 항목 순서(값을 출력만 함)
+- `test/features/shopping/presentation/qa_stage3c_ui_test.dart` (2개): 20명·긴 이름, 320x568, 글자 1배·2배
+- `integration_test/qa_import_assignee_test.dart` (1개, 통과): 300개 가져오기, 접은 뒤 목록 고르기에서 가져오기, 담당자 지정과 내보낸 뒤 화면
+
+R1, R2 를 확인한 임시 시험은 저장소에 남기지 않았다. 스크린샷도 저장소에 넣지 않았다.
