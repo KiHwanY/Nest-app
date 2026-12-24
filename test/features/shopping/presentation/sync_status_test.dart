@@ -70,6 +70,20 @@ void main() {
     expect(_bar, findsNothing);
   });
 
+  testWidgets('이 휴대폰 목록에서도 거부된 변경은 볼 수 있다', (tester) async {
+    engine
+      ..state = _synced.copyWith(phase: SyncPhase.failed)
+      ..rejections = [_rejection('1', '우유', 'not_allowed')];
+    await open(tester, lists: const ShoppingLists(current: DeviceList()));
+    expect(find.text('보내지 못한 변경 1개'), findsOneWidget);
+    await tester.tap(_key('shopping.sync.showRejections'));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('shopping.sync.keep.1'));
+    await tester.pumpAndSettle();
+    expect(device.visible.single.name, '우유');
+    expect(_bar, findsNothing);
+  });
+
   testWidgets('다 받기 전에는 "살 물건이 없어요" 라고 하지 않는다', (tester) async {
     engine.state = _synced.copyWith(hasSynced: false);
     await open(tester);

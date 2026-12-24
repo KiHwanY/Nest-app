@@ -55,7 +55,7 @@ class ShoppingListScreen extends ConsumerWidget {
           AsyncData(:final value) => Column(
             children: [
               if (value.isLost) const LostListNotice(),
-              if (value.current is GroupList) const SyncStatusBar(),
+              SyncStatusBar(onlyRejections: value.current is DeviceList),
               // 목록이 바뀌어도 입력하던 글자가 남도록 같은 위젯을 쓴다.
               AddItemBar(key: const Key('shopping.input'), list: value.current),
               const Divider(height: 1),

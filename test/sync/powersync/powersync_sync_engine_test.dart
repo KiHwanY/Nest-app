@@ -397,6 +397,10 @@ void main() {
     await reject('a', '2');
     await reject('b', '1');
 
+    await run('UPDATE sync_owner SET is_suspended = 1');
+    expect(await store.sync.watchRejections().first, isEmpty);
+    await run('UPDATE sync_owner SET is_suspended = 0');
+
     await store.sync.dismissRejections({'1'});
     expect(
       (await rows('sync_rejections')).map((row) => row['id']),

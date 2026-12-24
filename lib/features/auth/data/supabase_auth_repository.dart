@@ -6,6 +6,7 @@ import 'package:nest/core/backend/backend_client.dart';
 import 'package:nest/core/db/app_database.dart';
 import 'package:nest/core/no_retry.dart';
 import 'package:nest/features/auth/data/auth_error_mapper.dart';
+import 'package:nest/features/auth/data/profile_cache.dart';
 import 'package:nest/features/auth/data/unavailable_auth_repository.dart';
 import 'package:nest/features/auth/domain/auth_repository.dart';
 import 'package:nest/features/auth/domain/auth_status.dart';
@@ -29,7 +30,7 @@ final class SupabaseAuthRepository implements AuthRepository {
       // 오프라인에서 토큰 갱신이 실패해도 오류가 온다. 세션은 그대로다.
       onError: (Object _) {},
     );
-    if (_status is SignedOut) _clearCacheWhenHidden();
+    if (_status is SignedOut) _cache.clearWhenHidden();
   }
 
   static const _defaultTimeout = Duration(seconds: 10);
@@ -41,14 +42,14 @@ final class SupabaseAuthRepository implements AuthRepository {
   final Duration _flushTimeout;
   final StreamController<AuthStatus> _changes = StreamController.broadcast();
   late final StreamSubscription<AuthState> _subscription;
-  StreamSubscription<SyncState>? _hiding;
+  late final _cache = ProfileCache(_database, () => _userId);
   AuthStatus _status;
 
   String? get _userId => _client.auth.currentUser?.id;
 
   Future<void> dispose() async {
     await _subscription.cancel();
-    await _hiding?.cancel();
+    await _cache.dispose();
     await _changes.close();
   }
 
@@ -57,7 +58,7 @@ final class SupabaseAuthRepository implements AuthRepository {
     _status = status;
     _changes.add(status);
     // 서버가 세션을 거부해 로그아웃된 경우에도 서버 사본을 지운다.
-    if (status is SignedOut) _clearCacheWhenHidden();
+    if (status is SignedOut) _cache.clearWhenHidden();
   }
 
   /// 구독하면 현재 상태를 바로 받는다.
@@ -71,19 +72,8 @@ final class SupabaseAuthRepository implements AuthRepository {
     listener.onCancel = subscription.cancel;
   });
 
-  /// 로그아웃하면 캐시를 비우므로 로그인 상태를 따로 볼 필요가 없다.
   @override
-  Stream<String?> watchDisplayName() {
-    final query = _database.select(_database.cachedProfiles)
-      ..where((t) => t.displayName.isNotNull());
-    return query.watch().map((rows) {
-      final id = _userId;
-      for (final row in rows) {
-        if (row.id == id) return row.displayName;
-      }
-      return null;
-    }).distinct();
-  }
+  Stream<String?> watchDisplayName() => _cache.watchName();
 
   @override
   Future<void> sendCode(EmailAddress email) =>
@@ -114,7 +104,9 @@ final class SupabaseAuthRepository implements AuthRepository {
     // 기다리는 사이에 다른 계정으로 바꿨으면 버린다.
     if (_userId != id) return;
     if (row case {'deleted_at': final String _}) return await _leaveDeleted();
-    if (row case {'display_name': final String name}) await _cache(id, name);
+    if (row case {'display_name': final String name}) {
+      await _cache.save(id, name);
+    }
   }
 
   @override
@@ -122,7 +114,7 @@ final class SupabaseAuthRepository implements AuthRepository {
     final id = _userId;
     await _rpc('save_profile', {'name': name.value});
     // 화면은 로컬만 읽는다. 저장한 값은 서버가 받아들인 값과 같다.
-    if (id != null) await _cache(id, name.value);
+    if (id != null) await _cache.save(id, name.value);
   }
 
   @override
@@ -137,7 +129,7 @@ final class SupabaseAuthRepository implements AuthRepository {
     );
     if (!isCleared) return max(1, await sync.pendingRecords());
     await _removeSession();
-    await _clearCache();
+    await _cache.clear();
     return 0;
   }
 
@@ -145,7 +137,7 @@ final class SupabaseAuthRepository implements AuthRepository {
   Future<void> _leaveDeleted() async {
     await _endSync(UnsentPolicy.discard, forgetRejections: true);
     await _removeSession();
-    await _clearCache();
+    await _cache.clear();
   }
 
   /// 로컬 DB 문제로 비우지 못해도 로그아웃은 되어야 한다. 남은 데이터는 동기화
@@ -202,39 +194,6 @@ final class SupabaseAuthRepository implements AuthRepository {
       return await request().timeout(_timeout);
     } on Object catch (error) {
       throw toAuthFailure(error);
-    }
-  }
-
-  Future<void> _cache(String id, String name) =>
-      _database.transaction(() async {
-        // 응답을 기다리는 사이에 로그아웃했거나 다른 계정으로 바꿨으면 버린다.
-        if (_userId != id) return;
-        await _database.delete(_database.cachedProfiles).go();
-        await _database
-            .into(_database.cachedProfiles)
-            .insert(CachedProfilesCompanion.insert(id: id, displayName: name));
-      });
-
-  /// 동기화 데이터가 아직 보이는데 고른 목록을 먼저 지우면, 화면이 다른 그룹으로
-  /// 넘어간다. 동기화 계층이 데이터를 숨길 때까지 기다린다.
-  void _clearCacheWhenHidden() {
-    unawaited(_hiding?.cancel());
-    _hiding = _database.sync.watchState().listen((state) {
-      if (state.ownerId != null && !state.isSuspended) return;
-      unawaited(_hiding?.cancel());
-      unawaited(_clearCache());
-    }, onError: (Object _) {});
-  }
-
-  Future<void> _clearCache() async {
-    try {
-      await _database.transaction(() async {
-        if (_userId != null) return;
-        // 그룹 화면을 연 적이 없으면 그룹 저장소가 없으므로 여기서 모두 비운다.
-        await _database.clearServerCache();
-      });
-    } on Object catch (error) {
-      developer.log('캐시 정리 실패: ${error.runtimeType}', name: 'auth');
     }
   }
 

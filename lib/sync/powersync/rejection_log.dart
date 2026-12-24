@@ -10,11 +10,16 @@ final class RejectionLog {
 
   static const _ofOwner = 'account_id = (SELECT account_id FROM sync_owner)';
 
+  /// 세션이 끊겨 숨긴 동안에는 항목의 이름도 보이지 않는다.
+  static const _visible =
+      'account_id = '
+      '(SELECT account_id FROM sync_owner WHERE is_suspended = 0)';
+
   final PowerSyncDatabase _database;
 
   Future<List<SyncRejection>> read() async {
     final rows = await _database.getAll(
-      'SELECT * FROM sync_rejections WHERE $_ofOwner ORDER BY id',
+      'SELECT * FROM sync_rejections WHERE $_visible ORDER BY id',
     );
     return [
       for (final row in rows)
@@ -29,7 +34,7 @@ final class RejectionLog {
   }
 
   Future<void> dismiss(Set<String> recordIds) => _database.execute(
-    'DELETE FROM sync_rejections WHERE $_ofOwner '
+    'DELETE FROM sync_rejections WHERE $_visible '
     'AND record_id IN (SELECT value FROM json_each(?))',
     [jsonEncode(recordIds.toList())],
   );

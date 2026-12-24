@@ -303,7 +303,8 @@ void main() {
     await a.add(groupId, '우유');
     await drained(a);
     expect((await pullAll(a.user.token))['shopping_items'], hasLength(1));
-  });
+    // 안에서 30초씩 두 번 기다릴 수 있어 기본 제한 30초로는 모자란다.
+  }, timeout: const Timeout(Duration(seconds: 90)));
 
   test('비운 직후 주인 기록이 남은 채 꺼져도 다른 계정에 넘어가지 않는다', () async {
     final device = await Device.open();

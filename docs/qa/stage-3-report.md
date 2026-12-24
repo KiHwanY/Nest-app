@@ -99,3 +99,109 @@
 - `test/core/backend/qa_expired_token_test.dart` (1개): 처음부터 만료된 세션의 갱신 횟수
 
 추가 뒤 전체 결과: `flutter test` 256개, `flutter test test_backend <defs>` 57개(연속 2회), `supabase test db` 159개 통과, `flutter analyze` 문제 0, 포맷 변경 0.
+
+## 3b
+
+- 실행 일시: 2026-12-24 12:01 ~ 12:26
+- 환경: Flutter 3.50.1 / Dart 3.14.0 / macOS 26.6 / 로컬 Supabase·PowerSync(Docker, 시험 중 재시작하지 않음) / iOS 시뮬레이터 "Nest Test"
+- 커밋 기준: `9e21bbc` + QA 가 더한 시험 2개 파일(미커밋). 앱·서버 코드는 고치지 않았다
+- 동기화가 있는 단계이므로 오프라인 시나리오와 두 기기 시나리오를 실행했다. 충돌 정책(AC10~AC13)은 3b 재실행 범위가 아니지만 `test test_backend` 전체에 포함돼 함께 통과했다
+
+### 결론
+
+**병합 전에 고칠 것 2건.** AC 대상 10개 중 통과 8 / 실패 1(AC25) / PR 대기 1(AC28). AC 표 밖에서 결함 1건(D2)을 화면에서 재현했다.
+
+### AC 별 결과
+
+`<defs>` 는 `--dart-define-from-file=dart_defines.local.json`.
+
+| 기준 | 결과 | 실행한 것과 실제 출력 |
+| --- | --- | --- |
+| AC1 분석·포맷·코드 생성 | 통과 | `flutter analyze` → `No issues found!`. `dart format --output=none --set-exit-if-changed lib test test_backend integration_test` → 0 changed. 임시 복제본에서 `dart run build_runner build` → exit 0, `git status --porcelain` 0줄 |
+| AC2 전체 테스트(서버 없이) | 통과 | `flutter test` → 290개 통과, 실패·건너뜀 0(QA 시험 추가 뒤 295개). 이 휴대폰 목록의 테이블 정의 파일은 `main` 과 차이 0 |
+| AC15 계정 전환 | 통과 | `flutter test test_backend/sync/account_test.dart <defs>` → 5개 통과. 추가 시험에서 앱의 연결 코드로도 확인 |
+| AC18 그룹 조회 전환 | 통과 | `flutter test test/features/groups test_backend/group_repository_test.dart <defs>` → 105개 통과. `grep` (`cache_groups`, `cache_group_members`, `GroupRefresh`) `lib` 0건. 늦은 도착 안내 1개와 첫 동기화 전 `groups.empty` 0개는 가짜 저장소 시험으로 확인 |
+| AC19 목록 선택 | 통과 | `flutter test test/features/shopping` → 77개 통과. 추가 시험(실서버): 내보내지면 남은 그룹이 있어도 이 휴대폰 목록, 사라진 그룹에 추가하면 `ShoppingListGoneException` 이고 큐 0. 시뮬레이터: 입력하던 글자 유지 |
+| AC21 상태와 접근성 | 통과 | 위 실행의 `sync_status_test.dart`. 320x568·글자 2배는 기존 시험이 "문제" 상태만 봐서 5개 상태를 추가로 확인: 상태별 문구 1개, 넘침 0, 탭 크기·라벨 위반 0 |
+| AC22 로그아웃 경고 | 통과 | `flutter test test/features/auth` → 56개 통과. 실서버 추가 시험: 오프라인 3개 → 5초 넘게 기다린 뒤 3 반환(세션·큐 유지, 이어서 쓰기 가능) → 버리면 큐 0, 서버 0행. 1초 뒤 연결되면 0 반환하고 서버에 1행. 창의 "3개" 문구는 가짜 저장소 화면 시험, "1개" 는 시뮬레이터 `qa_offline_session` |
+| AC23 안내 제거 | 통과 | `grep` (`notShared`, `NotShared`, `공유되지 않아요`) `lib test integration_test` 0건 |
+| AC25 비밀값·계층·크기 | **실패** | 아래 D1. 비밀값 `git grep` 0건, `git ls-files 'dart_defines*' '*.env*'` 0개, `flutter test test/architecture` 통과(`main` 과 차이 0)는 통과. 250줄 조건만 실패 |
+| AC28 CI | PR 대기 | 이번에 확인하지 않음 |
+
+전체: `flutter test test test_backend <defs>` → 추가 전 348개, 추가 뒤 359개 모두 통과.
+
+### iOS 통합 시험
+
+`flutter test integration_test/<파일> -d <ID> <defs>` 를 한 파일씩 실행했다. 모두 exit 0.
+
+| 파일 | 결과 |
+| --- | --- |
+| `group_flow`, `qa_offline_session` | 각 1개 통과 |
+| `app_smoke`, `shopping_flow`, `auth_flow` | 각 1개 통과 |
+| `qa_reinstall` (`QA_PHASE=seed` → 앱 제거 → `check`) | 통과. seed 시작 때 Keychain 세션 0개, check 시작 때 1개 |
+
+### 백그라운드 복귀 (자동으로 확인함)
+
+앱 화면으로 로그인·참여해 그룹 목록을 연 뒤, `xcrun simctl launch` 로 설정 앱을 앞에 두었다가 `dev.nest.nest` 를 다시 열었다. 그동안의 서버 변경은 호스트에서 소유자 토큰으로 `apply_shopping_changes` 를 불러 만들었다. 앱 프로세스 번호는 전후가 같았다(재시작 아님).
+
+| 회차 | 앱이 멈춘 시간 | 끊김 | 복귀 뒤 새 항목이 보일 때까지 |
+| --- | --- | --- | --- |
+| 1 | 44초 | 없음 | 140ms, 상태 `online` |
+| 2 | 314초 | 멈춘 동안 호스트 중계기에서 동기화 소켓을 끊음 | 4,552ms, 다시 연결 뒤 `online` |
+
+수명 주기는 두 번 모두 `inactive → hidden → paused → hidden → inactive → resumed` 였다. 시뮬레이터에서 각 1회이며 실제 기기는 아니다. 호스트 스크립트가 있어야 도는 시험이라 저장소에는 넣지 않았다.
+
+### 결함
+
+#### D1 [차단] `supabase_auth_repository.dart` 가 266줄이다 (AC25)
+
+- `wc -l lib/features/auth/data/supabase_auth_repository.dart` → 266. `main` 은 203줄이었다. 생성 파일을 뺀 `lib` 에서 250줄을 넘는 파일은 이것뿐이다.
+- AC25 의 기대값은 "모두 250줄 이하" 다.
+
+#### D2 [차단] 내보내진 사람은 거부된 변경을 볼 수 없다
+
+- 설계 결정 4는 "내보내진 사람이 오프라인에서 적은 내용이 말없이 사라지지 않게" 거부 목록과 "이 휴대폰 목록에 담기" 를 둔다.
+- 실제로는 내보내지는 순간 화면이 이 휴대폰 목록으로 바뀌고(결정 1), 상태 줄은 그룹 목록에서만 그려진다(결정 8, `shopping_list_screen.dart` 의 `if (value.current is GroupList) const SyncStatusBar()`). 거부 목록을 여는 곳은 상태 줄뿐이다.
+- 그룹이 하나뿐이면 목록 고르기도 없어져 **볼 방법이 전혀 없다.** 다른 그룹이 있으면 직접 그 그룹으로 바꿔야 보이며, 바꾸라는 안내는 없다.
+
+재현(실서버, 시뮬레이터의 실제 앱 화면):
+
+1. A 가 그룹을 만든다. B 는 앱에서 로그인하고 초대 코드로 참여해 그 그룹 장보기를 연다.
+2. B 의 연결을 끊고 "오프라인 우유" 를 추가한다("오프라인 · 보낼 변경 1개" 표시).
+3. A 가 B 를 내보낸다. B 의 연결을 잇는다.
+4. B 화면에 "보던 그룹을 더 볼 수 없어 이 휴대폰 목록으로 바꿨어요" 가 뜬다. 10초를 더 기다린다.
+
+기대: "보내지 못한 변경 1개" 를 볼 수 있다. 실제: `거부 기록 1건, 상태 줄 0개, 목록 고르기 0개`. 안내의 [확인] 을 눌러도 같다.
+
+기존 시험이 놓친 이유: 거부 표시 시험은 모두 그룹 목록을 보는 상태를 가짜로 정해 두고 시작한다.
+
+어떻게 고칠지(이 휴대폰 목록에도 거부 줄만 보이기, 안내에 [보기] 달기 등)는 결정 4와 8 중 무엇을 바꿀지의 문제라 개발자·설계에서 정한다.
+
+[권장] 결함은 없다.
+
+### 그 밖에 실제 서버로 확인한 것
+
+| 상황 | 결과 |
+| --- | --- |
+| 온라인·오프라인에서 내보내짐(그룹 2개, 자동으로 고른 그룹) | 이 휴대폰 목록, 다른 그룹 전환 0회, 서버에 반영 0, 오프라인 추가분은 거부 기록 1건 |
+| 버리고 로그아웃 → 다른 계정 | 기기의 **모든 SQLite 표**에서 버린 항목 이름 0건, 새 계정의 그룹·구성원·항목 0행 |
+| 로그아웃, 세션 거부(보관 중) → 다른 계정 | 모든 표에서 앞 계정의 항목 이름·계정 id·그룹 id 0건, 첫 계정 서버 데이터 변화 0 |
+| 위 모든 경우의 이 휴대폰 목록 | 1행 그대로 |
+
+시험이 결함을 잡는지 임시 복제본에서 확인했다. "사라지면 남은 첫 그룹으로 전환" 을 넣자 내보내기 시험 2개가, "묻지 않고 버리기" 를 넣자 로그아웃 시험 1개가 실패했다.
+
+### 확인하지 못한 것
+
+- AC28: PR 의 GitHub Actions(**PR 대기**)
+- 실제 기기의 백그라운드·네트워크 전환, Android
+- 백그라운드에 있는 동안 access token 이 만료되는 경우(5분은 만료 전이다), 시스템이 앱을 종료한 뒤의 복귀
+- 그룹 변경 결과가 10초 넘게 늦는 상황을 실서버로 만들기(가짜 저장소 시험만)
+- 거부된 항목이 있는 채 내보내진 뒤 로그아웃하면 거부 기록(항목 이름 포함)이 같은 계정을 위해 기기에 남는 것으로 코드상 보인다. 다른 계정에는 보이지 않는 조건이 있다. 실행으로 확인하지 않았다
+- AC20, AC24, AC27, AC29 는 3b 대상이 아니다
+
+### 추가한 테스트
+
+- `test_backend/sync/qa_stage3b_test.dart` (6개): 앱의 인증 저장소·연결 코드·목록 고르기·그룹 장보기를 함께 써서 내보내기, 오프라인 로그아웃, 5초 안 전송, 계정 전환
+- `test/features/shopping/presentation/qa_stage3b_status_test.dart` (5개): 상태 5가지의 320x568·글자 2배
+
+D2 를 재현한 화면 시험은 실패하는 채로 두지 않으려고 저장소에서 뺐다. 고친 뒤 위 재현 절차를 시험으로 더하는 것이 좋다.

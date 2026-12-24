@@ -2,16 +2,23 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nest/core/db/sync_providers.dart';
 import 'package:nest/features/shopping/presentation/sync_notice.dart';
 import 'package:nest/features/shopping/presentation/widgets/sync_details_sheet.dart';
 
-/// 그룹 목록의 동기화 상태 한 줄. 정상이면 자리를 차지하지 않는다.
+/// 동기화 상태 한 줄. 정상이면 자리를 차지하지 않는다.
 class SyncStatusBar extends ConsumerWidget {
-  const new({super.key});
+  const new({this.onlyRejections = false, super.key});
+
+  /// 이 휴대폰 목록은 동기화하지 않지만, 그룹에서 내보내지면 이 목록만 남는다.
+  /// 그때도 보내지 못한 변경은 볼 수 있어야 한다.
+  final bool onlyRejections;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final notice = ref.watch(syncNoticeProvider);
+    final notice = onlyRejections
+        ? _rejectionsOf(ref)
+        : ref.watch(syncNoticeProvider);
     if (notice == null) return const SizedBox.shrink();
     void openDetails() => unawaited(showSyncDetails(context));
     final (icon, label) = switch (notice.kind) {
@@ -70,6 +77,11 @@ class SyncStatusBar extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  static SyncNotice? _rejectionsOf(WidgetRef ref) {
+    final count = ref.watch(syncRejectionsProvider).value?.length ?? 0;
+    return count > 0 ? (kind: SyncNoticeKind.rejected, count: count) : null;
   }
 
   static String _text(SyncNotice notice) {
