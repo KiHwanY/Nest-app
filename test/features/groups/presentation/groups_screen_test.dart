@@ -5,11 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nest/core/router/app_routes.dart';
 import 'package:nest/features/groups/domain/group_repository.dart';
 import 'package:nest/features/groups/presentation/group_messages.dart';
+import 'package:nest/features/shopping/domain/list_directory.dart';
 import 'package:nest/features/shopping/domain/shopping_item_input.dart';
 import 'package:nest/features/shopping/presentation/widgets/shopping_item_tile.dart';
 
 import '../../../support/fake_auth_repository.dart';
 import '../../../support/fake_group_repository.dart';
+import '../../../support/fake_list_directory.dart';
 import '../../../support/fake_shopping_repository.dart';
 import '../../../support/pump_app.dart';
 import 'support.dart';
@@ -74,6 +76,20 @@ void main() {
     await tester.tapAndSettle('groups.openAccount');
     expect(key('account.screen'), findsOneWidget);
     expect(key('group.screen'), findsNothing);
+  });
+
+  testWidgets('만들거나 참여하거나 장보기를 열면 그 그룹의 목록을 고른다', (tester) async {
+    final directory = FakeListDirectory();
+    await tester.openGroups(FakeGroupRepository(), directory: directory);
+    await tester.tapAndSettle('groups.create');
+    await tester.enterText(key('groupName.field'), '우리집');
+    await tester.tapAndSettle('groupName.submit');
+    expect(directory.selected, [const GroupList('new-0')]);
+
+    directory.selected.clear();
+    await tester.tapAndSettle('group.openShopping');
+    expect(directory.selected, [const GroupList('new-0')]);
+    expect(key('shopping.screen'), findsOneWidget);
   });
 
   testWidgets('시트를 연 채 세션이 끊겨도 닫고 다시 로그인할 수 있다', (tester) async {

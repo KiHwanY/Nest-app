@@ -45,7 +45,12 @@ final class FakeSyncEngine implements SyncEngine {
   }).distinct();
 
   @override
-  Stream<SyncState> watchState() => _watch(() => _state);
+  Stream<SyncState> watchState() {
+    final beforeRead = this.beforeRead;
+    if (beforeRead == null) return _watch(() => _state);
+    this.beforeRead = null;
+    return Stream.fromFuture(beforeRead().then((_) => _state));
+  }
 
   @override
   Stream<List<SyncRejection>> watchRejections() => _watch(() => _rejections);
@@ -71,11 +76,18 @@ final class FakeSyncEngine implements SyncEngine {
 
   @override
   Future<bool> endSession({
-    required bool discardPending,
+    required UnsentPolicy unsent,
     bool forgetRejections = false,
   }) async {
-    calls.add('end discard=$discardPending forget=$forgetRejections');
-    if (!discardPending && _state.pendingRecords > 0) return false;
+    onEnd?.call();
+    calls.add('end ${unsent.name}${forgetRejections ? ' forget' : ''}');
+    if (_state.pendingRecords > 0) {
+      if (unsent == UnsentPolicy.abort) return false;
+      if (unsent == UnsentPolicy.hide) {
+        state = _state.copyWith(isSuspended: true);
+        return false;
+      }
+    }
     state = _state.copyWith(pendingRecords: 0, ownerId: null);
     return true;
   }
@@ -88,33 +100,69 @@ final class FakeSyncEngine implements SyncEngine {
 
   /// null 이 아니면 전송을 기다리는 사이에 불린다.
   void Function()? onFlush;
+
+  /// null 이 아니면 세션을 끝내기 직전에 불린다.
+  void Function()? onEnd;
+
+  /// null 이 아니면 상태를 한 번 읽어 줄 때 먼저 끝나기를 기다린다.
+  Future<void> Function()? beforeRead;
+}
+
+/// [table] 을 읽은 직후에 한 번 끼어든다.
+final class AfterSelect extends QueryInterceptor {
+  new(this.table);
+
+  final String table;
+  Future<void> Function()? hook;
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) async {
+    final rows = await executor.runSelect(statement, args);
+    final hook = this.hook;
+    if (hook != null && statement.contains(table)) {
+      this.hook = null;
+      await hook();
+    }
+    return rows;
+  }
 }
 
 final class _FakeStore implements LocalStore {
-  new(this._store, this.sync);
+  new(this._store, this.sync, this._interceptor);
 
   final LocalStore _store;
+  final QueryInterceptor? _interceptor;
   @override
   final SyncEngine sync;
 
   @override
-  QueryExecutor get executor => _store.executor;
+  QueryExecutor get executor => switch (_interceptor) {
+    final interceptor? => _store.executor.interceptWith(interceptor),
+    null => _store.executor,
+  };
 
   @override
   Future<void> close() => _store.close();
 }
 
 /// 실제 SQLite 에 [engine] 을 붙인 DB.
-Future<AppDatabase> openDatabaseWith(FakeSyncEngine engine) async =>
-    AppDatabase(
-      _FakeStore(
-        await openPowerSyncLocalStore(
-          path: createTemporaryDatabasePath(),
-          tables: appTableSpecs,
-        ),
-        engine,
-      ),
-    );
+Future<AppDatabase> openDatabaseWith(
+  FakeSyncEngine engine, {
+  QueryInterceptor? interceptor,
+}) async => AppDatabase(
+  _FakeStore(
+    await openPowerSyncLocalStore(
+      path: createTemporaryDatabasePath(),
+      tables: appTableSpecs,
+    ),
+    engine,
+    interceptor,
+  ),
+);
 
 /// 서버에서 도착한 그룹을 흉내 낸다. [members] 는 사용자 id 와 이름이다.
 Future<void> arriveGroup(

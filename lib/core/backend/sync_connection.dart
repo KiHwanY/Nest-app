@@ -49,7 +49,7 @@ final class SyncConnection {
   Future<void> _apply(String? userId) async {
     try {
       if (userId == null) {
-        await _engine.endSession(discardPending: false);
+        await _engine.endSession(unsent: UnsentPolicy.hide);
       } else {
         await _engine.connect(
           SupabaseSyncBackend(_client, endpoint: _endpoint, userId: userId),

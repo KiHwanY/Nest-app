@@ -8,6 +8,7 @@ import 'package:nest/features/shopping/data/drift_shopping_repository.dart';
 import 'package:nest/features/shopping/domain/group_shopping_repository.dart';
 import 'package:nest/features/shopping/domain/shopping_item_input.dart';
 import 'package:nest/features/shopping/domain/shopping_repository.dart';
+import 'package:nest/sync/sync_engine.dart';
 
 import '../../../support/fake_clock.dart';
 import '../../../support/test_database.dart';
@@ -128,6 +129,19 @@ void main() {
     expect(await queue(), hasLength(1));
   });
 
+  test('세션을 끝내느라 숨긴 뒤에는 쓰지 못한다', () async {
+    await home.add(milk);
+    await database.customStatement(
+      'INSERT INTO sync_owner (id, account_id, is_suspended) '
+      "VALUES ('owner', 'mom', 1)",
+    );
+    await expectLater(
+      home.add(milk),
+      throwsA(isA<ShoppingListGoneException>()),
+    );
+    expect(await queue(), hasLength(1));
+  });
+
   test('동기화 데이터를 비우면 보고 있던 목록도 바로 비워진다', () async {
     await home.add(milk);
     final lengths = expectLater(
@@ -135,7 +149,7 @@ void main() {
       emitsInOrder([1, emitsThrough(0)]),
     );
     await pumpEventQueue();
-    await database.sync.endSession(discardPending: true);
+    await database.sync.endSession(unsent: UnsentPolicy.discard);
     await lengths.timeout(const Duration(seconds: 5));
   });
 }

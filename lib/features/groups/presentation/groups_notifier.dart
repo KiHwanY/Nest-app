@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'package:nest/core/no_retry.dart';
@@ -150,10 +151,15 @@ Stream<List<Group>> _arrivedGroups(Ref ref, String userId) async* {
 /// 서버에는 반영됐지만 아직 목록에 보이지 않는 변경이 있는지.
 @riverpod
 class UnseenGroupChange extends _$UnseenGroupChange {
+  /// 도착하기 전에 또 바뀌면 조건이 끝내 참이 되지 않을 수 있다.
+  static const _expiry = Duration(minutes: 1);
+
   final List<bool Function(List<Group> groups)> _pending = [];
+  Timer? _timer;
 
   @override
   bool build(String userId) {
+    ref.onDispose(() => _timer?.cancel());
     // GroupsNotifier 가 이 provider 를 부르므로 서로 물리지 않게 따로 듣는다.
     ref.listen(_arrivedGroupsProvider(userId), (_, next) {
       if (next.value case final groups?) {
@@ -166,7 +172,15 @@ class UnseenGroupChange extends _$UnseenGroupChange {
 
   /// [isSettled] 가 참이 되면 도착한 것이다.
   void add(bool Function(List<Group> groups) isSettled) {
+    // 기다리기를 그만둔 직후에 이미 도착했을 수 있다.
+    final groups = ref.read(_arrivedGroupsProvider(userId)).value;
+    if (groups != null && isSettled(groups)) return;
     _pending.add(isSettled);
     state = true;
+    _timer?.cancel();
+    _timer = Timer(_expiry, () {
+      _pending.clear();
+      state = false;
+    });
   }
 }

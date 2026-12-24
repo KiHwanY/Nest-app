@@ -22,7 +22,7 @@ SyncRejection _rejection(String id, String name, String reason) =>
       recordId: id,
       kind: MutationKind.put,
       reason: reason,
-      data: {'name': name},
+      data: {'name': name, 'quantity': '2개'},
     );
 
 Finder _key(String value) => find.byKey(Key(value));
@@ -30,14 +30,19 @@ final Finder _bar = _key('shopping.sync');
 
 void main() {
   late FakeSyncEngine engine;
+  late FakeShoppingRepository device;
 
-  setUp(() => engine = FakeSyncEngine());
+  setUp(() {
+    engine = FakeSyncEngine();
+    device = FakeShoppingRepository();
+  });
 
   Future<void> open(WidgetTester tester, {ShoppingLists lists = _group}) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: shoppingOverrides(
-          FakeShoppingRepository(),
+          device,
+          byGroup: {'g1': FakeShoppingRepository()},
           directory: FakeListDirectory(lists),
           engine: engine,
         ),
@@ -134,14 +139,47 @@ void main() {
     await tester.tap(_key('shopping.sync.showRejections'));
     await tester.pumpAndSettle();
     expect(find.text('12월 24일 09:05'), findsOneWidget);
-    expect(find.text('우유'), findsOneWidget);
+    expect(find.text('우유 · 2개'), findsOneWidget);
     expect(find.text('그룹의 항목이 너무 많아 저장되지 않았어요'), findsOneWidget);
 
     await tester.tap(_key('shopping.sync.dismissAll'));
     await tester.pumpAndSettle();
     expect(engine.rejections, isEmpty);
     expect(_bar, findsNothing);
-    expect(find.text('우유'), findsNothing);
+    expect(find.text('우유 · 2개'), findsNothing);
+  });
+
+  testWidgets('거부된 추가는 이 휴대폰 목록에 담을 수 있다', (tester) async {
+    engine.rejections = [
+      _rejection('1', '우유', 'not_allowed'),
+      _rejection('2', '계란', 'invalid').copyWith(kind: MutationKind.patch),
+    ];
+    await open(tester);
+    await tester.tap(_key('shopping.sync.showRejections'));
+    await tester.pumpAndSettle();
+    expect(find.text('우유 · 2개'), findsOneWidget);
+    expect(_key('shopping.sync.keep.2'), findsNothing);
+
+    await tester.tap(_key('shopping.sync.keep.1'));
+    await tester.pumpAndSettle();
+    expect(device.visible.map((item) => (item.name, item.quantity)), [
+      ('우유', '2개'),
+    ]);
+    expect(engine.rejections.single.recordId, '2');
+
+    device.writeError = Exception('저장 실패');
+    engine.rejections = [_rejection('3', '두부', 'not_allowed')];
+    await tester.pumpAndSettle();
+    await tester.tap(_key('shopping.sync.keep.3'));
+    await tester.pumpAndSettle();
+    expect(engine.rejections, hasLength(1), reason: '담지 못하면 기록을 남긴다');
+  });
+
+  testWidgets('연결이 오래 걸려도 오프라인으로 보인다', (tester) async {
+    await open(tester);
+    await set(tester, _synced.copyWith(phase: SyncPhase.connecting));
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('오프라인'), findsOneWidget);
   });
 
   testWidgets('숫자만 바뀌면 새로 읽지 않고, 종류가 바뀌면 읽는다', (tester) async {

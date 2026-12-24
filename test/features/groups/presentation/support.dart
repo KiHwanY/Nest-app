@@ -21,11 +21,15 @@ extension GroupsApp on WidgetTester {
     String location = AppRoutes.groups,
     FakeAuthRepository? auth,
     FakeShoppingRepository? shopping,
+    FakeListDirectory? directory,
   }) async {
     await pumpWidget(
       ProviderScope(
         overrides: [
-          ...shoppingOverrides(shopping ?? FakeShoppingRepository()),
+          ...shoppingOverrides(
+            shopping ?? FakeShoppingRepository(),
+            directory: directory,
+          ),
           authRepositoryProvider.overrideWith(
             (ref) async =>
                 auth ??

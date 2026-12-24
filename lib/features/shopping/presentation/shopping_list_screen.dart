@@ -76,7 +76,7 @@ class _Items extends ConsumerWidget {
   bool _isReceiving(WidgetRef ref) =>
       list is GroupList &&
       ref.watch(
-        syncStateProvider.select((sync) => sync.value?.hasSynced == false),
+        syncStateProvider.select((sync) => sync.value?.hasSynced != true),
       );
 
   @override

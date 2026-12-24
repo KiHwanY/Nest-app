@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'package:nest/core/db/sync_providers.dart';
+import 'package:nest/features/shopping/data/drift_shopping_repository.dart';
+import 'package:nest/features/shopping/domain/list_directory.dart';
+import 'package:nest/features/shopping/domain/shopping_item_input.dart';
 import 'package:nest/sync/sync_engine.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -45,11 +48,13 @@ class SyncNoticeNotifier extends _$SyncNoticeNotifier {
     if (sync == null) return null;
     final pending = sync.pendingRecords;
     final phase = sync.phase;
-    // 다시 시도하는 동안 잠깐 connecting 이 되어도 이어서 센다.
+    // 토큰 갱신을 기다리거나 다시 시도하는 동안에는 connecting 이다. 오래 걸리면
+    // 사용자에게는 오프라인과 같다. 처음 받는 중이면 "받는 중" 이라고 보인다.
     final isOffline = _offline.update(
       isActive:
           phase == SyncPhase.offline ||
-          (phase == SyncPhase.connecting && _offline.isActive),
+          (phase == SyncPhase.connecting &&
+              (sync.hasSynced || _offline.isActive)),
     );
     final isUploading = _uploading.update(
       isActive: phase == SyncPhase.online && pending > 0,
@@ -70,6 +75,16 @@ class SyncNoticeNotifier extends _$SyncNoticeNotifier {
 
   Future<void> dismiss(Set<String> recordIds) =>
       _run((engine) => engine.dismissRejections(recordIds));
+
+  /// 거부된 추가를 이 휴대폰 목록에 담는다. 담은 뒤에야 기록을 지운다.
+  Future<void> keepOnDevice(String recordId, ShoppingItemInput item) =>
+      _run((engine) async {
+        final device = await ref.read(
+          shoppingRepositoryProvider(const DeviceList()).future,
+        );
+        await device.add(item);
+        await engine.dismissRejections({recordId});
+      });
 
   Future<void> _run(Future<void> Function(SyncEngine engine) command) async {
     try {

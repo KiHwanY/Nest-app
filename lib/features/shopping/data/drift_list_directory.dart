@@ -50,10 +50,7 @@ final class DriftListDirectory implements ListDirectory {
     final owner = _ownerOf(await _database.sync.watchState().first);
     if (owner == null) return const ShoppingLists(current: DeviceList());
     final accountId = owner.accountId;
-    final groups = [
-      for (final group in everyGroup)
-        if (group.members.any((m) => m.userId == accountId)) group,
-    ];
+    final groups = _groupsOf(accountId, everyGroup);
     final choice = await _readChoice(accountId);
     ShoppingLists showing(ShoppingListRef list, {bool isLost = false}) =>
         ShoppingLists(current: list, groups: groups, isLost: isLost);
@@ -62,7 +59,8 @@ final class DriftListDirectory implements ListDirectory {
       if (groups.isEmpty) return showing(const DeviceList());
       // 저장해 두어야 이 그룹이 사라졌을 때 다음 그룹으로 넘어가지 않는다.
       final first = groups.first.groupId;
-      await _write(accountId, first, isLost: false, replacing: choice);
+      final isWritten = await _write(accountId, first, replacing: choice);
+      if (!isWritten) return await _read();
       return showing(GroupList(first));
     }
     final groupId = choice.groupId;
@@ -73,7 +71,8 @@ final class DriftListDirectory implements ListDirectory {
       return showing(GroupList(groupId));
     }
     if (!owner.hasSynced) return showing(const DeviceList());
-    await _write(accountId, null, isLost: true, replacing: choice);
+    final isWritten = await _write(accountId, null, replacing: choice);
+    if (!isWritten) return await _read();
     return showing(const DeviceList(), isLost: true);
   }
 
@@ -127,16 +126,33 @@ final class DriftListDirectory implements ListDirectory {
     );
   }
 
-  /// 읽은 뒤에 사용자가 직접 골랐으면 그 선택을 덮지 않는다.
-  Future<void> _write(
+  /// 자동으로 고른 것을 저장한다. 읽은 뒤에 사용자가 직접 골랐거나, 그룹이
+  /// 도착했거나, 데이터가 숨겨졌으면 저장하지 않고 false 를 돌려준다.
+  Future<bool> _write(
     String accountId,
     String? groupId, {
-    required bool isLost,
     required CurrentListRow? replacing,
   }) => _database.transaction(() async {
-    if (await _readChoice(accountId) != replacing) return;
+    if (await _readChoice(accountId) != replacing) return false;
+    // 비우기 전에 숨기므로 그룹을 먼저, 주인을 나중에 본다.
+    final groups = _groupsOf(accountId, await _readGroups());
+    final owner = _ownerOf(await _database.sync.watchState().first);
+    if (owner?.accountId != accountId) return false;
+    final isLost = groupId == null;
+    final expected = groupId ?? replacing?.groupId;
+    final exists = groups.any((group) => group.groupId == expected);
+    if (exists == isLost) return false;
     await _replace(accountId, groupId, isLost: isLost);
+    return true;
   });
+
+  static List<GroupListOption> _groupsOf(
+    String accountId,
+    List<GroupListOption> groups,
+  ) => [
+    for (final group in groups)
+      if (group.members.any((m) => m.userId == accountId)) group,
+  ];
 
   Future<void> _replace(
     String accountId,

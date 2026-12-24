@@ -314,7 +314,7 @@ void main() {
     await device.waitForGroup(groupId);
     device.isOnline = false;
     await device.add(groupId, '비밀');
-    await device.engine.endSession(discardPending: true);
+    await device.engine.endSession(unsent: UnsentPolicy.discard);
     // 데이터와 큐는 비웠지만 주인 기록을 지우기 전에 앱이 꺼진 상태.
     await device.database.customStatement(
       'INSERT INTO sync_owner (id, account_id, is_suspended) '

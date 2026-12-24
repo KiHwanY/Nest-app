@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:go_router/go_router.dart';
 import 'package:nest/core/router/app_routes.dart';
 import 'package:nest/features/auth/presentation/account_screen.dart';
@@ -15,8 +17,13 @@ part 'app_router.g.dart';
 GoRouter appRouter(Ref ref) {
   // 그룹 화면은 장보기를 모르므로 여기서 잇는다.
   Future<void> showList(String groupId) async {
-    final directory = await ref.read(listDirectoryProvider.future);
-    await directory.select(GroupList(groupId));
+    try {
+      final directory = await ref.read(listDirectoryProvider.future);
+      await directory.select(GroupList(groupId));
+    } on Object catch (error) {
+      // 고르지 못해도 화면은 넘어간다. 목록은 화면에서 다시 고를 수 있다.
+      developer.log('목록 선택 실패: ${error.runtimeType}', name: 'shopping');
+    }
   }
 
   final router = GoRouter(

@@ -311,7 +311,7 @@ final class UnseenGroupChangeProvider
   }
 }
 
-String _$unseenGroupChangeHash() => r'0fc0a5e60e8b2ac314bd008ceddaf2b5226c116b';
+String _$unseenGroupChangeHash() => r'ebe28535ae3953d094e321ab98255a4256f71c3f';
 
 /// 서버에는 반영됐지만 아직 목록에 보이지 않는 변경이 있는지.
 

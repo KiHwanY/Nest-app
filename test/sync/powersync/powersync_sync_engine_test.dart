@@ -233,7 +233,7 @@ void main() {
     await addNote('1');
     await until((state) => state.pendingRecords == 0);
 
-    expect(await store.sync.endSession(discardPending: false), isTrue);
+    expect(await store.sync.endSession(unsent: UnsentPolicy.hide), isTrue);
     final state = await until((_) => true);
     expect((state.phase, state.ownerId), (SyncPhase.off, null));
     expect(await rows('notes'), isEmpty);
@@ -243,7 +243,7 @@ void main() {
   test('보낼 것이 있으면 숨긴 채 보관하고, 버리기를 고르면 비운다', () async {
     await store.sync.connect(backend()..isOffline = true);
     await addNote('1');
-    expect(await store.sync.endSession(discardPending: false), isFalse);
+    expect(await store.sync.endSession(unsent: UnsentPolicy.hide), isFalse);
     final kept = await until((_) => true);
     expect((kept.isSuspended, kept.pendingRecords), (true, 1));
 
@@ -252,10 +252,39 @@ void main() {
     await store.sync.connect(server);
     expect((await until((_) => true)).isSuspended, isFalse);
 
-    expect(await store.sync.endSession(discardPending: true), isTrue);
+    expect(await store.sync.endSession(unsent: UnsentPolicy.discard), isTrue);
     expect((await until((_) => true)).pendingRecords, 0);
     expect(await rows('notes'), isEmpty);
     expect(server.sent, isEmpty);
+  });
+
+  test('abort 는 보낼 것이 있으면 연결도 데이터도 그대로 둔다', () async {
+    final server = backend()..isOffline = true;
+    await store.sync.connect(server);
+    await addNote('1');
+    expect(await store.sync.endSession(unsent: UnsentPolicy.abort), isFalse);
+    final state = await until((_) => true);
+    expect((state.isSuspended, state.pendingRecords), (false, 1));
+    expect(state.phase, isNot(SyncPhase.off));
+
+    server.isOffline = false;
+    await until((state) => state.pendingRecords == 0);
+    expect(await store.sync.endSession(unsent: UnsentPolicy.abort), isTrue);
+    expect((await until((_) => true)).ownerId, isNull);
+  });
+
+  test('다시 시도하면 끊었다가 이어서 보낸다', () async {
+    await store.sync.restart();
+    expect((await until((_) => true)).phase, SyncPhase.off);
+
+    final server = backend()..isOffline = true;
+    await store.sync.connect(server);
+    await addNote('1');
+    server.isOffline = false;
+    await store.sync.restart();
+    await until((state) => state.pendingRecords == 0);
+    expect(server.sent.single.id, '1');
+    await until((state) => state.phase == SyncPhase.online);
   });
 
   test('flush 는 다 보내면 true, 시간 안에 못 보내면 false', () async {
@@ -358,7 +387,10 @@ void main() {
       unorderedEquals(['a/2', 'b/1']),
     );
 
-    await store.sync.endSession(discardPending: true, forgetRejections: true);
+    await store.sync.endSession(
+      unsent: UnsentPolicy.discard,
+      forgetRejections: true,
+    );
     expect((await rows('sync_rejections')).map((row) => row['id']), ['b/1']);
   });
 

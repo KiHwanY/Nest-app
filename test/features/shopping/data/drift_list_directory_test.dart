@@ -94,6 +94,58 @@ void main() {
     expect((await current()).current, const GroupList('g1'));
   });
 
+  group('읽는 사이에 바뀌면 저장하지 않고 다시 읽는다', () {
+    // 그룹을 읽은 뒤, 상태를 읽는 순간에 끼어든다.
+    Future<ShoppingLists> readWhile(Future<void> Function() change) {
+      final stream = directory.watch();
+      // 첫 구독은 변화를 듣는 데 쓰이므로 그다음 읽기에 건다.
+      return Future(() async {
+        final first = stream.first;
+        engine.beforeRead = change;
+        return await first;
+      });
+    }
+
+    test('사용자가 직접 고른 것', () async {
+      await arrive('g1', '우리집');
+      await arrive('g2', '하우스');
+      final lists = await readWhile(
+        () => directory.select(const GroupList('g2')),
+      );
+      expect(lists.current, const GroupList('g2'));
+      expect((await current()).current, const GroupList('g2'));
+    });
+
+    test('선택을 읽은 직후에 고른 것', () async {
+      final afterChoice = AfterSelect('cache_current_list');
+      final other = await openDatabaseWith(engine, interceptor: afterChoice);
+      addTearDown(other.close);
+      for (final id in ['g1', 'g2', 'g3']) {
+        await arriveGroup(other, id, id, members: {'a': '엄마'});
+      }
+      final lists = DriftListDirectory(other);
+      afterChoice.hook = () => lists.select(const GroupList('g2'));
+      expect((await lists.watch().first).current, const GroupList('g2'));
+
+      // 보던 그룹이 사라진 순간에 다른 그룹을 골랐다.
+      await removeGroup(other, 'g2');
+      afterChoice.hook = () => lists.select(const GroupList('g3'));
+      final kept = await lists.watch().first;
+      expect((kept.current, kept.isLost), (const GroupList('g3'), false));
+    });
+
+    test('도착하자마자 고른 새 그룹', () async {
+      await arrive('g1', '우리집');
+      await directory.select(const GroupList('g1'));
+      final lists = await readWhile(() async {
+        await arrive('g2', '하우스');
+        await directory.select(const GroupList('g2'));
+      });
+      expect(lists.current, const GroupList('g2'));
+      expect(lists.isLost, isFalse);
+    });
+  });
+
   test('로그인한 적이 없으면 고르기를 저장하지 않는다', () async {
     engine.state = FakeSyncEngine.synced.copyWith(
       phase: SyncPhase.off,

@@ -24,10 +24,23 @@ extension ShoppingCommandResultMessage on ShoppingCommandResult {
 }
 
 extension SyncRejectionMessage on SyncRejection {
-  String get itemName => switch (data['name']) {
-    final String name when name.isNotEmpty => name,
+  String get title => switch ((data['name'], data['quantity'])) {
+    (final String name, final String quantity) => '$name · $quantity',
+    (final String name, _) => name,
     _ => '이름을 알 수 없는 항목',
   };
+
+  /// 추가가 거부된 항목을 이 휴대폰 목록에 담을 때 쓸 값. 담을 수 없으면 null.
+  ShoppingItemInput? get addedItem {
+    if (kind != MutationKind.put || table != 'shopping_items') return null;
+    final name = data['name'];
+    final quantity = data['quantity'];
+    if (name is! String || quantity is! String?) return null;
+    if (ShoppingItemInput.validate(name: name, quantity: quantity) != null) {
+      return null;
+    }
+    return ShoppingItemInput.parse(name: name, quantity: quantity);
+  }
 
   String get message => switch ((kind, reason)) {
     (_, 'not_allowed') => '그룹을 더 볼 수 없어 저장되지 않았어요',

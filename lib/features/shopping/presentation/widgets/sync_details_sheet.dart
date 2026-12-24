@@ -62,12 +62,24 @@ class _SyncDetailsSheet extends ConsumerWidget {
               child: const Text('모두 확인'),
             ),
           ),
-          for (final rejection in rejections)
+          for (final rejection in rejections) ...[
             ListTile(
               key: Key('shopping.sync.rejection.${rejection.recordId}'),
-              title: Text(rejection.itemName),
+              title: Text(rejection.title),
               subtitle: Text(rejection.message),
             ),
+            if (rejection.addedItem case final item?)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(
+                  key: Key('shopping.sync.keep.${rejection.recordId}'),
+                  onPressed: () => unawaited(
+                    notifier.keepOnDevice(rejection.recordId, item),
+                  ),
+                  child: const Text("'이 휴대폰' 목록에 담기"),
+                ),
+              ),
+          ],
         ],
       ],
     );

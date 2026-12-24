@@ -24,8 +24,16 @@ class _SignOutActionState extends ConsumerState<SignOutAction> {
     setState(() => _isBusy = true);
     // 로그아웃하면 이 위젯이 사라지므로 먼저 읽어 둔다.
     final notifier = ref.read(authProvider.notifier);
+    final messenger = ScaffoldMessenger.of(context);
     var result = await notifier.signOut();
-    if (!mounted) return;
+    if (!mounted) {
+      if (result.unsent > 0) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('보내지 못한 변경이 있어 로그아웃하지 않았어요')),
+        );
+      }
+      return;
+    }
     if (result.unsent > 0) {
       final shouldDiscard = await showDialog<bool>(
         context: context,
@@ -39,7 +47,7 @@ class _SignOutActionState extends ConsumerState<SignOutAction> {
     }
     setState(() => _isBusy = false);
     if (result.failure case final failure?) {
-      ScaffoldMessenger.of(context)
+      messenger
         ..clearSnackBars()
         ..showSnackBar(SnackBar(content: Text(failure.message)));
     }

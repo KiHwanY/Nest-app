@@ -75,17 +75,20 @@ void main() {
     expect(find.byType(ShoppingItemTile), findsNWidgets(2));
     expect(find.text('완료 1'), findsOneWidget);
     expect(tile('두부'), findsNothing);
-    expect(httpOverrides.clientCount, 0);
+    expect(httpOverrides.connectionCount, 0);
     await closeApp(second);
   });
 }
 
 final class _CountingHttpOverrides extends HttpOverrides {
-  int clientCount = 0;
+  int connectionCount = 0;
 
+  /// 앱은 켜질 때 서버용 client 를 만들지만, 로그인하지 않았으면 쓰지 않는다.
   @override
-  HttpClient createHttpClient(SecurityContext? context) {
-    clientCount++;
-    return super.createHttpClient(context);
-  }
+  HttpClient createHttpClient(SecurityContext? context) =>
+      super.createHttpClient(context)
+        ..connectionFactory = (uri, proxyHost, proxyPort) {
+          connectionCount++;
+          return Socket.startConnect(uri.host, uri.port);
+        };
 }
