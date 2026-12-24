@@ -48,7 +48,7 @@ final class SyncNoticeNotifierProvider
 }
 
 String _$syncNoticeNotifierHash() =>
-    r'40a497930909f48470c7b7cf070002aa643931ad';
+    r'cfc201fd70d47a29d15c5748592c674144abce72';
 
 /// 상태 줄에 보일 것. 정상이면 null. 잠깐 끊기거나 금방 끝나는 전송은 보이지
 /// 않는다.

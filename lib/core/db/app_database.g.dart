@@ -1850,6 +1850,532 @@ class CurrentListsCompanion extends UpdateCompanion<CurrentListRow> {
   }
 }
 
+class $LocalShoppingCopiesTable extends LocalShoppingCopies
+    with TableInfo<$LocalShoppingCopiesTable, ShoppingCopyRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalShoppingCopiesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
+  @override
+  late final GeneratedColumn<String> itemId = GeneratedColumn<String>(
+    'item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _groupIdMeta = const VerificationMeta(
+    'groupId',
+  );
+  @override
+  late final GeneratedColumn<String> groupId = GeneratedColumn<String>(
+    'group_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _newIdMeta = const VerificationMeta('newId');
+  @override
+  late final GeneratedColumn<String> newId = GeneratedColumn<String>(
+    'new_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, itemId, groupId, newId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_shopping_copies';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ShoppingCopyRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('item_id')) {
+      context.handle(
+        _itemIdMeta,
+        itemId.isAcceptableOrUnknown(data['item_id']!, _itemIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_itemIdMeta);
+    }
+    if (data.containsKey('group_id')) {
+      context.handle(
+        _groupIdMeta,
+        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_groupIdMeta);
+    }
+    if (data.containsKey('new_id')) {
+      context.handle(
+        _newIdMeta,
+        newId.isAcceptableOrUnknown(data['new_id']!, _newIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_newIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ShoppingCopyRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ShoppingCopyRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      itemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}item_id'],
+      )!,
+      groupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}group_id'],
+      )!,
+      newId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}new_id'],
+      )!,
+    );
+  }
+
+  @override
+  $LocalShoppingCopiesTable createAlias(String alias) {
+    return $LocalShoppingCopiesTable(attachedDatabase, alias);
+  }
+}
+
+class ShoppingCopyRow extends DataClass implements Insertable<ShoppingCopyRow> {
+  /// 원본 id 와 그룹 id 의 조합.
+  final String id;
+  final String itemId;
+  final String groupId;
+  final String newId;
+  const ShoppingCopyRow({
+    required this.id,
+    required this.itemId,
+    required this.groupId,
+    required this.newId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['item_id'] = Variable<String>(itemId);
+    map['group_id'] = Variable<String>(groupId);
+    map['new_id'] = Variable<String>(newId);
+    return map;
+  }
+
+  LocalShoppingCopiesCompanion toCompanion(bool nullToAbsent) {
+    return LocalShoppingCopiesCompanion(
+      id: Value(id),
+      itemId: Value(itemId),
+      groupId: Value(groupId),
+      newId: Value(newId),
+    );
+  }
+
+  factory ShoppingCopyRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ShoppingCopyRow(
+      id: serializer.fromJson<String>(json['id']),
+      itemId: serializer.fromJson<String>(json['itemId']),
+      groupId: serializer.fromJson<String>(json['groupId']),
+      newId: serializer.fromJson<String>(json['newId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'itemId': serializer.toJson<String>(itemId),
+      'groupId': serializer.toJson<String>(groupId),
+      'newId': serializer.toJson<String>(newId),
+    };
+  }
+
+  ShoppingCopyRow copyWith({
+    String? id,
+    String? itemId,
+    String? groupId,
+    String? newId,
+  }) => ShoppingCopyRow(
+    id: id ?? this.id,
+    itemId: itemId ?? this.itemId,
+    groupId: groupId ?? this.groupId,
+    newId: newId ?? this.newId,
+  );
+  ShoppingCopyRow copyWithCompanion(LocalShoppingCopiesCompanion data) {
+    return ShoppingCopyRow(
+      id: data.id.present ? data.id.value : this.id,
+      itemId: data.itemId.present ? data.itemId.value : this.itemId,
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      newId: data.newId.present ? data.newId.value : this.newId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ShoppingCopyRow(')
+          ..write('id: $id, ')
+          ..write('itemId: $itemId, ')
+          ..write('groupId: $groupId, ')
+          ..write('newId: $newId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, itemId, groupId, newId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ShoppingCopyRow &&
+          other.id == this.id &&
+          other.itemId == this.itemId &&
+          other.groupId == this.groupId &&
+          other.newId == this.newId);
+}
+
+class LocalShoppingCopiesCompanion extends UpdateCompanion<ShoppingCopyRow> {
+  final Value<String> id;
+  final Value<String> itemId;
+  final Value<String> groupId;
+  final Value<String> newId;
+  final Value<int> rowid;
+  const LocalShoppingCopiesCompanion({
+    this.id = const Value.absent(),
+    this.itemId = const Value.absent(),
+    this.groupId = const Value.absent(),
+    this.newId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalShoppingCopiesCompanion.insert({
+    required String id,
+    required String itemId,
+    required String groupId,
+    required String newId,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       itemId = Value(itemId),
+       groupId = Value(groupId),
+       newId = Value(newId);
+  static Insertable<ShoppingCopyRow> custom({
+    Expression<String>? id,
+    Expression<String>? itemId,
+    Expression<String>? groupId,
+    Expression<String>? newId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (itemId != null) 'item_id': itemId,
+      if (groupId != null) 'group_id': groupId,
+      if (newId != null) 'new_id': newId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalShoppingCopiesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? itemId,
+    Value<String>? groupId,
+    Value<String>? newId,
+    Value<int>? rowid,
+  }) {
+    return LocalShoppingCopiesCompanion(
+      id: id ?? this.id,
+      itemId: itemId ?? this.itemId,
+      groupId: groupId ?? this.groupId,
+      newId: newId ?? this.newId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (itemId.present) {
+      map['item_id'] = Variable<String>(itemId.value);
+    }
+    if (groupId.present) {
+      map['group_id'] = Variable<String>(groupId.value);
+    }
+    if (newId.present) {
+      map['new_id'] = Variable<String>(newId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalShoppingCopiesCompanion(')
+          ..write('id: $id, ')
+          ..write('itemId: $itemId, ')
+          ..write('groupId: $groupId, ')
+          ..write('newId: $newId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DismissedImportsTable extends DismissedImports
+    with TableInfo<$DismissedImportsTable, DismissedImportRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DismissedImportsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dismissedAtMeta = const VerificationMeta(
+    'dismissedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dismissedAt = GeneratedColumn<DateTime>(
+    'dismissed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, dismissedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cache_dismissed_imports';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DismissedImportRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('dismissed_at')) {
+      context.handle(
+        _dismissedAtMeta,
+        dismissedAt.isAcceptableOrUnknown(
+          data['dismissed_at']!,
+          _dismissedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dismissedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DismissedImportRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DismissedImportRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      dismissedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}dismissed_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DismissedImportsTable createAlias(String alias) {
+    return $DismissedImportsTable(attachedDatabase, alias);
+  }
+}
+
+class DismissedImportRow extends DataClass
+    implements Insertable<DismissedImportRow> {
+  final String id;
+  final DateTime dismissedAt;
+  const DismissedImportRow({required this.id, required this.dismissedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['dismissed_at'] = Variable<DateTime>(dismissedAt);
+    return map;
+  }
+
+  DismissedImportsCompanion toCompanion(bool nullToAbsent) {
+    return DismissedImportsCompanion(
+      id: Value(id),
+      dismissedAt: Value(dismissedAt),
+    );
+  }
+
+  factory DismissedImportRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DismissedImportRow(
+      id: serializer.fromJson<String>(json['id']),
+      dismissedAt: serializer.fromJson<DateTime>(json['dismissedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'dismissedAt': serializer.toJson<DateTime>(dismissedAt),
+    };
+  }
+
+  DismissedImportRow copyWith({String? id, DateTime? dismissedAt}) =>
+      DismissedImportRow(
+        id: id ?? this.id,
+        dismissedAt: dismissedAt ?? this.dismissedAt,
+      );
+  DismissedImportRow copyWithCompanion(DismissedImportsCompanion data) {
+    return DismissedImportRow(
+      id: data.id.present ? data.id.value : this.id,
+      dismissedAt: data.dismissedAt.present
+          ? data.dismissedAt.value
+          : this.dismissedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DismissedImportRow(')
+          ..write('id: $id, ')
+          ..write('dismissedAt: $dismissedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, dismissedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DismissedImportRow &&
+          other.id == this.id &&
+          other.dismissedAt == this.dismissedAt);
+}
+
+class DismissedImportsCompanion extends UpdateCompanion<DismissedImportRow> {
+  final Value<String> id;
+  final Value<DateTime> dismissedAt;
+  final Value<int> rowid;
+  const DismissedImportsCompanion({
+    this.id = const Value.absent(),
+    this.dismissedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DismissedImportsCompanion.insert({
+    required String id,
+    required DateTime dismissedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       dismissedAt = Value(dismissedAt);
+  static Insertable<DismissedImportRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? dismissedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (dismissedAt != null) 'dismissed_at': dismissedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DismissedImportsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? dismissedAt,
+    Value<int>? rowid,
+  }) {
+    return DismissedImportsCompanion(
+      id: id ?? this.id,
+      dismissedAt: dismissedAt ?? this.dismissedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (dismissedAt.present) {
+      map['dismissed_at'] = Variable<DateTime>(dismissedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DismissedImportsCompanion(')
+          ..write('id: $id, ')
+          ..write('dismissedAt: $dismissedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1862,6 +2388,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SyncedProfilesTable syncedProfiles = $SyncedProfilesTable(this);
   late final $CachedProfilesTable cachedProfiles = $CachedProfilesTable(this);
   late final $CurrentListsTable currentLists = $CurrentListsTable(this);
+  late final $LocalShoppingCopiesTable localShoppingCopies =
+      $LocalShoppingCopiesTable(this);
+  late final $DismissedImportsTable dismissedImports = $DismissedImportsTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1874,6 +2405,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     syncedProfiles,
     cachedProfiles,
     currentLists,
+    localShoppingCopies,
+    dismissedImports,
   ];
 }
 
@@ -3224,6 +3757,380 @@ typedef $$CurrentListsTableProcessedTableManager =
       CurrentListRow,
       PrefetchHooks Function()
     >;
+typedef $$LocalShoppingCopiesTableCreateCompanionBuilder =
+    LocalShoppingCopiesCompanion Function({
+      required String id,
+      required String itemId,
+      required String groupId,
+      required String newId,
+      Value<int> rowid,
+    });
+typedef $$LocalShoppingCopiesTableUpdateCompanionBuilder =
+    LocalShoppingCopiesCompanion Function({
+      Value<String> id,
+      Value<String> itemId,
+      Value<String> groupId,
+      Value<String> newId,
+      Value<int> rowid,
+    });
+
+class $$LocalShoppingCopiesTableFilterComposer
+    extends Composer<_$AppDatabase, $LocalShoppingCopiesTable> {
+  $$LocalShoppingCopiesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get itemId => $composableBuilder(
+    column: $table.itemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get newId => $composableBuilder(
+    column: $table.newId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LocalShoppingCopiesTableOrderingComposer
+    extends Composer<_$AppDatabase, $LocalShoppingCopiesTable> {
+  $$LocalShoppingCopiesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get itemId => $composableBuilder(
+    column: $table.itemId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get newId => $composableBuilder(
+    column: $table.newId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LocalShoppingCopiesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LocalShoppingCopiesTable> {
+  $$LocalShoppingCopiesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get itemId =>
+      $composableBuilder(column: $table.itemId, builder: (column) => column);
+
+  GeneratedColumn<String> get groupId =>
+      $composableBuilder(column: $table.groupId, builder: (column) => column);
+
+  GeneratedColumn<String> get newId =>
+      $composableBuilder(column: $table.newId, builder: (column) => column);
+}
+
+class $$LocalShoppingCopiesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LocalShoppingCopiesTable,
+          ShoppingCopyRow,
+          $$LocalShoppingCopiesTableFilterComposer,
+          $$LocalShoppingCopiesTableOrderingComposer,
+          $$LocalShoppingCopiesTableAnnotationComposer,
+          $$LocalShoppingCopiesTableCreateCompanionBuilder,
+          $$LocalShoppingCopiesTableUpdateCompanionBuilder,
+          (
+            ShoppingCopyRow,
+            BaseReferences<
+              _$AppDatabase,
+              $LocalShoppingCopiesTable,
+              ShoppingCopyRow
+            >,
+          ),
+          ShoppingCopyRow,
+          PrefetchHooks Function()
+        > {
+  $$LocalShoppingCopiesTableTableManager(
+    _$AppDatabase db,
+    $LocalShoppingCopiesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LocalShoppingCopiesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LocalShoppingCopiesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$LocalShoppingCopiesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> itemId = const Value.absent(),
+                Value<String> groupId = const Value.absent(),
+                Value<String> newId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LocalShoppingCopiesCompanion(
+                id: id,
+                itemId: itemId,
+                groupId: groupId,
+                newId: newId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String itemId,
+                required String groupId,
+                required String newId,
+                Value<int> rowid = const Value.absent(),
+              }) => LocalShoppingCopiesCompanion.insert(
+                id: id,
+                itemId: itemId,
+                groupId: groupId,
+                newId: newId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LocalShoppingCopiesTable, ShoppingCopyRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $LocalShoppingCopiesTable,
+                    ShoppingCopyRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LocalShoppingCopiesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LocalShoppingCopiesTable,
+      ShoppingCopyRow,
+      $$LocalShoppingCopiesTableFilterComposer,
+      $$LocalShoppingCopiesTableOrderingComposer,
+      $$LocalShoppingCopiesTableAnnotationComposer,
+      $$LocalShoppingCopiesTableCreateCompanionBuilder,
+      $$LocalShoppingCopiesTableUpdateCompanionBuilder,
+      (
+        ShoppingCopyRow,
+        BaseReferences<
+          _$AppDatabase,
+          $LocalShoppingCopiesTable,
+          ShoppingCopyRow
+        >,
+      ),
+      ShoppingCopyRow,
+      PrefetchHooks Function()
+    >;
+typedef $$DismissedImportsTableCreateCompanionBuilder =
+    DismissedImportsCompanion Function({
+      required String id,
+      required DateTime dismissedAt,
+      Value<int> rowid,
+    });
+typedef $$DismissedImportsTableUpdateCompanionBuilder =
+    DismissedImportsCompanion Function({
+      Value<String> id,
+      Value<DateTime> dismissedAt,
+      Value<int> rowid,
+    });
+
+class $$DismissedImportsTableFilterComposer
+    extends Composer<_$AppDatabase, $DismissedImportsTable> {
+  $$DismissedImportsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dismissedAt => $composableBuilder(
+    column: $table.dismissedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DismissedImportsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DismissedImportsTable> {
+  $$DismissedImportsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dismissedAt => $composableBuilder(
+    column: $table.dismissedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DismissedImportsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DismissedImportsTable> {
+  $$DismissedImportsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dismissedAt => $composableBuilder(
+    column: $table.dismissedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$DismissedImportsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DismissedImportsTable,
+          DismissedImportRow,
+          $$DismissedImportsTableFilterComposer,
+          $$DismissedImportsTableOrderingComposer,
+          $$DismissedImportsTableAnnotationComposer,
+          $$DismissedImportsTableCreateCompanionBuilder,
+          $$DismissedImportsTableUpdateCompanionBuilder,
+          (
+            DismissedImportRow,
+            BaseReferences<
+              _$AppDatabase,
+              $DismissedImportsTable,
+              DismissedImportRow
+            >,
+          ),
+          DismissedImportRow,
+          PrefetchHooks Function()
+        > {
+  $$DismissedImportsTableTableManager(
+    _$AppDatabase db,
+    $DismissedImportsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DismissedImportsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DismissedImportsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DismissedImportsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> dismissedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DismissedImportsCompanion(
+                id: id,
+                dismissedAt: dismissedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime dismissedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => DismissedImportsCompanion.insert(
+                id: id,
+                dismissedAt: dismissedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DismissedImportsTable, DismissedImportRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $DismissedImportsTable,
+                    DismissedImportRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DismissedImportsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DismissedImportsTable,
+      DismissedImportRow,
+      $$DismissedImportsTableFilterComposer,
+      $$DismissedImportsTableOrderingComposer,
+      $$DismissedImportsTableAnnotationComposer,
+      $$DismissedImportsTableCreateCompanionBuilder,
+      $$DismissedImportsTableUpdateCompanionBuilder,
+      (
+        DismissedImportRow,
+        BaseReferences<
+          _$AppDatabase,
+          $DismissedImportsTable,
+          DismissedImportRow
+        >,
+      ),
+      DismissedImportRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3242,6 +4149,10 @@ class $AppDatabaseManager {
       $$CachedProfilesTableTableManager(_db, _db.cachedProfiles);
   $$CurrentListsTableTableManager get currentLists =>
       $$CurrentListsTableTableManager(_db, _db.currentLists);
+  $$LocalShoppingCopiesTableTableManager get localShoppingCopies =>
+      $$LocalShoppingCopiesTableTableManager(_db, _db.localShoppingCopies);
+  $$DismissedImportsTableTableManager get dismissedImports =>
+      $$DismissedImportsTableTableManager(_db, _db.dismissedImports);
 }
 
 // **************************************************************************

@@ -3,28 +3,30 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nest/features/shopping/domain/list_directory.dart';
+import 'package:nest/features/shopping/presentation/device_import_notifier.dart';
 import 'package:nest/features/shopping/presentation/shopping_lists_notifier.dart';
+import 'package:nest/features/shopping/presentation/widgets/import_card.dart';
 
 const _deviceListName = '이 휴대폰';
 
 /// 앱바의 제목. 누르면 볼 목록을 고른다.
-class ListSwitcher extends StatelessWidget {
+class ListSwitcher extends ConsumerWidget {
   const new({required this.lists, super.key});
 
   final ShoppingLists lists;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final name = lists.currentGroup?.name ?? _deviceListName;
     return Semantics(
       button: true,
       label: '보고 있는 목록 $name, 바꾸기',
       excludeSemantics: true,
-      onTap: () => unawaited(_open(context)),
+      onTap: () => unawaited(_open(context, ref)),
       child: InkWell(
         key: const Key('shopping.listSwitcher'),
         borderRadius: BorderRadius.circular(8),
-        onTap: () => unawaited(_open(context)),
+        onTap: () => unawaited(_open(context, ref)),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
           child: Row(
@@ -39,18 +41,25 @@ class ListSwitcher extends StatelessWidget {
     );
   }
 
-  Future<void> _open(BuildContext context) => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    builder: (_) => const _ListSheet(),
-  );
+  Future<void> _open(BuildContext context, WidgetRef ref) =>
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        showDragHandle: true,
+        // 시트가 닫힌 뒤에도 쓸 수 있도록 앱바의 context 를 쓴다.
+        builder: (_) => _ListSheet(
+          onImport: (groupId) =>
+              unawaited(importDeviceList(context, ref, groupId)),
+        ),
+      );
 }
 
 /// 열어 둔 사이에 그룹이 바뀌어도 따라간다.
 class _ListSheet extends ConsumerWidget {
-  const new();
+  const new({required this.onImport});
+
+  final void Function(String groupId) onImport;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -81,6 +90,20 @@ class _ListSheet extends ConsumerWidget {
             '구성원 ${group.members.length}명과 함께 써요',
           ),
         tile(const DeviceList(), 'device', _deviceListName, '나만 볼 수 있어요'),
+        if (lists?.currentGroup case final group?)
+          if (ref.watch(deviceImportProvider(group.groupId)).value
+              case final count? when count > 0) ...[
+            const Divider(),
+            ListTile(
+              key: const Key('shopping.list.import'),
+              leading: const Icon(Icons.playlist_add),
+              title: Text("이 휴대폰의 물건 $count개를 '${group.name}'에 추가"),
+              onTap: () {
+                Navigator.of(context).pop();
+                onImport(group.groupId);
+              },
+            ),
+          ],
       ],
     );
   }

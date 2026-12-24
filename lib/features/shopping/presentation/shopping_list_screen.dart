@@ -59,7 +59,9 @@ class ShoppingListScreen extends ConsumerWidget {
               // 목록이 바뀌어도 입력하던 글자가 남도록 같은 위젯을 쓴다.
               AddItemBar(key: const Key('shopping.input'), list: value.current),
               const Divider(height: 1),
-              Expanded(child: _Items(list: value.current)),
+              Expanded(
+                child: _Items(list: value.current, group: value.currentGroup),
+              ),
             ],
           ),
         },
@@ -69,9 +71,10 @@ class ShoppingListScreen extends ConsumerWidget {
 }
 
 class _Items extends ConsumerWidget {
-  const new({required this.list});
+  const new({required this.list, required this.group});
 
   final ShoppingListRef list;
+  final GroupListOption? group;
 
   bool _isReceiving(WidgetRef ref) =>
       list is GroupList &&
@@ -93,6 +96,7 @@ class _Items extends ConsumerWidget {
     AsyncData(:final value) => ShoppingListView(
       key: ValueKey(list),
       list: list,
+      group: group,
       items: value,
     ),
   };

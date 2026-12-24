@@ -7,10 +7,12 @@ class ShoppingItemTile extends StatelessWidget {
     required this.onCheckedChanged,
     required this.onTap,
     required this.onDismissed,
+    this.assigneeName,
     super.key,
   });
 
   final ShoppingItem item;
+  final String? assigneeName;
   final ValueChanged<bool> onCheckedChanged;
   final VoidCallback onTap;
   final VoidCallback onDismissed;
@@ -45,10 +47,18 @@ class ShoppingItemTile extends StatelessWidget {
         key: Key('shopping.item.${item.id}'),
         leading: Checkbox(
           value: item.isChecked,
-          semanticLabel: item.name,
+          semanticLabel: [
+            item.name,
+            ?item.quantity,
+            if (assigneeName case final name?) '담당 $name',
+          ].join(', '),
           onChanged: (checked) => onCheckedChanged(checked ?? false),
         ),
         title: Text(item.name, style: style),
+        subtitle: switch (assigneeName) {
+          final name? => Text('담당 $name'),
+          null => null,
+        },
         trailing: switch (item.quantity) {
           final quantity? => ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 120),

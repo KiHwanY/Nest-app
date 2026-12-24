@@ -7,13 +7,17 @@ import 'package:nest/features/shopping/domain/shopping_item.dart';
 import 'package:nest/features/shopping/presentation/shopping_list_notifier.dart';
 import 'package:nest/features/shopping/presentation/shopping_messages.dart';
 import 'package:nest/features/shopping/presentation/widgets/edit_item_sheet.dart';
+import 'package:nest/features/shopping/presentation/widgets/import_card.dart';
 import 'package:nest/features/shopping/presentation/widgets/shopping_item_tile.dart';
 import 'package:nest/features/shopping/presentation/widgets/status_views.dart';
 
 class ShoppingListView extends ConsumerStatefulWidget {
-  const new({required this.list, required this.items, super.key});
+  const new({required this.list, required this.items, this.group, super.key});
 
   final ShoppingListRef list;
+
+  /// 이 휴대폰 목록이면 null.
+  final GroupListOption? group;
 
   /// 미완료가 먼저, 완료가 나중에 오도록 정렬된 목록.
   final List<ShoppingItem> items;
@@ -112,7 +116,13 @@ class _ShoppingListViewState extends ConsumerState<ShoppingListView> {
       for (final item in widget.items)
         if (!_hiddenIds.contains(item.id)) item,
     ];
-    if (items.isEmpty) return const ShoppingEmptyView();
+    final header = switch (widget.group) {
+      final group? => ImportCard(groupId: group.groupId, groupName: group.name),
+      null => const SizedBox.shrink(),
+    };
+    if (items.isEmpty) {
+      return ListView(children: [header, const ShoppingEmptyView()]);
+    }
 
     final checked = [
       for (final item in items)
@@ -121,8 +131,10 @@ class _ShoppingListViewState extends ConsumerState<ShoppingListView> {
     final uncheckedCount = items.length - checked.length;
     return ListView.builder(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      itemCount: items.length + (checked.isEmpty ? 0 : 1),
-      itemBuilder: (context, index) {
+      itemCount: 1 + items.length + (checked.isEmpty ? 0 : 1),
+      itemBuilder: (context, position) {
+        if (position == 0) return header;
+        final index = position - 1;
         if (index == uncheckedCount) {
           return _CheckedHeader(
             count: checked.length,
@@ -135,6 +147,7 @@ class _ShoppingListViewState extends ConsumerState<ShoppingListView> {
         return ShoppingItemTile(
           key: ValueKey(item.id),
           item: item,
+          assigneeName: widget.group?.nameOf(item.assigneeId),
           onCheckedChanged: (value) => _setChecked(item, checked: value),
           onTap: () => _edit(item),
           onDismissed: () => _deleteOne(item),

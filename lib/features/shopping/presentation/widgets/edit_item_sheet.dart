@@ -3,8 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nest/features/shopping/domain/list_directory.dart';
 import 'package:nest/features/shopping/domain/shopping_item.dart';
 import 'package:nest/features/shopping/domain/shopping_item_input.dart';
+import 'package:nest/features/shopping/domain/shopping_repository.dart';
 import 'package:nest/features/shopping/presentation/shopping_list_notifier.dart';
+import 'package:nest/features/shopping/presentation/shopping_lists_notifier.dart';
 import 'package:nest/features/shopping/presentation/shopping_messages.dart';
+import 'package:nest/features/shopping/presentation/widgets/assignee_picker.dart';
 
 /// 사용자가 삭제를 고르면 true 를 돌려준다. 실제 삭제와 실행 취소는 목록이
 /// 처리한다.
@@ -40,6 +43,10 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
   String? _error;
   bool _isSaving = false;
 
+  /// 직접 고른 담당자. 건드리지 않았으면 null 이라, 그사이 다른 사람이 바꾼
+  /// 담당자를 덮지 않는다.
+  AssigneeChange? _assignee;
+
   @override
   void dispose() {
     _name.dispose();
@@ -59,12 +66,12 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
     if (inputError != null) return;
 
     _isSaving = true;
-    final result = await ref
-        .read(shoppingListProvider(widget.list).notifier)
-        .edit(
-          widget.item.id,
-          ShoppingItemInput.parse(name: name, quantity: quantity),
-        );
+    final notifier = ref.read(shoppingListProvider(widget.list).notifier);
+    final result = await notifier.edit(
+      widget.item,
+      ShoppingItemInput.parse(name: name, quantity: quantity),
+      assignee: _assignee,
+    );
     _isSaving = false;
     if (!mounted) return;
     if (result.errorMessage case final message?) {
@@ -76,6 +83,16 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final group = switch (widget.list) {
+      GroupList(:final groupId) =>
+        ref
+            .watch(shoppingListsProvider)
+            .value
+            ?.groups
+            .where((group) => group.groupId == groupId)
+            .firstOrNull,
+      DeviceList() => null,
+    };
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         24,
@@ -104,6 +121,16 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
             decoration: const InputDecoration(labelText: '수량', counterText: ''),
             onSubmitted: (_) => _save(),
           ),
+          if (group != null)
+            AssigneePicker(
+              members: group.members,
+              selectedId: switch (_assignee) {
+                final chosen? => chosen.userId,
+                null => widget.item.assigneeId,
+              },
+              onChanged: (userId) =>
+                  setState(() => _assignee = (userId: userId)),
+            ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
