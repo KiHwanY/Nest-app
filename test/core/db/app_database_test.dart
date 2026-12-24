@@ -44,7 +44,13 @@ void main() {
         expect(
           {
             for (final row in rows)
-              row.read<String>('name'): row.read<String>('type').toUpperCase(),
+              // SQLite 는 INT 와 INTEGER 를 같은 타입으로 다룬다.
+              row.read<String>('name'): switch (row
+                  .read<String>('type')
+                  .toUpperCase()) {
+                'INT' => 'INTEGER',
+                final type => type,
+              },
           },
           {
             for (final column in table.$columns)

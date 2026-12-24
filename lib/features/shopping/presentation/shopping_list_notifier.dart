@@ -4,6 +4,8 @@ import 'package:nest/core/db/app_database.dart';
 import 'package:nest/core/db/database_path.dart';
 import 'package:nest/core/no_retry.dart';
 import 'package:nest/features/shopping/data/drift_shopping_repository.dart';
+import 'package:nest/features/shopping/domain/group_shopping_repository.dart';
+import 'package:nest/features/shopping/domain/list_directory.dart';
 import 'package:nest/features/shopping/domain/shopping_item.dart';
 import 'package:nest/features/shopping/domain/shopping_item_input.dart';
 import 'package:nest/features/shopping/domain/shopping_repository.dart';
@@ -11,15 +13,15 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'shopping_list_notifier.g.dart';
 
-enum ShoppingCommandResult { success, notFound, failed }
+enum ShoppingCommandResult { success, notFound, listGone, failed }
 
 /// 상태는 로컬 DB 의 변경 스트림으로만 바뀐다. 명령의 결과를 상태에 직접
 /// 넣지 않는다.
 @Riverpod(retry: noRetry)
 class ShoppingListNotifier extends _$ShoppingListNotifier {
   @override
-  Stream<List<ShoppingItem>> build() async* {
-    final repository = await ref.watch(shoppingRepositoryProvider.future);
+  Stream<List<ShoppingItem>> build(ShoppingListRef list) async* {
+    final repository = await ref.watch(shoppingRepositoryProvider(list).future);
     yield* repository.watchItems();
   }
 
@@ -52,10 +54,12 @@ class ShoppingListNotifier extends _$ShoppingListNotifier {
     Future<void> Function(ShoppingRepository repository) command,
   ) async {
     try {
-      await command(await ref.read(shoppingRepositoryProvider.future));
+      await command(await ref.read(shoppingRepositoryProvider(list).future));
       return ShoppingCommandResult.success;
     } on ShoppingItemNotFoundException {
       return ShoppingCommandResult.notFound;
+    } on ShoppingListGoneException {
+      return ShoppingCommandResult.listGone;
     } on Object catch (error) {
       // 항목 내용이 섞일 수 있어 오류 메시지는 남기지 않고 종류만 남긴다.
       developer.log('쓰기 실패: ${error.runtimeType}', name: 'shopping');

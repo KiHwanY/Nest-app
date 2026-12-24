@@ -8,17 +8,17 @@ part of 'groups_notifier.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// 목록은 로컬 캐시로만 바뀐다. 명령은 저장소를 먼저 받아 두므로 화면이 닫혀도
+/// 목록은 로컬 DB 로만 바뀐다. 명령은 저장소를 먼저 받아 두므로 화면이 닫혀도
 /// 끝까지 진행된다.
 
 @ProviderFor(GroupsNotifier)
 final groupsProvider = GroupsNotifierFamily._();
 
-/// 목록은 로컬 캐시로만 바뀐다. 명령은 저장소를 먼저 받아 두므로 화면이 닫혀도
+/// 목록은 로컬 DB 로만 바뀐다. 명령은 저장소를 먼저 받아 두므로 화면이 닫혀도
 /// 끝까지 진행된다.
 final class GroupsNotifierProvider
     extends $StreamNotifierProvider<GroupsNotifier, List<Group>> {
-  /// 목록은 로컬 캐시로만 바뀐다. 명령은 저장소를 먼저 받아 두므로 화면이 닫혀도
+  /// 목록은 로컬 DB 로만 바뀐다. 명령은 저장소를 먼저 받아 두므로 화면이 닫혀도
   /// 끝까지 진행된다.
   GroupsNotifierProvider._({
     required GroupsNotifierFamily super.from,
@@ -56,9 +56,9 @@ final class GroupsNotifierProvider
   }
 }
 
-String _$groupsNotifierHash() => r'fb3aad1697291c7b1f0a4a4606d8b5aec01c81da';
+String _$groupsNotifierHash() => r'061a9428b80c02c7dd4c581d6f3c262873ee803e';
 
-/// 목록은 로컬 캐시로만 바뀐다. 명령은 저장소를 먼저 받아 두므로 화면이 닫혀도
+/// 목록은 로컬 DB 로만 바뀐다. 명령은 저장소를 먼저 받아 두므로 화면이 닫혀도
 /// 끝까지 진행된다.
 
 final class GroupsNotifierFamily extends $Family
@@ -79,7 +79,7 @@ final class GroupsNotifierFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// 목록은 로컬 캐시로만 바뀐다. 명령은 저장소를 먼저 받아 두므로 화면이 닫혀도
+  /// 목록은 로컬 DB 로만 바뀐다. 명령은 저장소를 먼저 받아 두므로 화면이 닫혀도
   /// 끝까지 진행된다.
 
   GroupsNotifierProvider call(String userId) =>
@@ -89,7 +89,7 @@ final class GroupsNotifierFamily extends $Family
   String toString() => r'groupsProvider';
 }
 
-/// 목록은 로컬 캐시로만 바뀐다. 명령은 저장소를 먼저 받아 두므로 화면이 닫혀도
+/// 목록은 로컬 DB 로만 바뀐다. 명령은 저장소를 먼저 받아 두므로 화면이 닫혀도
 /// 끝까지 진행된다.
 
 abstract class _$GroupsNotifier extends $StreamNotifier<List<Group>> {
@@ -113,58 +113,48 @@ abstract class _$GroupsNotifier extends $StreamNotifier<List<Group>> {
   }
 }
 
-/// 이 실행에서의 마지막 갱신 상태.
+@ProviderFor(groupSync)
+final groupSyncProvider = GroupSyncFamily._();
 
-@ProviderFor(groupRefresh)
-final groupRefreshProvider = GroupRefreshFamily._();
-
-/// 이 실행에서의 마지막 갱신 상태.
-
-final class GroupRefreshProvider
+final class GroupSyncProvider
     extends
-        $FunctionalProvider<
-          AsyncValue<GroupRefresh>,
-          GroupRefresh,
-          Stream<GroupRefresh>
-        >
-    with $FutureModifier<GroupRefresh>, $StreamProvider<GroupRefresh> {
-  /// 이 실행에서의 마지막 갱신 상태.
-  GroupRefreshProvider._({
-    required GroupRefreshFamily super.from,
+        $FunctionalProvider<AsyncValue<GroupSync>, GroupSync, Stream<GroupSync>>
+    with $FutureModifier<GroupSync>, $StreamProvider<GroupSync> {
+  GroupSyncProvider._({
+    required GroupSyncFamily super.from,
     required String super.argument,
   }) : super(
          retry: noRetry,
-         name: r'groupRefreshProvider',
+         name: r'groupSyncProvider',
          isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
 
   @override
-  String debugGetCreateSourceHash() => _$groupRefreshHash();
+  String debugGetCreateSourceHash() => _$groupSyncHash();
 
   @override
   String toString() {
-    return r'groupRefreshProvider'
+    return r'groupSyncProvider'
         ''
         '($argument)';
   }
 
   @$internal
   @override
-  $StreamProviderElement<GroupRefresh> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
+  $StreamProviderElement<GroupSync> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
 
   @override
-  Stream<GroupRefresh> create(Ref ref) {
+  Stream<GroupSync> create(Ref ref) {
     final argument = this.argument as String;
-    return groupRefresh(ref, argument);
+    return groupSync(ref, argument);
   }
 
   @override
   bool operator ==(Object other) {
-    return other is GroupRefreshProvider && other.argument == argument;
+    return other is GroupSyncProvider && other.argument == argument;
   }
 
   @override
@@ -173,28 +163,99 @@ final class GroupRefreshProvider
   }
 }
 
-String _$groupRefreshHash() => r'f6c3e09a1e40e4cabbe3bd235dba2be34167243d';
+String _$groupSyncHash() => r'878246d6a8f250dcaf267a915fe5d4da3e7a0d99';
 
-/// 이 실행에서의 마지막 갱신 상태.
-
-final class GroupRefreshFamily extends $Family
-    with $FunctionalFamilyOverride<Stream<GroupRefresh>, String> {
-  GroupRefreshFamily._()
+final class GroupSyncFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<GroupSync>, String> {
+  GroupSyncFamily._()
     : super(
         retry: noRetry,
-        name: r'groupRefreshProvider',
+        name: r'groupSyncProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
 
-  /// 이 실행에서의 마지막 갱신 상태.
-
-  GroupRefreshProvider call(String userId) =>
-      GroupRefreshProvider._(argument: userId, from: this);
+  GroupSyncProvider call(String userId) =>
+      GroupSyncProvider._(argument: userId, from: this);
 
   @override
-  String toString() => r'groupRefreshProvider';
+  String toString() => r'groupSyncProvider';
+}
+
+@ProviderFor(_arrivedGroups)
+final _arrivedGroupsProvider = _ArrivedGroupsFamily._();
+
+final class _ArrivedGroupsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Group>>,
+          List<Group>,
+          Stream<List<Group>>
+        >
+    with $FutureModifier<List<Group>>, $StreamProvider<List<Group>> {
+  _ArrivedGroupsProvider._({
+    required _ArrivedGroupsFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: noRetry,
+         name: r'_arrivedGroupsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$_arrivedGroupsHash();
+
+  @override
+  String toString() {
+    return r'_arrivedGroupsProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<List<Group>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<Group>> create(Ref ref) {
+    final argument = this.argument as String;
+    return _arrivedGroups(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is _ArrivedGroupsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$_arrivedGroupsHash() => r'c8dc0e1a5bebe7d55400d656639e06cfd5c599e3';
+
+final class _ArrivedGroupsFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<List<Group>>, String> {
+  _ArrivedGroupsFamily._()
+    : super(
+        retry: noRetry,
+        name: r'_arrivedGroupsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  _ArrivedGroupsProvider call(String userId) =>
+      _ArrivedGroupsProvider._(argument: userId, from: this);
+
+  @override
+  String toString() => r'_arrivedGroupsProvider';
 }
 
 /// 서버에는 반영됐지만 아직 목록에 보이지 않는 변경이 있는지.
@@ -250,7 +311,7 @@ final class UnseenGroupChangeProvider
   }
 }
 
-String _$unseenGroupChangeHash() => r'ec61c4097db3451eb1b959eeb076b863dc498b43';
+String _$unseenGroupChangeHash() => r'ebe28535ae3953d094e321ab98255a4256f71c3f';
 
 /// 서버에는 반영됐지만 아직 목록에 보이지 않는 변경이 있는지.
 

@@ -27,6 +27,9 @@ final class FakeAuthRepository implements AuthRepository {
   Completer<void>? gate;
   final List<String> calls = [];
 
+  /// 기다려도 보내지 못하는 변경 수.
+  int unsent = 0;
+
   @override
   Stream<AuthStatus> watchStatus() => _watch(() => status);
 
@@ -68,9 +71,12 @@ final class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signOut() async {
-    calls.add('signOut');
+  Future<int> signOut({bool discardPending = false}) async {
+    calls.add(discardPending ? 'signOut discard' : 'signOut');
+    await gate?.future;
+    if (!discardPending && unsent > 0) return unsent;
     _endSession();
+    return 0;
   }
 
   @override

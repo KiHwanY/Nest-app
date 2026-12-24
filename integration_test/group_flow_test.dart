@@ -20,13 +20,15 @@ void main() {
     final directory = Directory.systemTemp.createTempSync('nest_group_e2e');
     addTearDown(() => directory.deleteSync(recursive: true));
     final milk = find.widgetWithText(ShoppingItemTile, '우유');
+    final egg = find.widgetWithText(ShoppingItemTile, '계란');
 
     final app = await tester.openApp(directory);
     final database = await app.read(appDatabaseProvider.future);
-    Future<int> cachedRows() async =>
+    Future<int> serverRows() async =>
         (await database.select(database.cachedProfiles).get()).length +
-        (await database.select(database.cachedGroups).get()).length +
-        (await database.select(database.cachedGroupMembers).get()).length;
+        (await database.select(database.syncedGroups).get()).length +
+        (await database.select(database.syncedGroupMembers).get()).length +
+        (await database.select(database.syncedProfiles).get()).length;
 
     await tester.enterText(byName('shopping.input.name'), '우유');
     await tester.tap(byName('shopping.input.add'));
@@ -43,13 +45,23 @@ void main() {
     await tester.pumpUntilFound(byName('group.invite.code'));
     final code = tester.widget<Text>(byName('group.invite.code')).data!;
     expect(code, matches(RegExp(r'^[0-9A-Z]{4}-[0-9A-Z]{4}$')));
-    expect(await cachedRows(), 3);
+    // 내 이름 사본과, 동기화된 그룹·구성원·프로필.
+    expect(await serverRows(), 4);
 
-    await tester.pageBack();
-    await tester.tapWhenFound('groups.openAccount');
+    // 코드 시트를 닫고 그룹 장보기에 하나를 넣는다. 로그아웃이 전송을 기다린다.
+    await tester.tapAt(const Offset(200, 40));
+    await tester.pumpAndSettle();
+    await tester.tapWhenFound('group.openShopping');
+    await tester.pumpUntilFound(find.text('우리집'));
+    expect(milk, findsNothing);
+    await tester.enterText(byName('shopping.input.name'), '계란');
+    await tester.tap(byName('shopping.input.add'));
+    await tester.pumpUntilFound(egg);
+
+    await tester.openAccount();
     await tester.tapWhenFound('account.signOut');
     await tester.pumpUntilFound(byName('auth.email'));
-    expect(await cachedRows(), 0);
+    expect(await serverRows(), 0);
 
     await tester.signInThroughUi(name: '아빠', destination: 'account.name');
     await tester.pageBack();
@@ -63,12 +75,15 @@ void main() {
     expect(find.widgetWithText(AppBar, '우리집'), findsOneWidget);
     expect(find.byType(MemberTile), findsNWidgets(2));
     expect(byName('group.leave'), findsOneWidget);
-    expect(await database.select(database.cachedGroups).get(), hasLength(1));
+    expect(await database.select(database.syncedGroups).get(), hasLength(1));
 
-    await tester.pageBack();
-    await tester.pumpUntilFound(find.text('우리집'));
-    await tester.pageBack();
+    await tester.tapWhenFound('group.openShopping');
+    await tester.pumpUntilFound(egg);
+    expect(milk, findsNothing);
+    await tester.tapWhenFound('shopping.listSwitcher');
+    await tester.tapWhenFound('shopping.list.device');
     await tester.pumpUntilFound(milk);
+    expect(egg, findsNothing);
     await tester.closeApp(app);
   });
 }

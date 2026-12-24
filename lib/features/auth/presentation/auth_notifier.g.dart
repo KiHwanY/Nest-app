@@ -39,7 +39,7 @@ final class AuthNotifierProvider
   AuthNotifier create() => AuthNotifier();
 }
 
-String _$authNotifierHash() => r'66ab0df0b736c07d212c28214cbc12194e22341a';
+String _$authNotifierHash() => r'2a30f6f99f0c720496b2ad352efdd3536261b099';
 
 /// 상태는 로그인 상태 스트림으로만 바뀐다. 명령은 실패한 이유를 돌려주고,
 /// 성공하면 null 이다.

@@ -2,10 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nest/app.dart';
-import 'package:nest/features/shopping/data/drift_shopping_repository.dart';
 import 'package:nest/features/shopping/domain/shopping_item.dart';
 import 'package:nest/features/shopping/presentation/widgets/shopping_item_tile.dart';
 
+import '../../../support/fake_list_directory.dart';
 import '../../../support/fake_shopping_repository.dart';
 
 final DateTime _time = DateTime.utc(2026, 12, 22, 9);
@@ -27,9 +27,7 @@ void main() {
     FakeShoppingRepository repository,
   ) => tester.pumpWidget(
     ProviderScope(
-      overrides: [
-        shoppingRepositoryProvider.overrideWith((ref) async => repository),
-      ],
+      overrides: [...shoppingOverrides(repository)],
       child: const NestApp(),
     ),
   );

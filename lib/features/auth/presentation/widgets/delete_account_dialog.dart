@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nest/core/db/sync_providers.dart';
 import 'package:nest/features/auth/presentation/auth_messages.dart';
 import 'package:nest/features/auth/presentation/auth_notifier.dart';
 
@@ -44,6 +45,7 @@ class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final unsent = ref.watch(syncStateProvider).value?.pendingRecords ?? 0;
     return AlertDialog(
       scrollable: true,
       title: const Text('계정을 삭제할까요?'),
@@ -54,8 +56,9 @@ class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
         children: [
           const Text(
             '되돌릴 수 없어요. 내가 소유한 그룹은 가장 오래된 구성원에게 넘어가고, 혼자인 '
-            '그룹은 삭제돼요. 이 기기의 장보기 목록은 남아요.',
+            "그룹은 삭제돼요. '이 휴대폰' 장보기 목록은 남아요.",
           ),
+          if (unsent > 0) Text('보내지 못한 변경 $unsent개도 사라져요.'),
           TextField(
             key: const Key('account.delete.confirm'),
             controller: _controller,

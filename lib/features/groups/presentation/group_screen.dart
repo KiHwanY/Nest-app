@@ -9,16 +9,21 @@ import 'package:nest/features/groups/domain/group.dart';
 import 'package:nest/features/groups/presentation/groups_notifier.dart';
 import 'package:nest/features/groups/presentation/widgets/confirm_dialog.dart';
 import 'package:nest/features/groups/presentation/widgets/group_name_form.dart';
-import 'package:nest/features/groups/presentation/widgets/group_notices.dart';
 import 'package:nest/features/groups/presentation/widgets/groups_body.dart';
 import 'package:nest/features/groups/presentation/widgets/invite_card.dart';
 import 'package:nest/features/groups/presentation/widgets/member_tile.dart';
 
 class GroupScreen extends ConsumerStatefulWidget {
-  const new({required this.userId, required this.groupId, super.key});
+  const new({
+    required this.userId,
+    required this.groupId,
+    required this.onOpenShopping,
+    super.key,
+  });
 
   final String userId;
   final String groupId;
+  final Future<void> Function(String groupId) onOpenShopping;
 
   @override
   ConsumerState<GroupScreen> createState() => _GroupScreenState();
@@ -85,6 +90,11 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
     if (isDone && mounted) context.go(AppRoutes.groups);
   }
 
+  Future<void> _openShopping() async {
+    await widget.onOpenShopping(widget.groupId);
+    if (mounted) context.go(AppRoutes.home);
+  }
+
   @override
   Widget build(BuildContext context) {
     final group = _find(ref.watch(groupsProvider(widget.userId)).value);
@@ -123,10 +133,17 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
     final isOwner = group.myRole == GroupRole.owner;
     final error = Theme.of(context).colorScheme.error;
     return [
-      const SizedBox(height: 8),
-      const NotSharedNotice(),
+      ListTile(
+        key: const Key('group.openShopping'),
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.shopping_cart_outlined),
+        title: const Text('장보기 열기'),
+        subtitle: Text("'${group.name}' 장보기를 함께 써요"),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => unawaited(_openShopping()),
+      ),
       if (isOwner) ...[
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
         InviteCard(
           userId: widget.userId,
           groupId: group.id,

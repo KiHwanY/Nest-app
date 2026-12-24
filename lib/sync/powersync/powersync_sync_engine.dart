@@ -1,16 +1,16 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:nest/sync/local_table_spec.dart';
-import 'package:nest/sync/powersync/reread_stream.dart';
+import 'package:nest/sync/powersync/backend_authenticator.dart';
+import 'package:nest/sync/powersync/owner_record.dart';
+import 'package:nest/sync/powersync/rejection_log.dart';
 import 'package:nest/sync/powersync/upload_queue.dart';
+import 'package:nest/sync/reread_stream.dart';
 import 'package:nest/sync/sync_backend.dart';
 import 'package:nest/sync/sync_engine.dart';
 import 'package:nest/sync/sync_tables.dart';
 import 'package:powersync/powersync.dart';
-
-typedef _Owner = ({String accountId, bool isSuspended});
 
 final class PowerSyncSyncEngine implements SyncEngine {
   new(this._database, this._tables, {this._options});
@@ -18,11 +18,14 @@ final class PowerSyncSyncEngine implements SyncEngine {
   final PowerSyncDatabase _database;
   final List<LocalTableSpec> _tables;
   final SyncOptions? _options;
+  late final _owner = OwnerRecord(_database);
+  late final _rejections = RejectionLog(_database);
 
   /// 엔진이 알려 주지 않는 변화(큐 비움, 연결 시작과 끊음)를 알린다.
   final _changes = StreamController<void>.broadcast();
   SyncBackend? _backend;
   UploadQueue? _queue;
+  bool _hasFailedToOpen = false;
   Future<void> _last = Future.value();
 
   /// 연결과 비우기가 겹치면 이전 계정의 데이터가 섞일 수 있어 하나씩 실행한다.
@@ -45,63 +48,85 @@ final class PowerSyncSyncEngine implements SyncEngine {
   });
 
   Future<void> _connect(SyncBackend backend) async {
-    final owner = await _readOwner();
+    final owner = await _owner.read();
     if (owner?.accountId != backend.userId) await _clear();
-    await _writeOwner(backend.userId, isSuspended: false);
+    await _owner.write(backend.userId);
     final queue = UploadQueue(backend, _tables, onChanged: _notify);
     _backend = backend;
     _queue = queue;
-    await _database.connect(
-      connector: ConnectRequest(
-        endpoint: backend.endpoint.toString(),
-        authenticator: _BackendAuthenticator(backend),
-        uploader: queue,
-      ),
-      options: _options,
-    );
+    await _open(backend, queue);
     _notify();
   }
+
+  Future<void> _open(SyncBackend backend, UploadQueue queue) =>
+      _database.connect(
+        connector: ConnectRequest(
+          endpoint: backend.endpoint.toString(),
+          authenticator: BackendAuthenticator(backend),
+          uploader: queue,
+        ),
+        options: _options,
+      );
+
+  @override
+  Future<void> restart() => _exclusive(() async {
+    final (backend, queue) = (_backend, _queue);
+    if (backend == null || queue == null) return;
+    try {
+      await _database.disconnect();
+      await _open(backend, queue);
+      _hasFailedToOpen = false;
+    } on Object {
+      // 연결 대상은 남겨 두어 다시 시도할 수 있게 한다.
+      _hasFailedToOpen = true;
+      rethrow;
+    } finally {
+      _notify();
+    }
+  });
 
   @override
   Future<void> disconnect() => _exclusive(_disconnect);
 
   @override
-  Future<bool> endSession({required bool discardPending}) =>
-      _exclusive(() async {
-        await _disconnect();
-        final owner = await _readOwner();
-        if (owner != null && !discardPending && await pendingRecords() > 0) {
-          await _writeOwner(owner.accountId, isSuspended: true);
-          _notify();
-          return false;
-        }
-        await _clear();
-        _notify();
-        return true;
-      });
+  Future<bool> endSession({
+    required UnsentPolicy unsent,
+    bool forgetRejections = false,
+  }) => _exclusive(() async {
+    // 먼저 숨겨야 그 뒤의 쓰기가 거부되어, 센 뒤에 쓴 변경이 묻지도 않고
+    // 버려지는 일이 없다.
+    if (!await _owner.hide(unlessPending: unsent == UnsentPolicy.abort)) {
+      return false;
+    }
+    await _disconnect();
+    if (unsent == UnsentPolicy.hide && await pendingRecords() > 0) {
+      return false;
+    }
+    if (forgetRejections) await _rejections.forgetAll();
+    await _clear();
+    _notify();
+    return true;
+  });
 
   Future<void> _disconnect() async {
     _backend = null;
     _queue = null;
+    _hasFailedToOpen = false;
     await _database.disconnect();
     _notify();
   }
 
-  /// 주인 기록을 마지막에 지운다. 중간에 꺼지면 다음 연결에서 다시 비운다.
+  /// 주인 기록을 마지막에 지운다. 중간에 꺼지면 다음 연결에서 다시 비운다. 비우는
+  /// 동안 데이터가 서버에서 사라진 것으로 보이지 않게 먼저 숨긴다.
   Future<void> _clear() async {
+    await _owner.hide();
     // clearLocal 이 true 이면 이 휴대폰의 장보기 목록까지 지워진다.
     await _database.disconnectAndClear(clearLocal: false);
-    await _database.execute('DELETE FROM sync_owner');
+    await _owner.delete();
   }
 
   @override
-  Future<int> pendingRecords() async {
-    final row = await _database.get(
-      "SELECT count(DISTINCT data ->> 'type' || ' ' || (data ->> 'id')) AS n "
-      'FROM ps_crud',
-    );
-    return row['n'] as int;
-  }
+  Future<int> pendingRecords() => _owner.countPending();
 
   @override
   Future<bool> flush(Duration timeout) async {
@@ -114,27 +139,6 @@ final class PowerSyncSyncEngine implements SyncEngine {
       return false;
     }
   }
-
-  Future<_Owner?> _readOwner() async {
-    final row = await _database.getOptional(
-      'SELECT account_id, is_suspended FROM sync_owner',
-    );
-    if (row == null) return null;
-    return (
-      accountId: row['account_id'] as String,
-      isSuspended: row['is_suspended'] == 1,
-    );
-  }
-
-  Future<void> _writeOwner(String accountId, {required bool isSuspended}) =>
-      _database.writeTransaction((tx) async {
-        await tx.execute('DELETE FROM sync_owner');
-        await tx.execute(
-          'INSERT INTO sync_owner (id, account_id, is_suspended) '
-          "VALUES ('owner', ?, ?)",
-          [accountId, if (isSuspended) 1 else 0],
-        );
-      });
 
   void _notify() {
     if (!_changes.isClosed) _changes.add(null);
@@ -149,7 +153,7 @@ final class PowerSyncSyncEngine implements SyncEngine {
 
   @override
   Stream<List<SyncRejection>> watchRejections() => _watch(
-    _readRejections,
+    _rejections.read,
     listEquals,
     {syncRejectionsSpec.name, syncOwnerSpec.name},
   );
@@ -166,7 +170,7 @@ final class PowerSyncSyncEngine implements SyncEngine {
   );
 
   Future<SyncState> _readState() async {
-    final owner = await _readOwner();
+    final owner = await _owner.read();
     final pending = await pendingRecords();
     final status = _database.currentStatus;
     return SyncState(
@@ -182,6 +186,7 @@ final class PowerSyncSyncEngine implements SyncEngine {
 
   SyncPhase _phaseOf(SyncStatus status) {
     if (_backend == null) return SyncPhase.off;
+    if (_hasFailedToOpen) return SyncPhase.failed;
     switch (_queue?.lastFailure) {
       case UploadFailure.accountGone ||
           UploadFailure.badData ||
@@ -201,42 +206,12 @@ final class PowerSyncSyncEngine implements SyncEngine {
     };
   }
 
-  Future<List<SyncRejection>> _readRejections() async {
-    final rows = await _database.getAll(
-      'SELECT * FROM sync_rejections '
-      'WHERE account_id = (SELECT account_id FROM sync_owner) ORDER BY id',
-    );
-    return [
-      for (final row in rows)
-        SyncRejection(
-          table: row['table_name'] as String,
-          recordId: row['record_id'] as String,
-          kind: MutationKind.values.byName(row['kind'] as String),
-          reason: row['reason'] as String,
-          data: jsonDecode(row['data'] as String) as Map<String, Object?>,
-        ),
-    ];
-  }
+  @override
+  Future<void> dismissRejections(Set<String> recordIds) =>
+      _rejections.dismiss(recordIds);
 
   Future<void> close() async {
     await _exclusive(_disconnect);
     await _changes.close();
-  }
-}
-
-final class _BackendAuthenticator implements Authenticator {
-  new(this._backend);
-
-  final SyncBackend _backend;
-  bool _isRejected = false;
-
-  @override
-  void invalidateCredentials() => _isRejected = true;
-
-  @override
-  Future<String> resolveCredentials(Future<void> _) async {
-    final token = await _backend.accessToken(refresh: _isRejected);
-    _isRejected = false;
-    return token;
   }
 }

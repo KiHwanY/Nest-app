@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nest/features/shopping/domain/list_directory.dart';
 import 'package:nest/features/shopping/domain/shopping_item.dart';
 import 'package:nest/features/shopping/domain/shopping_item_input.dart';
 import 'package:nest/features/shopping/presentation/shopping_list_notifier.dart';
@@ -7,19 +8,25 @@ import 'package:nest/features/shopping/presentation/shopping_messages.dart';
 
 /// 사용자가 삭제를 고르면 true 를 돌려준다. 실제 삭제와 실행 취소는 목록이
 /// 처리한다.
-Future<bool> showEditItemSheet(BuildContext context, ShoppingItem item) async {
+Future<bool> showEditItemSheet(
+  BuildContext context,
+  ShoppingListRef list,
+  ShoppingItem item,
+) async {
   final shouldDelete = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    builder: (_) => _EditItemSheet(item: item),
+    builder: (_) => _EditItemSheet(list: list, item: item),
   );
   return shouldDelete ?? false;
 }
 
 class _EditItemSheet extends ConsumerStatefulWidget {
-  const new({required this.item});
+  const new({required this.list, required this.item});
+
+  final ShoppingListRef list;
 
   final ShoppingItem item;
 
@@ -53,7 +60,7 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
 
     _isSaving = true;
     final result = await ref
-        .read(shoppingListProvider.notifier)
+        .read(shoppingListProvider(widget.list).notifier)
         .edit(
           widget.item.id,
           ShoppingItemInput.parse(name: name, quantity: quantity),

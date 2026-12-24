@@ -32,7 +32,8 @@ final class FakeBackend {
           name: name,
           body: request.body.isEmpty
               ? const {}
-              : jsonDecode(request.body) as Map<String, Object?>,
+              // 인자가 없는 함수는 본문이 null 이다.
+              : jsonDecode(request.body) as Map<String, Object?>? ?? const {},
         ));
         final handler = handlers[name];
         final response = handler == null
@@ -65,23 +66,3 @@ final class FakeBackend {
     await pumpEventQueue();
   }
 }
-
-/// `groups` 조회 응답의 한 행. [members] 는 사용자 id 와 이름이다.
-Map<String, Object?> groupRow(
-  String id,
-  String name, {
-  required Map<String, String> members,
-  String? owner,
-}) => {
-  'id': id,
-  'name': name,
-  'group_members': [
-    for (final MapEntry(key: userId, value: name) in members.entries)
-      {
-        'id': '$id-$userId',
-        'user_id': userId,
-        'role': userId == (owner ?? members.keys.first) ? 'owner' : 'member',
-        'profiles': {'display_name': name},
-      },
-  ],
-};

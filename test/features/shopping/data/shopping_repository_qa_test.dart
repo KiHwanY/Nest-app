@@ -8,6 +8,7 @@ import 'package:nest/core/db/app_database.dart';
 import 'package:nest/core/db/database_path.dart';
 import 'package:nest/core/ids/id_generator.dart';
 import 'package:nest/features/shopping/data/drift_shopping_repository.dart';
+import 'package:nest/features/shopping/domain/list_directory.dart';
 import 'package:nest/features/shopping/domain/shopping_item_input.dart';
 import 'package:nest/features/shopping/presentation/shopping_list_notifier.dart';
 
@@ -82,23 +83,31 @@ void main() {
   test('손상된 DB 파일은 오류가 되고, 파일을 치운 뒤 다시 시도하면 회복한다', () async {
     final path = createTemporaryDatabasePath();
     File(path).writeAsStringSync('this is not a database' * 500);
-    final container = ProviderContainer(
-      overrides: [databasePathProvider.overrideWith((ref) async => path)],
-    )..listen(shoppingListProvider, (_, _) {}, onError: (_, _) {});
+    final container =
+        ProviderContainer(
+          overrides: [databasePathProvider.overrideWith((ref) async => path)],
+        )..listen(
+          shoppingListProvider(const DeviceList()),
+          (_, _) {},
+          onError: (_, _) {},
+        );
 
     await expectLater(
       container
-          .read(shoppingListProvider.future)
+          .read(shoppingListProvider(const DeviceList()).future)
           .timeout(const Duration(seconds: 15)),
       throwsA(isNot(isA<TimeoutException>())),
     );
-    final state = container.read(shoppingListProvider);
+    final state = container.read(shoppingListProvider(const DeviceList()));
     expect(state.hasError, isTrue);
 
     File(path).deleteSync();
-    container.read(shoppingListProvider.notifier).retry();
+    container.read(shoppingListProvider(const DeviceList()).notifier).retry();
 
-    expect(await container.read(shoppingListProvider.future), isEmpty);
+    expect(
+      await container.read(shoppingListProvider(const DeviceList()).future),
+      isEmpty,
+    );
     final database = await container.read(appDatabaseProvider.future);
     container.dispose();
     await database.close().timeout(const Duration(seconds: 5));
@@ -108,20 +117,31 @@ void main() {
     final path = createTemporaryDatabasePath();
     final container = ProviderContainer(
       overrides: [databasePathProvider.overrideWith((ref) async => path)],
-    )..listen(shoppingListProvider, (_, _) {});
-    final notifier = container.read(shoppingListProvider.notifier);
+    )..listen(shoppingListProvider(const DeviceList()), (_, _) {});
+    final notifier = container.read(
+      shoppingListProvider(const DeviceList()).notifier,
+    );
     await notifier.add(input('우유'));
 
     notifier.retry();
-    await container.read(shoppingListProvider.future);
+    await container.read(shoppingListProvider(const DeviceList()).future);
     final result = await notifier.add(input('계란'));
     for (var i = 0; i < 200; i++) {
-      if (container.read(shoppingListProvider).value?.length == 2) break;
+      if (container
+              .read(shoppingListProvider(const DeviceList()))
+              .value
+              ?.length ==
+          2) {
+        break;
+      }
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
 
     expect(result, ShoppingCommandResult.success);
-    expect(container.read(shoppingListProvider).requireValue, hasLength(2));
+    expect(
+      container.read(shoppingListProvider(const DeviceList())).requireValue,
+      hasLength(2),
+    );
     final database = await container.read(appDatabaseProvider.future);
     container.dispose();
     await database.close().timeout(const Duration(seconds: 5));

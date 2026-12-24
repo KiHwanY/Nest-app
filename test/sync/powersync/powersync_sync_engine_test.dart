@@ -233,7 +233,7 @@ void main() {
     await addNote('1');
     await until((state) => state.pendingRecords == 0);
 
-    expect(await store.sync.endSession(discardPending: false), isTrue);
+    expect(await store.sync.endSession(unsent: UnsentPolicy.hide), isTrue);
     final state = await until((_) => true);
     expect((state.phase, state.ownerId), (SyncPhase.off, null));
     expect(await rows('notes'), isEmpty);
@@ -243,7 +243,7 @@ void main() {
   test('보낼 것이 있으면 숨긴 채 보관하고, 버리기를 고르면 비운다', () async {
     await store.sync.connect(backend()..isOffline = true);
     await addNote('1');
-    expect(await store.sync.endSession(discardPending: false), isFalse);
+    expect(await store.sync.endSession(unsent: UnsentPolicy.hide), isFalse);
     final kept = await until((_) => true);
     expect((kept.isSuspended, kept.pendingRecords), (true, 1));
 
@@ -252,10 +252,55 @@ void main() {
     await store.sync.connect(server);
     expect((await until((_) => true)).isSuspended, isFalse);
 
-    expect(await store.sync.endSession(discardPending: true), isTrue);
+    expect(await store.sync.endSession(unsent: UnsentPolicy.discard), isTrue);
     expect((await until((_) => true)).pendingRecords, 0);
     expect(await rows('notes'), isEmpty);
     expect(server.sent, isEmpty);
+  });
+
+  test('abort 는 보낼 것이 있으면 연결도 데이터도 그대로 둔다', () async {
+    final server = backend()..isOffline = true;
+    await store.sync.connect(server);
+    await addNote('1');
+    expect(await store.sync.endSession(unsent: UnsentPolicy.abort), isFalse);
+    final state = await until((_) => true);
+    expect((state.isSuspended, state.pendingRecords), (false, 1));
+    expect(state.phase, isNot(SyncPhase.off));
+
+    server.isOffline = false;
+    await until((state) => state.pendingRecords == 0);
+    expect(await store.sync.endSession(unsent: UnsentPolicy.abort), isTrue);
+    expect((await until((_) => true)).ownerId, isNull);
+  });
+
+  test('다시 시도하면 끊었다가 이어서 보낸다', () async {
+    await store.sync.restart();
+    expect((await until((_) => true)).phase, SyncPhase.off);
+
+    final server = backend()..isOffline = true;
+    await store.sync.connect(server);
+    await addNote('1');
+    server.isOffline = false;
+    await store.sync.restart();
+    await until((state) => state.pendingRecords == 0);
+    expect(server.sent.single.id, '1');
+    await until((state) => state.phase == SyncPhase.online);
+  });
+
+  test('다시 시도하다 실패하면 문제로 알리고, 또 시도할 수 있다', () async {
+    final server = backend()..isOffline = true;
+    await store.sync.connect(server);
+    await addNote('1');
+    server.isEndpointBroken = true;
+    await expectLater(store.sync.restart(), throwsStateError);
+    expect((await until((_) => true)).phase, SyncPhase.failed);
+
+    server
+      ..isEndpointBroken = false
+      ..isOffline = false;
+    await store.sync.restart();
+    await until((state) => state.pendingRecords == 0);
+    expect(server.sent.single.id, '1');
   });
 
   test('flush 는 다 보내면 true, 시간 안에 못 보내면 false', () async {
@@ -339,6 +384,34 @@ void main() {
       expect((rejection.recordId, rejection.data['body']), ('1', body));
     }
     expect(await rows('sync_rejections'), hasLength(2));
+  });
+
+  test('확인한 거부는 내 것만 지워지고, 계정이 사라지면 남은 것도 지운다', () async {
+    Future<void> reject(String account, String record) => run(
+      'INSERT INTO sync_rejections '
+      '(id, account_id, record_id, table_name, kind, reason, data) VALUES '
+      "('$account/$record', '$account', '$record', 'notes', 'put', 'x', '{}')",
+    );
+    await store.sync.connect(backend());
+    await reject('a', '1');
+    await reject('a', '2');
+    await reject('b', '1');
+
+    await run('UPDATE sync_owner SET is_suspended = 1');
+    expect(await store.sync.watchRejections().first, isEmpty);
+    await run('UPDATE sync_owner SET is_suspended = 0');
+
+    await store.sync.dismissRejections({'1'});
+    expect(
+      (await rows('sync_rejections')).map((row) => row['id']),
+      unorderedEquals(['a/2', 'b/1']),
+    );
+
+    await store.sync.endSession(
+      unsent: UnsentPolicy.discard,
+      forgetRejections: true,
+    );
+    expect((await rows('sync_rejections')).map((row) => row['id']), ['b/1']);
   });
 
   test('연결에 실패한 뒤 같은 계정으로 다시 연결할 수 있다', () async {

@@ -27,7 +27,7 @@ class _CreateGroupFormState extends ConsumerState<CreateGroupForm> {
     final ids = _ids ??= await notifier.newGroupIds();
     final result = await notifier.create(name, ids);
     if (result.failure == null && mounted) {
-      popIfCurrent(context, result.refreshed ? ids.groupId : null);
+      popIfCurrent(context, result.hasArrived ? ids.groupId : null);
     }
     return result.failure;
   }

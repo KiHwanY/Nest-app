@@ -4,19 +4,27 @@ import 'package:nest/features/groups/domain/invite_code.dart';
 
 typedef NewGroupIds = ({String groupId, String memberId});
 
-/// 앱을 켠 뒤 마지막 갱신의 상태.
-enum GroupRefresh { idle, running, done, offline, failed }
+/// 이 계정의 그룹 정보를 받았는지. 한 번 받았으면 그 뒤 오프라인이어도
+/// [ready] 다.
+enum GroupSync { receiving, offline, failed, ready }
 
-/// 조회는 로컬 캐시만 읽는다. 변경은 권한이 바뀌는 일이라 서버가 판정하며,
-/// 화면에는 [refresh] 로 받은 결과만 반영된다. 실패하면
+/// 조회는 동기화된 로컬 DB 만 읽는다. 변경은 권한이 바뀌는 일이라 서버가
+/// 판정하며, 결과는 동기화로 도착한 뒤에 보인다. 실패하면
 /// [GroupFailureException] 을 던진다.
 abstract interface class GroupRepository {
   Stream<List<Group>> watchGroups(String userId);
 
   /// 구독하면 현재 상태부터 알린다.
-  Stream<GroupRefresh> watchRefresh(String userId);
+  Stream<GroupSync> watchSync(String userId);
 
-  Future<void> refresh();
+  /// 동기화 연결을 지금 다시 시도한다.
+  Future<void> retrySync();
+
+  /// 내 그룹이 [settled] 를 만족할 때까지 기다린다. [timeout] 을 넘기면 false.
+  Future<bool> waitUntil(
+    bool Function(List<Group> groups) settled, {
+    Duration timeout,
+  });
 
   NewGroupIds newGroupIds();
 

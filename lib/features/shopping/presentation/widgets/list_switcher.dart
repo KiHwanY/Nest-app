@@ -1,0 +1,119 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nest/features/shopping/domain/list_directory.dart';
+import 'package:nest/features/shopping/presentation/shopping_lists_notifier.dart';
+
+const _deviceListName = '이 휴대폰';
+
+/// 앱바의 제목. 누르면 볼 목록을 고른다.
+class ListSwitcher extends StatelessWidget {
+  const new({required this.lists, super.key});
+
+  final ShoppingLists lists;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = lists.currentGroup?.name ?? _deviceListName;
+    return Semantics(
+      button: true,
+      label: '보고 있는 목록 $name, 바꾸기',
+      excludeSemantics: true,
+      onTap: () => unawaited(_open(context)),
+      child: InkWell(
+        key: const Key('shopping.listSwitcher'),
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => unawaited(_open(context)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: Text(name, overflow: TextOverflow.ellipsis)),
+              const Icon(Icons.arrow_drop_down),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _open(BuildContext context) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (_) => const _ListSheet(),
+  );
+}
+
+/// 열어 둔 사이에 그룹이 바뀌어도 따라간다.
+class _ListSheet extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lists = ref.watch(shoppingListsProvider).value;
+    Widget tile(ShoppingListRef list, String key, String name, String detail) {
+      final isCurrent = lists?.current == list;
+      return ListTile(
+        key: Key('shopping.list.$key'),
+        selected: isCurrent,
+        title: Text(name),
+        subtitle: Text(detail),
+        trailing: isCurrent ? const Icon(Icons.check) : null,
+        onTap: () {
+          unawaited(ref.read(shoppingListsProvider.notifier).select(list));
+          Navigator.of(context).pop();
+        },
+      );
+    }
+
+    return ListView(
+      shrinkWrap: true,
+      children: [
+        for (final group in lists?.groups ?? const <GroupListOption>[])
+          tile(
+            GroupList(group.groupId),
+            group.groupId,
+            group.name,
+            '구성원 ${group.members.length}명과 함께 써요',
+          ),
+        tile(const DeviceList(), 'device', _deviceListName, '나만 볼 수 있어요'),
+      ],
+    );
+  }
+}
+
+/// 보던 그룹이 사라져 목록이 바뀐 것을 알린다. 확인할 때까지 남는다.
+class LostListNotice extends ConsumerWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ColoredBox(
+    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              liveRegion: true,
+              child: const Text('보던 그룹을 더 볼 수 없어 이 휴대폰 목록으로 바꿨어요'),
+            ),
+          ),
+          TextButton(
+            key: const Key('shopping.lost.dismiss'),
+            onPressed: () => unawaited(
+              ref
+                  .read(shoppingListsProvider.notifier)
+                  .select(const DeviceList()),
+            ),
+            child: const Text('확인'),
+          ),
+        ],
+      ),
+    ),
+  );
+}

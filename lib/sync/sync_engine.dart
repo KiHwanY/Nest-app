@@ -51,6 +51,17 @@ abstract class SyncRejection with _$SyncRejection {
   }) = _SyncRejection;
 }
 
+/// 세션을 끝낼 때 보내지 못한 변경을 어떻게 할지.
+enum UnsentPolicy {
+  discard,
+
+  /// 숨긴 채 보관한다. 같은 계정이 돌아오면 이어서 보낸다.
+  hide,
+
+  /// 세션을 끝내지 않고 그대로 둔다.
+  abort,
+}
+
 abstract interface class SyncEngine {
   /// 구독하면 현재 상태부터 알린다.
   Stream<SyncState> watchState();
@@ -61,15 +72,25 @@ abstract interface class SyncEngine {
   /// 데이터와 보내지 못한 변경은 남긴다.
   Future<void> disconnect();
 
+  /// 연결을 지금 다시 시도한다. 연결한 계정이 없으면 아무것도 하지 않는다.
+  Future<void> restart();
+
   Future<int> pendingRecords();
 
   /// [timeout] 안에 모두 보냈으면 true.
   Future<bool> flush(Duration timeout);
 
-  /// 계정의 데이터를 비웠으면 true. 보내지 못한 변경이 있는데 [discardPending]
-  /// 이 false 이면 숨긴 채 보관하고 false 를 돌려준다.
-  Future<bool> endSession({required bool discardPending});
+  /// 계정의 데이터를 비웠으면 true. 보내지 못한 변경이 있으면 [unsent] 를 따르고,
+  /// 비우지 않았으면 false 다. 거부된 항목의 기록은 같은 계정이 돌아와 볼 수 있게
+  /// 남긴다. 계정이 사라졌으면 [forgetRejections] 로 함께 지운다.
+  Future<bool> endSession({
+    required UnsentPolicy unsent,
+    bool forgetRejections = false,
+  });
 
   /// 데이터 주인의 거부된 항목.
   Stream<List<SyncRejection>> watchRejections();
+
+  /// 사용자가 확인한 항목의 기록을 지운다.
+  Future<void> dismissRejections(Set<String> recordIds);
 }

@@ -1,6 +1,6 @@
 # Stage 3 — 동기화
 
-> 상태: **승인됨**(2026-12-23, Q1~Q6 모두 추천안). 3a 구현 중. 외부 사실의 확인일은 모두 2026-12-23 이다. "확인 필요" 는 문서나 소스로 확인하지 못한 것이고 T1 에서 실행해 본다.
+> 상태: **승인됨**(2026-12-23, Q1~Q6 모두 추천안). 3a 완료(2026-12-23), 3b 완료(2026-12-24). 구현하며 달라진 점은 "구현하며 바꾼 것(3b)" 에 적는다. 외부 사실의 확인일은 모두 2026-12-23 이다. "확인 필요" 는 문서나 소스로 확인하지 못한 것이고 T1 에서 실행해 본다.
 > 관련: [architecture.md](../architecture.md), [ADR 001](../decisions/001-sync-engine.md), [stage-1.md](stage-1.md), [stage-2.md](stage-2.md), [Stage 2 QA](../qa/stage-2-report.md)
 
 ## 목표
@@ -200,7 +200,7 @@ apply_shopping_changes(user_id uuid, changes jsonb) returns jsonb
 | 보관 중에 다른 계정으로 로그인 | 로그인 화면에 "다른 계정으로 로그인하면 이전 계정이 보내지 못한 변경 3개가 지워져요" 를 먼저 보이고, 로그인하면 비운다 | 유지 |
 | 계정 삭제 | 확인 창에 포함해 알리고 비운다. 이 계정의 `sync_rejections` 도 지운다 | 유지 |
 
-비우기는 `disconnectAndClear(clearLocal: false, soft: false)` 를 쓴다. `clearLocal: false` 여야 localOnly 테이블이 남는다. `soft: true` 는 내부 사본을 남기므로 계정이 바뀔 수 있는 이 앱에는 쓰지 않는다(2.6.5 소스 주석). 로그아웃 순서는 **비우기 → `cache_*` 비우기 → 세션 제거**다. 중간에 꺼지면 아직 로그인 상태라 다시 받으면 된다.
+비우기는 `disconnectAndClear(clearLocal: false, soft: false)` 를 쓴다. `clearLocal: false` 여야 localOnly 테이블이 남는다. `soft: true` 는 내부 사본을 남기므로 계정이 바뀔 수 있는 이 앱에는 쓰지 않는다(2.6.5 소스 주석). 로그아웃 순서는 **비우기 → 세션 제거 → `cache_*` 비우기**다. 비운 뒤 꺼지면 아직 로그인 상태라 다시 받으면 되고, 세션을 지운 뒤 꺼지면 다음에 켤 때 `cache_*` 를 비운다.
 
 ### 결정 8: 동기화 상태 표시
 
@@ -220,6 +220,24 @@ apply_shopping_changes(user_id uuid, changes jsonb) returns jsonb
 - 접근성: 색이 아니라 아이콘과 글자로 구분한다. `liveRegion` 은 상태 **종류가 바뀔 때만** 읽는다(숫자가 바뀔 때마다 읽지 않는다). 버튼은 48dp 이상, 글자 2배에서 줄바꿈한다. 체크박스의 라벨에 담당자를 포함한다("우유, 2개, 담당 엄마").
 - 2단계의 `NotSharedNotice` 와 `groups.notShared` 를 지운다. 만들기·참여 뒤에는 "이제 '우리집' 장보기를 함께 써요" 를 보인다.
 
+### 구현하며 바꾼 것(3b)
+
+| 설계 | 구현 | 이유 |
+| --- | --- | --- |
+| 로그아웃: `cache_*` 를 비운 뒤 세션 제거 | 세션을 먼저 제거 | 로그인한 채 내 이름 사본이 사라지면 이름 입력 화면이 잠깐 보인다 |
+| 고른 적 없으면 가장 먼저 만들어진 그룹 | 그 선택을 바로 저장 | 저장하지 않으면 그 그룹이 사라졌을 때 다음 그룹으로 자동 전환된다 |
+| 목록과 현재 선택을 따로 구독 | 하나로 합침(`ShoppingLists`) | 둘이 어긋난 순간이 화면에 보이지 않게 한다 |
+| 만든 뒤 "이제 '우리집' 장보기를 함께 써요" | 그룹 화면의 [장보기 열기] 아래 "'우리집' 장보기를 함께 써요" 로 항상 표시 | 참여 직후 열리는 화면이고, 놓쳐도 다시 볼 수 있다 |
+| 첫 동기화 전에는 "목록을 받는 중이에요" | 오프라인이 5초 이어지면 오프라인 표시가 대신 보임 | 받을 수 없는데 받는 중이라고 하지 않는다 |
+| 표에 우선순위 없음 | 문제 > 거부 > 받는 중 > 오프라인 > 전송 중 순으로 하나만 표시 | 여러 줄이 목록을 가리지 않게 한다 |
+| 엔진이 비울 때 주인 기록은 마지막에 지움 | 세는 것과 숨김 표시를 한 트랜잭션에서 먼저 하고, 숨긴 뒤의 쓰기는 거부 | 비우는 중의 빈 목록을 "그룹이 사라졌다" 로 착각하지 않고, 센 뒤에 쓴 변경이 묻지 않고 버려지지 않는다 |
+| 세션이 끊기면 `cache_*` 를 바로 비움 | 동기화 데이터가 숨겨진 뒤에 비움 | 고른 기록이 먼저 사라지면 다른 그룹으로 넘어간다 |
+| 이 휴대폰 목록에는 상태 줄 없음 | 거부된 변경이 있을 때만 그 한 줄을 표시 | 하나뿐인 그룹에서 내보내지면 이 목록만 남아, 보내지 못한 변경을 볼 곳이 없었다(QA D2). 결정 4의 "말없이 사라지지 않게" 를 따른다 |
+| 연결 중에는 표시 없음 | 받은 적이 있는데 연결이 5초 넘게 걸리면 "오프라인" | 만료된 세션으로 오프라인에서 켜면 토큰 갱신에 10초 넘게 걸린다 |
+| 성공하면 그 그룹을 고른 것으로 저장 | 결과가 10초 안에 도착했을 때만 | 아직 없는 그룹을 고르면 "사라진 그룹" 으로 처리된다. 나중에 화면에서 고르면 된다 |
+
+"버리고 로그아웃" 을 고르기 직전에 이미 보낸 요청은 서버에서 처리될 수 있다. 취소할 방법이 없고 남의 이름으로 기록되지도 않으므로 그대로 둔다.
+
 ### 폴더 구조
 
 ```
@@ -229,14 +247,15 @@ tool/                 start_backend.sh (~), reset_backend.sh, stop_backend.sh (+
 lib/sync/
   local_table_spec.dart (~), local_store.dart (~)
   sync_engine.dart, sync_backend.dart, sync_tables.dart (sync_owner, sync_rejections)  (+)
-  powersync/  powersync_local_store.dart (~), powersync_sync_engine.dart, upload_queue.dart, reread_stream.dart (+)
+  powersync/  powersync_local_store.dart (~), powersync_sync_engine.dart, upload_queue.dart, rejection_log.dart, backend_authenticator.dart (+)
+  reread_stream.dart (+)
 lib/core/backend/     backend_config.dart (~ POWERSYNC_URL), supabase_sync_backend.dart, sync_connection.dart (+)
-lib/core/db/          app_database.dart (~)
+lib/core/db/          app_database.dart (~), sync_providers.dart (+ 화면이 동기화 상태를 읽는 곳)
 lib/features/shopping/
-  domain/        shopping_list_ref.dart, group_shopping_repository.dart, list_directory.dart (+)
+  domain/        group_shopping_repository.dart, list_directory.dart (+ ShoppingListRef 포함)
   data/          shopping_items_table.dart (~ 두 목록), drift_item_repository.dart (공통 규칙), drift_group_shopping_repository.dart,
                  drift_list_directory.dart, device_list_importer.dart (+)
-  presentation/  widgets/ list_switcher, sync_status_bar, rejections_sheet, assignee_picker, import_card (+)
+  presentation/  sync_notice, widgets/ list_switcher, sync_status_bar, sync_details_sheet(거부 목록 포함), assignee_picker, import_card (+)
 lib/features/groups/data/   synced_group_tables.dart, synced_groups.dart (+) / group_cache*.dart (-)
 test_backend/sync/    두 기기 시험, support/device.dart, support/network_switch.dart (+)
 ```
@@ -272,8 +291,10 @@ abstract interface class SyncEngine {
   Future<void> disconnect();              // 데이터와 큐는 유지
   Future<int> pendingRecords();
   Future<bool> flush(Duration timeout);   // 다 보냈으면 true
-  Future<bool> endSession({required bool discardPending}); // 비웠으면 true, 숨기고 보관했으면 false
+  Future<bool> endSession({required UnsentPolicy unsent, bool forgetRejections}); // discard | hide | abort. 비웠으면 true
   Stream<List<SyncRejection>> watchRejections();
+  Future<void> dismissRejections(Set<String> recordIds); // 사용자가 확인한 기록을 지움
+  Future<void> restart();                 // [다시 시도]
 }
 
 // sync/sync_backend.dart
@@ -300,10 +321,10 @@ abstract interface class GroupShoppingRepository implements ShoppingRepository {
   Future<void> setAssignee(String id, String? userId);
 }
 final class ShoppingListGoneException implements Exception {}
-// ListOption: ShoppingListRef ref, String name, List<ListMember> members
+// ShoppingLists: ShoppingListRef current, List<GroupListOption> groups, bool isLost
+// GroupListOption: String groupId, String name, List<ListMember> members
 abstract interface class ListDirectory {
-  Stream<List<ListOption>> watchOptions();
-  Stream<ShoppingListRef> watchCurrent();
+  Stream<ShoppingLists> watch();
   Future<void> select(ShoppingListRef list);
 }
 // features/shopping/data
@@ -364,7 +385,7 @@ Future<bool> waitUntil(bool Function(List<Group>) settled, {Duration timeout});
 | `groups`, `group_members`, `profiles` | 동기화, 읽기만 (신규) | `name` / `group_id, user_id, role` / `display_name` |
 | `sync_owner` | localOnly (신규) | `account_id`, `is_suspended` |
 | `sync_rejections` | localOnly (신규) | `account_id`, `record_id`, `table_name`, `kind`, `reason`, `data`(거부될 때의 행, JSON). id 는 계정과 항목 id 의 조합 |
-| `cache_current_list` | localOnly (신규) | `group_id`(NULL 이면 이 휴대폰) |
+| `cache_current_list` | localOnly (신규) | `group_id`(NULL 이면 이 휴대폰), `is_lost`(보던 그룹이 사라져 바뀜). id 는 계정 id |
 | `cache_groups`, `cache_group_members` | 삭제 | 3b |
 
 - 새 접두사 `sync_*` 는 동기화 계층의 기기 전용 상태다. `clearServerCache()` 대상이 아니며 `lib/sync` 만 쓴다.
@@ -491,7 +512,7 @@ T1~T16 에는 필요 없다. T17 에만 필요하다. 비밀번호는 대화나 
 | AC18 | 그룹 조회 전환 | `flutter test test/features/groups test_backend/group_repository_test.dart <defs>` 와 `grep -rn -e "cache_groups" -e "cache_group_members" -e "GroupRefresh" lib` | 통과, grep 0건. 도착이 10초를 넘으면 오류가 아니라 안내 1개. 첫 동기화 전 `groups.empty` 0개 |
 | AC19 | 목록 선택 | `flutter test test/features/shopping`: 결정 1의 각 행, 글자를 입력하던 중 그룹이 사라짐, 사라진 그룹에 추가 | 표와 같음. 다른 그룹으로 자동 전환 0회, 입력 글자 유지, 저장 0건 |
 | AC20 | 가져오기 | 같은 명령: 항목 3개(삭제 1개 별도)로 2회 실행, 동시 2회, 중간 예외, 두 그룹, 큐를 버린 뒤 다시, 그룹에서 지운 뒤 다시 | 3, 추가 0, 0(되돌림), 그룹마다 3, 같은 id 3, 되살아남 0. 원본 4행의 모든 값 변화 0 |
-| AC21 | 상태와 접근성 | 같은 명령: 결정 8의 각 상태, 글자 2배(320x568), `labeledTapTargetGuideline`, `androidTapTargetGuideline`, 큐가 3→2→1 로 줄어듦 | 상태별 문구 1개, 넘침 0, 위반 0. 숫자만 바뀔 때 새 안내 0회. 이 휴대폰 목록에서는 상태 줄 0개 |
+| AC21 | 상태와 접근성 | 같은 명령: 결정 8의 각 상태, 글자 2배(320x568), `labeledTapTargetGuideline`, `androidTapTargetGuideline`, 큐가 3→2→1 로 줄어듦 | 상태별 문구 1개, 넘침 0, 위반 0. 숫자만 바뀔 때 새 안내 0회. 이 휴대폰 목록에서는 거부된 변경이 없으면 상태 줄 0개 |
 | AC22 | 로그아웃 경고 | `flutter test test/features/auth`: 보낼 것 0·3, 취소, 버리기, 5초 안에 전송됨 | 0 이면 창 없음. 3 이면 "3개" 표시, 취소하면 세션·큐 유지, 버리면 큐 0. 전송되면 창 없이 로그아웃 |
 | AC23 | 안내 제거 | `grep -rn -e "notShared" -e "공유되지 않아요" lib test integration_test` | 0건 |
 | AC24 | iOS E2E | 전용 시뮬레이터 1대: `flutter test integration_test/sync_flow_test.dart -d <ID> <defs>`. 화면은 A, 같은 프로세스의 두 번째 DB 는 B. 그룹 만들기 → 가져오기 → B 가 체크 → A 화면 확인 → 연결 끊고 추가 → 재연결. 2단계 E2E 6개(실행 7회)도 다시 실행 | 8회 모두 exit 0. B 의 체크가 10초 안에 화면에 보이고, 재연결 뒤 B 의 DB 에 추가 항목 1개 |

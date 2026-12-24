@@ -31,7 +31,16 @@ class AuthNotifier extends _$AuthNotifier {
   Future<AuthFailure?> saveDisplayName(DisplayName name) =>
       _run((repository) => repository.saveDisplayName(name));
 
-  Future<AuthFailure?> signOut() => _run((repository) => repository.signOut());
+  /// `unsent` 가 0 보다 크면 보내지 못한 변경이 남아 로그아웃하지 않았다.
+  Future<({int unsent, AuthFailure? failure})> signOut({
+    bool discardPending = false,
+  }) async {
+    var unsent = 0;
+    final failure = await _run((repository) async {
+      unsent = await repository.signOut(discardPending: discardPending);
+    });
+    return (unsent: unsent, failure: failure);
+  }
 
   Future<AuthFailure?> deleteAccount() =>
       _run((repository) => repository.deleteAccount());

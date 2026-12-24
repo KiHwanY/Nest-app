@@ -28,6 +28,10 @@ final class DriftGroupShoppingRepository
 
   @override
   Future<void> ensureWritable() async {
+    // 세션을 끝내는 중이다. 이제 쓰면 보내지 못하고 지워질 수 있다.
+    if ((await database.sync.watchState().first).isSuspended) {
+      throw const ShoppingListGoneException();
+    }
     final query = database.select(database.syncedGroups)
       ..where((t) => t.id.equals(groupId));
     if (await query.getSingleOrNull() == null) {

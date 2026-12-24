@@ -41,6 +41,7 @@ final class Device {
   TestUser? _user;
 
   TestUser get user => _user!;
+  SupabaseClient get client => _client!;
   SyncEngine get engine => database.sync;
 
   /// 새 계정을 만들어 로그인하고 동기화를 켠다.

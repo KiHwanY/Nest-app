@@ -302,8 +302,13 @@ void main() {
     // 업로드는 같은 계정의 세션이 있어야만 된다.
     await a.add(groupId, '우유');
     await drained(a);
-    expect((await pullAll(a.user.token))['shopping_items'], hasLength(1));
-  });
+    // 전송이 끝나도 동기화 서비스에 반영되기까지 잠깐 걸린다.
+    await pullUntil(
+      a.user.token,
+      (rows) => rows['shopping_items']?.length == 1,
+    );
+    // 안에서 30초씩 두 번 기다릴 수 있어 기본 제한 30초로는 모자란다.
+  }, timeout: const Timeout(Duration(seconds: 90)));
 
   test('비운 직후 주인 기록이 남은 채 꺼져도 다른 계정에 넘어가지 않는다', () async {
     final device = await Device.open();
@@ -314,7 +319,7 @@ void main() {
     await device.waitForGroup(groupId);
     device.isOnline = false;
     await device.add(groupId, '비밀');
-    await device.engine.endSession(discardPending: true);
+    await device.engine.endSession(unsent: UnsentPolicy.discard);
     // 데이터와 큐는 비웠지만 주인 기록을 지우기 전에 앱이 꺼진 상태.
     await device.database.customStatement(
       'INSERT INTO sync_owner (id, account_id, is_suspended) '

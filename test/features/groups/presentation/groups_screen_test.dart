@@ -5,11 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nest/core/router/app_routes.dart';
 import 'package:nest/features/groups/domain/group_repository.dart';
 import 'package:nest/features/groups/presentation/group_messages.dart';
+import 'package:nest/features/shopping/domain/list_directory.dart';
 import 'package:nest/features/shopping/domain/shopping_item_input.dart';
 import 'package:nest/features/shopping/presentation/widgets/shopping_item_tile.dart';
 
 import '../../../support/fake_auth_repository.dart';
 import '../../../support/fake_group_repository.dart';
+import '../../../support/fake_list_directory.dart';
 import '../../../support/fake_shopping_repository.dart';
 import '../../../support/pump_app.dart';
 import 'support.dart';
@@ -20,46 +22,33 @@ void main() {
 
   group('목록의 상태', () {
     testWidgets('처음 받는 동안에는 "그룹 없음" 으로 보이지 않는다', (tester) async {
-      final groups = FakeGroupRepository()..refreshGate = Completer<void>();
+      final groups = FakeGroupRepository(sync: GroupSync.receiving);
       await tester.openGroups(groups);
       expect(find.bySemanticsLabel('그룹 정보를 받는 중'), findsOneWidget);
       expect(key('groups.empty'), findsNothing);
 
-      groups.refreshGate!.complete();
+      groups.sync = GroupSync.ready;
       await settle(tester);
       expect(key('groups.empty'), findsOneWidget);
-      expect(key('groups.notShared'), findsOneWidget);
       expect(key('groups.create'), findsOneWidget);
       expect(key('groups.join'), findsOneWidget);
     });
 
-    testWidgets('한 번도 받지 못했으면 다시 시도할 수 있다', (tester) async {
-      final groups = FakeGroupRepository(server: [home])
-        ..refreshFailure = GroupFailure.offline;
-      await tester.openGroups(groups);
-      expect(find.text('그룹 정보를 아직 받지 못했어요'), findsOneWidget);
-      expect(key('groups.empty'), findsNothing);
-      expect(key('groups.stale'), findsNothing);
-
-      groups.refreshFailure = null;
-      await tester.tapAndSettle('groups.retry');
-      expect(key('groups.item.g1'), findsOneWidget);
-    });
-
-    for (final (failure, text) in [
-      (GroupFailure.offline, '오프라인이에요. 마지막으로 받은 정보예요.'),
-      (GroupFailure.unknown, '새로 받지 못했어요. 마지막으로 받은 정보예요.'),
-    ]) {
-      testWidgets('캐시가 있으면 보여 주고 알린다: ${failure.name}', (tester) async {
-        final groups = FakeGroupRepository(cached: [home, cabin])
-          ..refreshFailure = failure;
+    for (final sync in [GroupSync.offline, GroupSync.failed]) {
+      testWidgets('한 번도 받지 못했으면 다시 시도할 수 있다: ${sync.name}', (tester) async {
+        final groups = FakeGroupRepository(sync: sync);
         await tester.openGroups(groups);
-        expect(find.text(text), findsOneWidget);
-        expect(key('groups.stale'), findsOneWidget);
+        expect(find.text('그룹 정보를 아직 받지 못했어요'), findsOneWidget);
+        expect(key('groups.empty'), findsNothing);
+
+        await tester.tapAndSettle('groups.retry');
+        expect(groups.retries, 1);
+        groups
+          ..server = [home]
+          ..deliver()
+          ..sync = GroupSync.ready;
+        await settle(tester);
         expect(key('groups.item.g1'), findsOneWidget);
-        expect(key('groups.item.g2'), findsOneWidget);
-        expect(key('groups.notShared'), findsOneWidget);
-        expect(key('groups.create'), findsOneWidget);
       });
     }
 
@@ -68,7 +57,6 @@ void main() {
       await tester.openGroups(groups, auth: FakeAuthRepository());
       expect(key('auth.gate'), findsOneWidget);
       expect(key('auth.email'), findsOneWidget);
-      expect(groups.refreshes, 0);
     });
 
     testWidgets('이름이 없으면 이름부터 묻는다', (tester) async {
@@ -90,23 +78,18 @@ void main() {
     expect(key('group.screen'), findsNothing);
   });
 
-  testWidgets('당기거나 앱으로 돌아오면 새로 받는다', (tester) async {
-    final groups = FakeGroupRepository(server: [home]);
-    await tester.openGroups(groups);
-    expect(groups.refreshes, 1);
+  testWidgets('만들거나 참여하거나 장보기를 열면 그 그룹의 목록을 고른다', (tester) async {
+    final directory = FakeListDirectory();
+    await tester.openGroups(FakeGroupRepository(), directory: directory);
+    await tester.tapAndSettle('groups.create');
+    await tester.enterText(key('groupName.field'), '우리집');
+    await tester.tapAndSettle('groupName.submit');
+    expect(directory.selected, [const GroupList('new-0')]);
 
-    await tester.fling(key('groups.item.g1'), const Offset(0, 400), 1000);
-    await settle(tester);
-    expect(groups.refreshes, 2);
-
-    // 상세가 위에 있으면 상세만 새로 받는다.
-    await tester.tapAndSettle('groups.item.g1');
-    expect(groups.refreshes, 3);
-    tester.binding
-      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
-      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await settle(tester);
-    expect(groups.refreshes, 4);
+    directory.selected.clear();
+    await tester.tapAndSettle('group.openShopping');
+    expect(directory.selected, [const GroupList('new-0')]);
+    expect(key('shopping.screen'), findsOneWidget);
   });
 
   testWidgets('시트를 연 채 세션이 끊겨도 닫고 다시 로그인할 수 있다', (tester) async {
@@ -163,45 +146,22 @@ void main() {
       expect(groups.createdIds.toSet(), hasLength(1));
     });
 
-    testWidgets('만들었지만 새로 받지 못하면 목록에서 알린다', (tester) async {
+    testWidgets('만들었지만 아직 도착하지 않았으면 목록에서 알린다', (tester) async {
       final groups = FakeGroupRepository(server: [home]);
       await tester.openGroups(groups);
       await tester.tapAndSettle('groups.create');
-      groups.refreshFailure = GroupFailure.offline;
+      groups.isDelivering = false;
       await tester.enterText(key('groupName.field'), '새집');
       await tester.tapAndSettle('groupName.submit');
       expect(key('groupName.field'), findsNothing);
       expect(key('group.screen'), findsNothing);
       expect(key('groups.notice'), findsOneWidget);
       expect(find.text(GroupFailure.offline.message), findsNothing);
-      expect(key('groups.stale'), findsNothing);
 
-      groups.refreshFailure = null;
-      await tester.fling(key('groups.item.g1'), const Offset(0, 400), 1000);
+      groups.deliver();
       await settle(tester);
       expect(key('groups.notice'), findsNothing);
       expect(key('groups.item.new-0'), findsOneWidget);
-    });
-
-    testWidgets('나중에 시작한 갱신이 먼저 끝났으면 알리지 않는다', (tester) async {
-      final groups = FakeGroupRepository(server: [home]);
-      await tester.openGroups(groups);
-      await tester.tapAndSettle('groups.create');
-      await tester.enterText(key('groupName.field'), '새집');
-      final slow = groups.refreshGate = Completer<void>();
-      await tester.tapAndSettle('groupName.submit');
-      await tester.tapAt(const Offset(200, 20));
-      await settle(tester);
-
-      groups.refreshGate = null;
-      await tester.fling(key('groups.item.g1'), const Offset(0, 400), 1000);
-      await settle(tester);
-      expect(key('groups.item.new-0'), findsOneWidget);
-      slow.completeError(const GroupFailureException(GroupFailure.offline));
-      await settle(tester);
-
-      expect(key('groups.notice'), findsNothing);
-      expect(tester.takeException(), isNull);
     });
 
     testWidgets('처리 중에 시트를 닫으면 이동하지 않는다', (tester) async {
@@ -255,13 +215,6 @@ void main() {
       final groups = FakeGroupRepository();
       await tester.openGroups(groups);
       await tester.tapAndSettle('groups.join');
-      expect(
-        find.descendant(
-          of: find.byType(BottomSheet),
-          matching: key('groups.notShared'),
-        ),
-        findsOneWidget,
-      );
       await tester.enterText(key('join.code'), 'abcd-efgh');
       await tester.tapAndSettle('join.submit');
       expect(groups.calls, ['join ABCDEFGH']);

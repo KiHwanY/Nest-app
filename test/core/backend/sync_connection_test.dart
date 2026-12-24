@@ -20,7 +20,7 @@ void main() {
     });
     await pumpEventQueue();
     // 세션 없이 켜졌다. 지난번에 끝내지 못한 정리가 있으면 여기서 한다.
-    expect(engine.calls, ['end discard=false']);
+    expect(engine.calls, ['end hide']);
 
     engine.calls.clear();
     await server.signInAs('a');
@@ -31,7 +31,7 @@ void main() {
     await server.signInAs('b');
     await server.client.auth.signOut();
     await pumpEventQueue();
-    expect(engine.calls, ['connect b http://sync.test', 'end discard=false']);
+    expect(engine.calls, ['connect b http://sync.test', 'end hide']);
   });
 
   test('연결에 실패하면 간격을 두고 다시 시도하고, 끝내면 멈춘다', () async {
@@ -73,8 +73,11 @@ final class _RecordingEngine implements SyncEngine {
   }
 
   @override
-  Future<bool> endSession({required bool discardPending}) async {
-    calls.add('end discard=$discardPending');
+  Future<bool> endSession({
+    required UnsentPolicy unsent,
+    bool forgetRejections = false,
+  }) async {
+    calls.add('end ${unsent.name}');
     return true;
   }
 

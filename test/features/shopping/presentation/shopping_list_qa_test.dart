@@ -5,11 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nest/app.dart';
-import 'package:nest/features/shopping/data/drift_shopping_repository.dart';
 import 'package:nest/features/shopping/domain/shopping_item.dart';
 import 'package:nest/features/shopping/domain/shopping_item_input.dart';
 import 'package:nest/features/shopping/domain/shopping_repository.dart';
 
+import '../../../support/fake_list_directory.dart';
 import '../../../support/fake_shopping_repository.dart';
 
 /// 추가를 [gate] 가 끝날 때까지 붙잡는다.
@@ -55,9 +55,7 @@ void main() {
   Future<void> pumpApp(WidgetTester tester, ShoppingRepository repository) =>
       tester.pumpWidget(
         ProviderScope(
-          overrides: [
-            shoppingRepositoryProvider.overrideWith((ref) async => repository),
-          ],
+          overrides: [...shoppingOverrides(repository)],
           child: const NestApp(),
         ),
       );

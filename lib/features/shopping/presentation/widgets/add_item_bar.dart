@@ -1,11 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nest/features/shopping/domain/list_directory.dart';
 import 'package:nest/features/shopping/domain/shopping_item_input.dart';
 import 'package:nest/features/shopping/presentation/shopping_list_notifier.dart';
 import 'package:nest/features/shopping/presentation/shopping_messages.dart';
 
 class AddItemBar extends ConsumerStatefulWidget {
-  const new({super.key});
+  const new({required this.list, super.key});
+
+  /// 지금 보이는 목록. 추가를 누른 순간의 목록에 저장한다.
+  final ShoppingListRef list;
 
   @override
   ConsumerState<AddItemBar> createState() => _AddItemBarState();
@@ -37,7 +41,7 @@ class _AddItemBarState extends ConsumerState<AddItemBar> {
 
     _isSaving = true;
     final result = await ref
-        .read(shoppingListProvider.notifier)
+        .read(shoppingListProvider(widget.list).notifier)
         .add(ShoppingItemInput.parse(name: name, quantity: quantity));
     _isSaving = false;
     if (!mounted) return;
