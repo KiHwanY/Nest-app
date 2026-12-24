@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nest/core/db/sync_providers.dart';
 import 'package:nest/core/router/app_routes.dart';
 import 'package:nest/features/shopping/domain/list_directory.dart';
 import 'package:nest/features/shopping/presentation/shopping_list_notifier.dart';
@@ -9,6 +10,7 @@ import 'package:nest/features/shopping/presentation/widgets/add_item_bar.dart';
 import 'package:nest/features/shopping/presentation/widgets/list_switcher.dart';
 import 'package:nest/features/shopping/presentation/widgets/shopping_list_view.dart';
 import 'package:nest/features/shopping/presentation/widgets/status_views.dart';
+import 'package:nest/features/shopping/presentation/widgets/sync_status_bar.dart';
 
 class ShoppingListScreen extends ConsumerWidget {
   const new({super.key});
@@ -53,6 +55,7 @@ class ShoppingListScreen extends ConsumerWidget {
           AsyncData(:final value) => Column(
             children: [
               if (value.isLost) const LostListNotice(),
+              if (value.current is GroupList) const SyncStatusBar(),
               // 목록이 바뀌어도 입력하던 글자가 남도록 같은 위젯을 쓴다.
               AddItemBar(key: const Key('shopping.input'), list: value.current),
               const Divider(height: 1),
@@ -70,18 +73,27 @@ class _Items extends ConsumerWidget {
 
   final ShoppingListRef list;
 
+  bool _isReceiving(WidgetRef ref) =>
+      list is GroupList &&
+      ref.watch(
+        syncStateProvider.select((sync) => sync.value?.hasSynced == false),
+      );
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      switch (ref.watch(shoppingListProvider(list))) {
-        AsyncValue(isLoading: true, hasError: true) ||
-        AsyncLoading() => const ShoppingLoadingView(),
-        AsyncError() => ShoppingErrorView(
-          onRetry: ref.read(shoppingListProvider(list).notifier).retry,
-        ),
-        AsyncData(:final value) => ShoppingListView(
-          key: ValueKey(list),
-          list: list,
-          items: value,
-        ),
-      };
+  Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(
+    shoppingListProvider(list),
+  )) {
+    AsyncValue(isLoading: true, hasError: true) ||
+    AsyncLoading() => const ShoppingLoadingView(),
+    AsyncError() => ShoppingErrorView(
+      onRetry: ref.read(shoppingListProvider(list).notifier).retry,
+    ),
+    // 다 받기 전에는 "살 물건이 없어요" 라고 단정할 수 없다.
+    AsyncData(value: []) when _isReceiving(ref) => const ShoppingLoadingView(),
+    AsyncData(:final value) => ShoppingListView(
+      key: ValueKey(list),
+      list: list,
+      items: value,
+    ),
+  };
 }

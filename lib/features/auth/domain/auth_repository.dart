@@ -30,8 +30,12 @@ abstract interface class AuthRepository {
 
   Future<void> saveDisplayName(DisplayName name);
 
-  /// 이 기기의 세션과 서버 사본을 지운다. 장보기 목록은 남는다.
-  Future<void> signOut();
+  /// 이 기기의 세션과 서버 사본을 지운다. 이 휴대폰의 장보기 목록은 남는다.
+  ///
+  /// 보내지 못한 변경이 있으면 잠시 전송을 기다린다. 그래도 남으면 로그아웃하지
+  /// 않고 남은 수를 돌려준다. 로그아웃했으면 0 이다. [discardPending] 이면 기다리지
+  /// 않고 버린다.
+  Future<int> signOut({bool discardPending = false});
 
   Future<void> deleteAccount();
 }

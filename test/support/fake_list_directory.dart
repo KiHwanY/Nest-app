@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:nest/core/db/sync_providers.dart';
 import 'package:nest/features/shopping/data/drift_list_directory.dart';
 import 'package:nest/features/shopping/data/drift_shopping_repository.dart';
 import 'package:nest/features/shopping/domain/list_directory.dart';
 import 'package:nest/features/shopping/domain/shopping_repository.dart';
+
+import 'fake_sync_engine.dart';
 
 /// 목록의 상태를 시험이 정한다.
 final class FakeListDirectory implements ListDirectory {
@@ -39,9 +42,12 @@ List<Override> shoppingOverrides(
   ShoppingRepository device, {
   FakeListDirectory? directory,
   Map<String, ShoppingRepository> byGroup = const {},
+  FakeSyncEngine? engine,
 }) {
   final lists = directory ?? FakeListDirectory();
+  final sync = engine ?? FakeSyncEngine();
   return [
+    syncEngineProvider.overrideWith((ref) async => sync),
     listDirectoryProvider.overrideWith((ref) async => lists),
     shoppingRepositoryProvider.overrideWith(
       (ref, list) async => switch (list) {

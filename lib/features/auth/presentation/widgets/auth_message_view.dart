@@ -1,10 +1,7 @@
-import 'dart:async';
-
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nest/features/auth/presentation/auth_notifier.dart';
+import 'package:nest/features/auth/presentation/widgets/sign_out_flow.dart';
 
-class AuthMessageView extends ConsumerWidget {
+class AuthMessageView extends StatelessWidget {
   const new({
     required this.message,
     this.onRetry,
@@ -17,7 +14,7 @@ class AuthMessageView extends ConsumerWidget {
   final bool showSignOut;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -33,11 +30,12 @@ class AuthMessageView extends ConsumerWidget {
                 child: const Text('다시 시도'),
               ),
             if (showSignOut)
-              TextButton(
-                key: const Key('account.signOut'),
-                onPressed: () =>
-                    unawaited(ref.read(authProvider.notifier).signOut()),
-                child: const Text('로그아웃'),
+              SignOutAction(
+                builder: (_, onSignOut) => TextButton(
+                  key: const Key('account.signOut'),
+                  onPressed: onSignOut,
+                  child: Text(onSignOut == null ? '로그아웃하는 중…' : '로그아웃'),
+                ),
               ),
           ],
         ),

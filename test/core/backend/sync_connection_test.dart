@@ -73,7 +73,10 @@ final class _RecordingEngine implements SyncEngine {
   }
 
   @override
-  Future<bool> endSession({required bool discardPending}) async {
+  Future<bool> endSession({
+    required bool discardPending,
+    bool forgetRejections = false,
+  }) async {
     calls.add('end discard=$discardPending');
     return true;
   }

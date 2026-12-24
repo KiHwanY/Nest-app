@@ -65,14 +65,29 @@ final class FakeSyncEngine implements SyncEngine {
   @override
   Future<bool> flush(Duration timeout) async {
     calls.add('flush');
+    onFlush?.call();
     return _state.pendingRecords == 0;
   }
 
   @override
-  Future<bool> endSession({required bool discardPending}) async {
-    calls.add('end discard=$discardPending');
+  Future<bool> endSession({
+    required bool discardPending,
+    bool forgetRejections = false,
+  }) async {
+    calls.add('end discard=$discardPending forget=$forgetRejections');
+    if (!discardPending && _state.pendingRecords > 0) return false;
+    state = _state.copyWith(pendingRecords: 0, ownerId: null);
     return true;
   }
+
+  @override
+  Future<void> dismissRejections(Set<String> recordIds) async => rejections = [
+    for (final rejection in _rejections)
+      if (!recordIds.contains(rejection.recordId)) rejection,
+  ];
+
+  /// null 이 아니면 전송을 기다리는 사이에 불린다.
+  void Function()? onFlush;
 }
 
 final class _FakeStore implements LocalStore {

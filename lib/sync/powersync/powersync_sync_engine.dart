@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:nest/sync/local_table_spec.dart';
 import 'package:nest/sync/powersync/backend_authenticator.dart';
+import 'package:nest/sync/powersync/rejection_log.dart';
 import 'package:nest/sync/powersync/upload_queue.dart';
 import 'package:nest/sync/reread_stream.dart';
 import 'package:nest/sync/sync_backend.dart';
@@ -19,6 +19,7 @@ final class PowerSyncSyncEngine implements SyncEngine {
   final PowerSyncDatabase _database;
   final List<LocalTableSpec> _tables;
   final SyncOptions? _options;
+  late final _rejections = RejectionLog(_database);
 
   /// 엔진이 알려 주지 않는 변화(큐 비움, 연결 시작과 끊음)를 알린다.
   final _changes = StreamController<void>.broadcast();
@@ -84,19 +85,22 @@ final class PowerSyncSyncEngine implements SyncEngine {
   Future<void> disconnect() => _exclusive(_disconnect);
 
   @override
-  Future<bool> endSession({required bool discardPending}) =>
-      _exclusive(() async {
-        await _disconnect();
-        final owner = await _readOwner();
-        if (owner != null && !discardPending && await pendingRecords() > 0) {
-          await _writeOwner(owner.accountId, isSuspended: true);
-          _notify();
-          return false;
-        }
-        await _clear();
-        _notify();
-        return true;
-      });
+  Future<bool> endSession({
+    required bool discardPending,
+    bool forgetRejections = false,
+  }) => _exclusive(() async {
+    await _disconnect();
+    final owner = await _readOwner();
+    if (owner != null && !discardPending && await pendingRecords() > 0) {
+      await _writeOwner(owner.accountId, isSuspended: true);
+      _notify();
+      return false;
+    }
+    if (forgetRejections) await _rejections.forgetAll();
+    await _clear();
+    _notify();
+    return true;
+  });
 
   Future<void> _disconnect() async {
     _backend = null;
@@ -171,7 +175,7 @@ final class PowerSyncSyncEngine implements SyncEngine {
 
   @override
   Stream<List<SyncRejection>> watchRejections() => _watch(
-    _readRejections,
+    _rejections.read,
     listEquals,
     {syncRejectionsSpec.name, syncOwnerSpec.name},
   );
@@ -223,22 +227,9 @@ final class PowerSyncSyncEngine implements SyncEngine {
     };
   }
 
-  Future<List<SyncRejection>> _readRejections() async {
-    final rows = await _database.getAll(
-      'SELECT * FROM sync_rejections '
-      'WHERE account_id = (SELECT account_id FROM sync_owner) ORDER BY id',
-    );
-    return [
-      for (final row in rows)
-        SyncRejection(
-          table: row['table_name'] as String,
-          recordId: row['record_id'] as String,
-          kind: MutationKind.values.byName(row['kind'] as String),
-          reason: row['reason'] as String,
-          data: jsonDecode(row['data'] as String) as Map<String, Object?>,
-        ),
-    ];
-  }
+  @override
+  Future<void> dismissRejections(Set<String> recordIds) =>
+      _rejections.dismiss(recordIds);
 
   Future<void> close() async {
     await _exclusive(_disconnect);

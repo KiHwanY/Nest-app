@@ -30,7 +30,7 @@ final class UnavailableAuthRepository implements AuthRepository {
   Future<void> saveDisplayName(DisplayName name) async => throw _failure;
 
   @override
-  Future<void> signOut() async => throw _failure;
+  Future<int> signOut({bool discardPending = false}) async => throw _failure;
 
   @override
   Future<void> deleteAccount() async => throw _failure;

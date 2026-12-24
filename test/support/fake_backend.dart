@@ -32,7 +32,8 @@ final class FakeBackend {
           name: name,
           body: request.body.isEmpty
               ? const {}
-              : jsonDecode(request.body) as Map<String, Object?>,
+              // 인자가 없는 함수는 본문이 null 이다.
+              : jsonDecode(request.body) as Map<String, Object?>? ?? const {},
         ));
         final handler = handlers[name];
         final response = handler == null

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nest/core/db/sync_providers.dart';
 import 'package:nest/core/widgets/single_field_form.dart';
 import 'package:nest/features/auth/domain/auth_repository.dart';
 import 'package:nest/features/auth/domain/email_address.dart';
@@ -50,6 +51,8 @@ class _SignInViewState extends ConsumerState<SignInView> {
         onChangeEmail: () => setState(() => _codeSentTo = null),
       );
     }
+    final sync = ref.watch(syncStateProvider).value;
+    final kept = (sync?.isSuspended ?? false) ? sync!.pendingRecords : 0;
     return SingleFieldForm(
       key: const ValueKey('email'),
       fieldKey: const Key('auth.email'),
@@ -59,11 +62,22 @@ class _SignInViewState extends ConsumerState<SignInView> {
       initialValue: _lastInput,
       keyboardType: TextInputType.emailAddress,
       autofillHints: const [AutofillHints.email],
-      header: Text(
-        widget.expired
-            ? '다시 로그인해 주세요. 장보기 목록은 그대로 있어요.'
-            : '이메일로 받은 6자리 코드로 로그인해요. 로그인하지 않아도 장보기 목록은 '
-                  '계속 쓸 수 있어요.',
+      header: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          Text(
+            widget.expired
+                ? "다시 로그인해 주세요. '이 휴대폰' 장보기 목록은 그대로 있어요."
+                : '이메일로 받은 6자리 코드로 로그인해요. 로그인하지 않아도 장보기 목록은 '
+                      '계속 쓸 수 있어요.',
+          ),
+          if (kept > 0)
+            Text(
+              '다른 계정으로 로그인하면 이전 계정이 보내지 못한 변경 $kept개가 지워져요.',
+              key: const Key('auth.keptChanges'),
+            ),
+        ],
       ),
       onSubmit: _sendCode,
       footerBuilder: (controller) => ListenableBuilder(

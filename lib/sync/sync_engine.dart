@@ -70,9 +70,17 @@ abstract interface class SyncEngine {
   Future<bool> flush(Duration timeout);
 
   /// 계정의 데이터를 비웠으면 true. 보내지 못한 변경이 있는데 [discardPending]
-  /// 이 false 이면 숨긴 채 보관하고 false 를 돌려준다.
-  Future<bool> endSession({required bool discardPending});
+  /// 이 false 이면 숨긴 채 보관하고 false 를 돌려준다. 거부된 항목의 기록은 같은
+  /// 계정이 돌아와 볼 수 있게 남긴다. 계정이 사라졌으면 [forgetRejections] 로 함께
+  /// 지운다.
+  Future<bool> endSession({
+    required bool discardPending,
+    bool forgetRejections = false,
+  });
 
   /// 데이터 주인의 거부된 항목.
   Stream<List<SyncRejection>> watchRejections();
+
+  /// 사용자가 확인한 항목의 기록을 지운다.
+  Future<void> dismissRejections(Set<String> recordIds);
 }

@@ -1,0 +1,112 @@
+import 'dart:async';
+import 'dart:developer' as developer;
+
+import 'package:nest/core/db/sync_providers.dart';
+import 'package:nest/sync/sync_engine.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'sync_notice.g.dart';
+
+/// 한 번에 하나만 보이며, 먼저 적힌 것이 우선이다.
+enum SyncNoticeKind { failed, rejected, receiving, offline, uploading }
+
+/// `count` 는 [SyncNoticeKind.rejected] 이면 거부된 항목 수, 아니면 보낼 항목
+/// 수다.
+typedef SyncNotice = ({SyncNoticeKind kind, int count});
+
+/// 상태 줄에 보일 것. 정상이면 null. 잠깐 끊기거나 금방 끝나는 전송은 보이지
+/// 않는다.
+@riverpod
+class SyncNoticeNotifier extends _$SyncNoticeNotifier {
+  static const _offlineDelay = Duration(seconds: 5);
+  static const _uploadDelay = Duration(seconds: 2);
+
+  final _offline = _Lasting(_offlineDelay);
+  final _uploading = _Lasting(_uploadDelay);
+
+  @override
+  SyncNotice? build() {
+    void update() => state = _read();
+    ref
+      ..listen(syncStateProvider, (_, _) => update())
+      ..listen(syncRejectionsProvider, (_, _) => update())
+      ..onDispose(() {
+        _offline.cancel();
+        _uploading.cancel();
+      });
+    _offline.onElapsed = update;
+    _uploading.onElapsed = update;
+    return _read();
+  }
+
+  SyncNotice? _read() {
+    final sync = ref.read(syncStateProvider).value;
+    final rejected = ref.read(syncRejectionsProvider).value?.length ?? 0;
+    if (sync == null) return null;
+    final pending = sync.pendingRecords;
+    final phase = sync.phase;
+    // 다시 시도하는 동안 잠깐 connecting 이 되어도 이어서 센다.
+    final isOffline = _offline.update(
+      isActive:
+          phase == SyncPhase.offline ||
+          (phase == SyncPhase.connecting && _offline.isActive),
+    );
+    final isUploading = _uploading.update(
+      isActive: phase == SyncPhase.online && pending > 0,
+    );
+    if (phase == SyncPhase.failed) {
+      return (kind: SyncNoticeKind.failed, count: pending);
+    }
+    if (rejected > 0) return (kind: SyncNoticeKind.rejected, count: rejected);
+    if (!sync.hasSynced && !isOffline) {
+      return (kind: SyncNoticeKind.receiving, count: pending);
+    }
+    if (isOffline) return (kind: SyncNoticeKind.offline, count: pending);
+    if (isUploading) return (kind: SyncNoticeKind.uploading, count: pending);
+    return null;
+  }
+
+  Future<void> retry() => _run((engine) => engine.restart());
+
+  Future<void> dismiss(Set<String> recordIds) =>
+      _run((engine) => engine.dismissRejections(recordIds));
+
+  Future<void> _run(Future<void> Function(SyncEngine engine) command) async {
+    try {
+      await command(await ref.read(syncEngineProvider.future));
+    } on Object catch (error) {
+      developer.log('동기화 명령 실패: ${error.runtimeType}', name: 'sync');
+    }
+  }
+}
+
+/// 상태가 [_delay] 동안 이어졌는지 센다.
+final class _Lasting {
+  new(this._delay);
+
+  final Duration _delay;
+  void Function()? onElapsed;
+  Timer? _timer;
+  bool _hasElapsed = false;
+
+  bool get isActive => _hasElapsed || _timer != null;
+
+  bool update({required bool isActive}) {
+    if (!isActive) {
+      cancel();
+    } else if (!this.isActive) {
+      _timer = Timer(_delay, () {
+        _timer = null;
+        _hasElapsed = true;
+        onElapsed?.call();
+      });
+    }
+    return _hasElapsed;
+  }
+
+  void cancel() {
+    _timer?.cancel();
+    _timer = null;
+    _hasElapsed = false;
+  }
+}

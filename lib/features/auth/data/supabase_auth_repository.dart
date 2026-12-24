@@ -16,8 +16,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 part 'supabase_auth_repository.g.dart';
 
 final class SupabaseAuthRepository implements AuthRepository {
-  new(this._client, this._database, {this._timeout = _defaultTimeout})
-    : _status = _toStatus(_client.auth.currentSession, null) {
+  new(
+    this._client,
+    this._database, {
+    this._timeout = _defaultTimeout,
+    this._flushTimeout = _defaultFlushTimeout,
+  }) : _status = _toStatus(_client.auth.currentSession, null) {
     _subscription = _client.auth.onAuthStateChange.listen(
       (state) => _update(_toStatus(state.session, state.signOutReason)),
       // 오프라인에서 토큰 갱신이 실패해도 오류가 온다. 세션은 그대로다.
@@ -27,10 +31,12 @@ final class SupabaseAuthRepository implements AuthRepository {
   }
 
   static const _defaultTimeout = Duration(seconds: 10);
+  static const _defaultFlushTimeout = Duration(seconds: 5);
 
   final SupabaseClient _client;
   final AppDatabase _database;
   final Duration _timeout;
+  final Duration _flushTimeout;
   final StreamController<AuthStatus> _changes = StreamController.broadcast();
   late final StreamSubscription<AuthState> _subscription;
   AuthStatus _status;
@@ -101,7 +107,7 @@ final class SupabaseAuthRepository implements AuthRepository {
           // 기본 재시도를 기다리면 오프라인 안내가 몇 초 늦어진다.
           .retry(enabled: false),
     );
-    if (row case {'deleted_at': final String _}) return await signOut();
+    if (row case {'deleted_at': final String _}) return await _leaveDeleted();
     if (row case {'display_name': final String name}) await _cache(id, name);
   }
 
@@ -114,7 +120,29 @@ final class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signOut() async {
+  Future<int> signOut({bool discardPending = false}) async {
+    final sync = _database.sync;
+    if (!discardPending && await sync.pendingRecords() > 0) {
+      await sync.flush(_flushTimeout);
+      final unsent = await sync.pendingRecords();
+      if (unsent > 0) return unsent;
+    }
+    // 세션보다 먼저 비운다. 중간에 꺼져도 로그인한 채라 다시 받으면 된다.
+    await sync.endSession(discardPending: true);
+    await _removeSession();
+    return 0;
+  }
+
+  /// 서버에서 사라진 계정의 것은 보낼 곳도, 다시 볼 사람도 없다.
+  Future<void> _leaveDeleted() async {
+    await _database.sync.endSession(
+      discardPending: true,
+      forgetRejections: true,
+    );
+    await _removeSession();
+  }
+
+  Future<void> _removeSession() async {
     try {
       // 기기의 세션을 먼저 지우고 서버에 알린다. 서버에 닿지 않아도 된다.
       await _client.auth.signOut().timeout(_timeout);
@@ -127,7 +155,7 @@ final class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<void> deleteAccount() async {
     await _rpc('delete_account');
-    await signOut();
+    await _leaveDeleted();
   }
 
   Future<void> _rpc(String name, [Map<String, Object?>? params]) async {
@@ -136,8 +164,9 @@ final class SupabaseAuthRepository implements AuthRepository {
     } on PostgrestException catch (error) {
       // 이 계정은 이미 지워졌다. 삭제 응답을 받지 못해 다시 시도한 경우도 같다.
       if (error.message == 'not_authenticated') {
-        await signOut();
         if (name == 'delete_account') return;
+        // 보내지 못한 변경은 버리지 않고 동기화 계층이 보관한다.
+        await _removeSession();
       }
       throw toAuthFailure(error);
     } on Object catch (error) {

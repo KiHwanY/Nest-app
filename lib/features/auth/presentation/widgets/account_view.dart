@@ -1,21 +1,20 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nest/core/widgets/pop_if_current.dart';
 import 'package:nest/core/widgets/single_field_form.dart';
-import 'package:nest/features/auth/presentation/auth_notifier.dart';
 import 'package:nest/features/auth/presentation/widgets/delete_account_dialog.dart';
 import 'package:nest/features/auth/presentation/widgets/display_name_form.dart';
+import 'package:nest/features/auth/presentation/widgets/sign_out_flow.dart';
 
-class AccountView extends ConsumerWidget {
+class AccountView extends StatelessWidget {
   const new({required this.name, required this.email, super.key});
 
   final String name;
   final String email;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return ListView(
       children: [
         ListTile(
@@ -27,12 +26,16 @@ class AccountView extends ConsumerWidget {
           onTap: () => unawaited(_editName(context)),
         ),
         const Divider(),
-        ListTile(
-          key: const Key('account.signOut'),
-          leading: const Icon(Icons.logout),
-          title: const Text('로그아웃'),
-          subtitle: const Text('이 기기의 장보기 목록은 남아요'),
-          onTap: () => unawaited(ref.read(authProvider.notifier).signOut()),
+        SignOutAction(
+          builder: (_, onSignOut) => ListTile(
+            key: const Key('account.signOut'),
+            leading: const Icon(Icons.logout),
+            title: const Text('로그아웃'),
+            subtitle: Text(
+              onSignOut == null ? '로그아웃하는 중이에요…' : "'이 휴대폰' 장보기 목록은 남아요",
+            ),
+            onTap: onSignOut,
+          ),
         ),
         ListTile(
           key: const Key('account.delete'),

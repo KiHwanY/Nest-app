@@ -341,6 +341,27 @@ void main() {
     expect(await rows('sync_rejections'), hasLength(2));
   });
 
+  test('확인한 거부는 내 것만 지워지고, 계정이 사라지면 남은 것도 지운다', () async {
+    Future<void> reject(String account, String record) => run(
+      'INSERT INTO sync_rejections '
+      '(id, account_id, record_id, table_name, kind, reason, data) VALUES '
+      "('$account/$record', '$account', '$record', 'notes', 'put', 'x', '{}')",
+    );
+    await store.sync.connect(backend());
+    await reject('a', '1');
+    await reject('a', '2');
+    await reject('b', '1');
+
+    await store.sync.dismissRejections({'1'});
+    expect(
+      (await rows('sync_rejections')).map((row) => row['id']),
+      unorderedEquals(['a/2', 'b/1']),
+    );
+
+    await store.sync.endSession(discardPending: true, forgetRejections: true);
+    expect((await rows('sync_rejections')).map((row) => row['id']), ['b/1']);
+  });
+
   test('연결에 실패한 뒤 같은 계정으로 다시 연결할 수 있다', () async {
     final server = backend()..isEndpointBroken = true;
     await expectLater(store.sync.connect(server), throwsStateError);
