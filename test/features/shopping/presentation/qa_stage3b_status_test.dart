@@ -77,4 +77,43 @@ void main() {
       semantics.dispose();
     });
   }
+
+  testWidgets('작은 화면 2배 글자: 내보내진 뒤 이 휴대폰 목록의 안내와 거부 줄', (tester) async {
+    final semantics = tester.ensureSemantics();
+    tester.view
+      ..physicalSize = const Size(640, 1136)
+      ..devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: shoppingOverrides(
+          FakeShoppingRepository(),
+          engine: FakeSyncEngine()
+            ..rejections = const [
+              SyncRejection(
+                table: 'shopping_items',
+                recordId: '1',
+                kind: MutationKind.put,
+                reason: 'not_allowed',
+                data: {'name': '우유'},
+              ),
+            ],
+          directory: FakeListDirectory(
+            const ShoppingLists(current: DeviceList(), isLost: true),
+          ),
+        ),
+        child: const NestApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('shopping.lost.dismiss')), findsOneWidget);
+    expect(find.text('보내지 못한 변경 1개'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    semantics.dispose();
+  });
 }

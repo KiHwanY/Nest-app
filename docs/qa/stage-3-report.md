@@ -109,7 +109,9 @@
 
 ### 결론
 
-**병합 전에 고칠 것 2건.** AC 대상 10개 중 통과 8 / 실패 1(AC25) / PR 대기 1(AC28). AC 표 밖에서 결함 1건(D2)을 화면에서 재현했다.
+**병합해도 된다(AC28 은 PR 에서 확인).** 첫 검증(`9e21bbc`)의 차단 2건(D1, D2)은 `a61d510` 에서 고쳐졌고 12:32 ~ 12:38 에 다시 확인했다. AC 대상 10개 중 통과 9 / 실패 0 / PR 대기 1(AC28).
+
+아래 AC 표의 출력과 통합 시험 표는 첫 검증 값이고, 다시 실행한 것은 "재확인" 에 적었다.
 
 ### AC 별 결과
 
@@ -125,7 +127,7 @@
 | AC21 상태와 접근성 | 통과 | 위 실행의 `sync_status_test.dart`. 320x568·글자 2배는 기존 시험이 "문제" 상태만 봐서 5개 상태를 추가로 확인: 상태별 문구 1개, 넘침 0, 탭 크기·라벨 위반 0 |
 | AC22 로그아웃 경고 | 통과 | `flutter test test/features/auth` → 56개 통과. 실서버 추가 시험: 오프라인 3개 → 5초 넘게 기다린 뒤 3 반환(세션·큐 유지, 이어서 쓰기 가능) → 버리면 큐 0, 서버 0행. 1초 뒤 연결되면 0 반환하고 서버에 1행. 창의 "3개" 문구는 가짜 저장소 화면 시험, "1개" 는 시뮬레이터 `qa_offline_session` |
 | AC23 안내 제거 | 통과 | `grep` (`notShared`, `NotShared`, `공유되지 않아요`) `lib test integration_test` 0건 |
-| AC25 비밀값·계층·크기 | **실패** | 아래 D1. 비밀값 `git grep` 0건, `git ls-files 'dart_defines*' '*.env*'` 0개, `flutter test test/architecture` 통과(`main` 과 차이 0)는 통과. 250줄 조건만 실패 |
+| AC25 비밀값·계층·크기 | 통과(재확인) | 처음에는 D1 로 실패. 수정 뒤 `git grep` 0건, `git ls-files` 0개, `flutter test test/architecture` 통과, 생성 파일을 뺀 `lib` 최대 225줄 |
 | AC28 CI | PR 대기 | 이번에 확인하지 않음 |
 
 전체: `flutter test test test_backend <defs>` → 추가 전 348개, 추가 뒤 359개 모두 통과.
@@ -151,17 +153,37 @@
 
 수명 주기는 두 번 모두 `inactive → hidden → paused → hidden → inactive → resumed` 였다. 시뮬레이터에서 각 1회이며 실제 기기는 아니다. 호스트 스크립트가 있어야 도는 시험이라 저장소에는 넣지 않았다.
 
-### 결함
+### 재확인 (`a61d510`, 2026-12-24 12:32 ~ 12:38)
 
-#### D1 [차단] `supabase_auth_repository.dart` 가 266줄이다 (AC25)
+| 대상 | 결과 |
+| --- | --- |
+| 분석·포맷 | `flutter analyze` → `No issues found!`, 포맷 변경 0 |
+| AC2 | `flutter test` → 297개 통과 |
+| AC21 (바뀐 기대값: 이 휴대폰 목록은 거부된 변경이 없으면 상태 줄 0개) | `flutter test test/features/shopping` → 84개 통과. 320x568·글자 2배에서 "내보냄 안내 + 거부 줄 + 입력칸" 조합을 더해 넘침 0, 탭 크기·라벨 위반 0 |
+| AC22 | `flutter test test/features/auth` → 56개 통과 |
+| AC23, AC25 | 0건, 통과 |
+| 전체(실서버 포함) | `flutter test test test_backend <defs>` → 361개 통과 |
+| 시뮬레이터 | `qa_removed_member`, `qa_offline_session`, `group_flow` 각 1개 통과 |
 
-- `wc -l lib/features/auth/data/supabase_auth_repository.dart` → 266. `main` 은 203줄이었다. 생성 파일을 뺀 `lib` 에서 250줄을 넘는 파일은 이것뿐이다.
+`qa_stage3a_test.dart` 의 한 시험은 제한 시간만 30초에서 90초로 늘었다. 안에서 30초씩 두 번 기다릴 수 있는 시험이라 타당하고, 검사 내용은 그대로다.
+
+### 결함(첫 검증에서 찾음, 모두 해결)
+
+#### D1 [차단 → 해결] `supabase_auth_repository.dart` 가 266줄이다 (AC25)
+
+- 해결 확인: 캐시 부분을 `profile_cache.dart` 로 나눠 225줄과 65줄이 됐다. 로그아웃·이름 저장 시험이 통과한다.
+
+- 고치기 전 `wc -l lib/features/auth/data/supabase_auth_repository.dart` → 266. `main` 은 203줄이었다. 생성 파일을 뺀 `lib` 에서 250줄을 넘는 파일은 이것뿐이다.
 - AC25 의 기대값은 "모두 250줄 이하" 다.
 
-#### D2 [차단] 내보내진 사람은 거부된 변경을 볼 수 없다
+#### D2 [차단 → 해결] 내보내진 사람은 거부된 변경을 볼 수 없다
+
+- 해결 확인: 이 휴대폰 목록에도 거부된 변경이 있을 때 상태 줄 한 줄이 보인다. 아래 재현 절차를 담은 `integration_test/qa_removed_member_test.dart` 가 `거부 기록 1건, 상태 줄 1개, 목록 고르기 0개` 로 통과했다(고치기 전에는 상태 줄 0개로 실패). 임시 변형 시험으로 [보기] → "'이 휴대폰' 목록에 담기" 까지 눌러, "오프라인 우유" 가 이 휴대폰 목록에 생기고 상태 줄이 사라지는 것도 확인했다.
+- 세션이 끊겨 숨긴 동안에는 거부 기록이 보이지 않는다(`powersync_sync_engine_test.dart`).
+- 설계 문서의 "구현하며 바꾼 것(3b)" 과 AC21 기대값에 반영됐다.
 
 - 설계 결정 4는 "내보내진 사람이 오프라인에서 적은 내용이 말없이 사라지지 않게" 거부 목록과 "이 휴대폰 목록에 담기" 를 둔다.
-- 실제로는 내보내지는 순간 화면이 이 휴대폰 목록으로 바뀌고(결정 1), 상태 줄은 그룹 목록에서만 그려진다(결정 8, `shopping_list_screen.dart` 의 `if (value.current is GroupList) const SyncStatusBar()`). 거부 목록을 여는 곳은 상태 줄뿐이다.
+- 고치기 전에는 내보내지는 순간 화면이 이 휴대폰 목록으로 바뀌고(결정 1), 상태 줄은 그룹 목록에서만 그려진다(결정 8, `shopping_list_screen.dart` 의 `if (value.current is GroupList) const SyncStatusBar()`). 거부 목록을 여는 곳은 상태 줄뿐이다.
 - 그룹이 하나뿐이면 목록 고르기도 없어져 **볼 방법이 전혀 없다.** 다른 그룹이 있으면 직접 그 그룹으로 바꿔야 보이며, 바꾸라는 안내는 없다.
 
 재현(실서버, 시뮬레이터의 실제 앱 화면):
@@ -202,6 +224,6 @@
 ### 추가한 테스트
 
 - `test_backend/sync/qa_stage3b_test.dart` (6개): 앱의 인증 저장소·연결 코드·목록 고르기·그룹 장보기를 함께 써서 내보내기, 오프라인 로그아웃, 5초 안 전송, 계정 전환
-- `test/features/shopping/presentation/qa_stage3b_status_test.dart` (5개): 상태 5가지의 320x568·글자 2배
+- `test/features/shopping/presentation/qa_stage3b_status_test.dart` (6개): 상태 5가지와 내보내진 뒤 화면의 320x568·글자 2배
 
-D2 를 재현한 화면 시험은 실패하는 채로 두지 않으려고 저장소에서 뺐다. 고친 뒤 위 재현 절차를 시험으로 더하는 것이 좋다.
+D2 를 재현한 화면 시험은 고친 뒤 개발자가 `integration_test/qa_removed_member_test.dart` 로 저장소에 넣었다.
