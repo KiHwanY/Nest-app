@@ -531,7 +531,7 @@ T1~T16 에는 필요 없다. T17 에만 필요하다. 비밀번호는 대화나 
 | AC26 | 메일 템플릿(E1) | 스택을 켠 채 `supabase/templates/code.html` 을 지웠다 다시 만들고 `tool/reset_backend.sh`, `flutter test test_backend/login_test.dart <defs>` | 스크립트 exit 0, 테스트 통과 |
 | AC27 | 2단계의 AC27(실제 메일 + 개발 프로젝트) | [stage-2](stage-2.md) 의 방법 그대로 | 같은 기대값. 시점은 Q1 |
 | AC28 | CI | PR 3개의 GitHub Actions | 두 job success, 저장소 비밀값 사용 0, `backend` job 15분 이내 |
-| AC29 | 개발 서버 (**조건부**: 사용자 준비물) | 휴대폰이나 시뮬레이터 2대에서 `dart_defines.dev.json` 으로 로그인. 한쪽을 비행기 모드로 두고 추가 → 해제. 로그인하지 않은 토큰과 C 로 AC5 의 항목을 수동 확인 | 상대 화면에 10초 안에 표시, C 에게 0행. 준비물이 없으면 **미검증**으로 표시 |
+| AC29 | 개발 서버 (**조건부**: 사용자 준비물) | 휴대폰이나 시뮬레이터 2대에서 `dart_defines.dev.json` 으로 로그인. 한쪽을 비행기 모드로 두고 추가 → 해제. 틀린 토큰과 C 의 동기화 범위는 `POWERSYNC_URL` 을 채운 뒤 `tool/check_dev_project.dart` 를 다시 실행해 확인 | 상대 화면에 10초 안에 표시, C 에게 0행. 준비물이 없으면 **미검증**으로 표시 |
 
 화면 상태의 재실행 범위: 3a 는 AC1~AC17, AC25, AC26, AC28. 3b 는 AC1, AC2, AC15, AC18, AC19, AC21~AC23, AC25, AC28. 3c 는 전체.
 
