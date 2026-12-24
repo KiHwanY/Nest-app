@@ -8,6 +8,7 @@ import 'package:nest/core/ids/id_generator.dart';
 import 'package:nest/core/time/clock.dart';
 import 'package:nest/features/shopping/data/drift_shopping_repository.dart';
 import 'package:nest/features/shopping/domain/shopping_item_input.dart';
+import 'package:nest/features/shopping/presentation/widgets/shopping_item_tile.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../test_backend/support/backend.dart';
@@ -123,12 +124,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tapWhenFound('shopping.assignee.${b.user.id}');
     await tester.tapWhenFound('shopping.edit.save');
-    await tester.pumpUntilFound(find.text('담당 아빠'));
+    await tester.pumpUntilFound(find.text('아빠가 살게요'));
     await tester.tap(find.text('물건 ${_total - 2}'));
     await tester.pumpAndSettle();
     await tester.tapWhenFound('shopping.assignee.${c.user.id}');
     await tester.tapWhenFound('shopping.edit.save');
-    await tester.pumpUntilFound(find.textContaining('담당 가나다'));
+    await tester.pumpUntilFound(
+      find.descendant(
+        of: find.byType(ShoppingItemTile),
+        matching: find.textContaining('가나다'),
+      ),
+    );
     await shot('assigned');
     await b.waitUntil(
       () async =>
@@ -141,7 +147,7 @@ void main() {
       params: {'group_id': groupId, 'user_id': b.user.id},
     );
     final cleared = await elapsedUntil(
-      () => find.text('담당 아빠').evaluate().isEmpty,
+      () => find.text('아빠가 살게요').evaluate().isEmpty,
     );
     debugPrint('QA 내보낸 뒤 담당자 표시가 사라지기까지 ${cleared}ms');
     await shot('cleared');

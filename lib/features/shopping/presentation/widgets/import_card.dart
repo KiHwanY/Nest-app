@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nest/core/theme/nest_colors.dart';
 import 'package:nest/features/shopping/presentation/device_import_notifier.dart';
 
 /// 이 휴대폰 목록을 그룹으로 복사할지 묻는다.
@@ -30,13 +31,21 @@ class ImportCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Card(
       key: const Key('shopping.import'),
-      margin: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 14),
+      color: NestColors.sign,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: NestColors.honey, width: 2),
+      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text("이 휴대폰의 물건 $count개를 '$groupName'에 추가할까요?"),
+            Text(
+              "이 휴대폰의 물건 $count개를 '$groupName'에 추가할까요?",
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             Text(
               '구성원 모두에게 보여요. 이 휴대폰 목록은 그대로 남아요.',
               style: Theme.of(context).textTheme.bodySmall,

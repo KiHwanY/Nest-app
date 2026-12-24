@@ -10,6 +10,7 @@ import '../../../support/fake_device_list_importer.dart';
 import '../../../support/fake_list_directory.dart';
 import '../../../support/fake_shopping_repository.dart';
 import '../../../support/fake_sync_engine.dart';
+import '../../../support/pump_app.dart';
 
 const GroupListOption _home = GroupListOption(
   groupId: 'g1',
@@ -70,7 +71,7 @@ void main() {
     testWidgets('목록과 체크박스 라벨에 이름을 보인다', (tester) async {
       final semantics = tester.ensureSemantics();
       await open(tester);
-      expect(find.text('담당 엄마'), findsOneWidget);
+      expect(find.text('엄마가 살게요'), findsOneWidget);
       expect(
         tester.widget<Checkbox>(find.byType(Checkbox)).semanticLabel,
         '우유, 2개, 담당 엄마',
@@ -84,7 +85,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(_key('shopping.assignee.b'));
       await save(tester);
-      expect(find.text('담당 아빠'), findsOneWidget);
+      expect(find.text('아빠가 살게요'), findsOneWidget);
 
       await tester.tap(find.text('우유'));
       await tester.pumpAndSettle();
@@ -228,7 +229,7 @@ void main() {
       );
       await open(tester);
       final position = tester
-          .state<ScrollableState>(find.byType(Scrollable).last)
+          .state<ScrollableState>(shoppingScrollable)
           .position;
       Future<void> scrollTo(double offset) async {
         position.jumpTo(offset);
@@ -287,8 +288,9 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('우유'),
       100,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: shoppingScrollable,
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('우유'));
     await tester.pumpAndSettle();
     expect(_key('shopping.assignee.b'), findsOneWidget);

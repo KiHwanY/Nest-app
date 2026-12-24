@@ -10,6 +10,7 @@ import '../../../support/fake_device_list_importer.dart';
 import '../../../support/fake_list_directory.dart';
 import '../../../support/fake_shopping_repository.dart';
 import '../../../support/fake_sync_engine.dart';
+import '../../../support/pump_app.dart';
 
 /// 3c QA: 정원이 찬 그룹(20명, 이름 20자)과 긴 그룹 이름을 작은 화면에서 본다.
 void main() {
@@ -70,8 +71,9 @@ void main() {
       await tester.scrollUntilVisible(
         find.text('우유'),
         100,
-        scrollable: find.byType(Scrollable).last,
+        scrollable: shoppingScrollable,
       );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('우유'));
       await tester.pumpAndSettle();
       await check();

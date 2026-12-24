@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nest/core/theme/nest_colors.dart';
 import 'package:nest/features/auth/domain/auth_status.dart';
 import 'package:nest/features/auth/presentation/auth_notifier.dart';
 import 'package:nest/features/auth/presentation/widgets/auth_message_view.dart';
@@ -63,7 +64,11 @@ class SignedInGate extends ConsumerWidget {
 
   Widget _page(Widget child) => Scaffold(
     key: const Key('auth.gate'),
-    appBar: AppBar(title: Text(title)),
+    appBar: AppBar(
+      title: Text(title),
+      backgroundColor: NestColors.dawn,
+      foregroundColor: NestColors.onDawn,
+    ),
     body: SafeArea(child: child),
   );
 }

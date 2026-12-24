@@ -4,12 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nest/core/router/app_routes.dart';
+import 'package:nest/core/theme/nest_colors.dart';
+import 'package:nest/core/widgets/nest_art.dart';
 import 'package:nest/core/widgets/single_field_form.dart';
 import 'package:nest/features/groups/domain/group.dart';
 import 'package:nest/features/groups/presentation/groups_notifier.dart';
 import 'package:nest/features/groups/presentation/widgets/confirm_dialog.dart';
 import 'package:nest/features/groups/presentation/widgets/group_name_form.dart';
 import 'package:nest/features/groups/presentation/widgets/groups_body.dart';
+import 'package:nest/features/groups/presentation/widgets/house_scene.dart';
 import 'package:nest/features/groups/presentation/widgets/invite_card.dart';
 import 'package:nest/features/groups/presentation/widgets/member_tile.dart';
 
@@ -30,6 +33,7 @@ class GroupScreen extends ConsumerStatefulWidget {
 }
 
 class _GroupScreenState extends ConsumerState<GroupScreen> {
+  final _inviteCard = GlobalKey<InviteCardState>();
   Invite? _invite;
 
   GroupsNotifier get _notifier =>
@@ -90,6 +94,19 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
     if (isDone && mounted) context.go(AppRoutes.groups);
   }
 
+  void _inviteFromHouse() {
+    final card = _inviteCard.currentState;
+    if (card == null) return;
+    Scrollable.ensureVisible(
+      card.context,
+      alignment: .5,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 300),
+    );
+    unawaited(card.show());
+  }
+
   Future<void> _openShopping() async {
     await widget.onOpenShopping(widget.groupId);
     if (mounted) context.go(AppRoutes.home);
@@ -101,6 +118,8 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
     return Scaffold(
       key: const Key('group.screen'),
       appBar: AppBar(
+        backgroundColor: NestColors.dusk,
+        foregroundColor: Colors.white,
         title: Text(group?.name ?? '그룹'),
         actions: [
           if (group != null && group.myRole == GroupRole.owner)
@@ -120,6 +139,14 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
       body: SafeArea(
         child: GroupsBody(
           userId: widget.userId,
+          scene: group == null
+              ? null
+              : HouseScene(
+                  members: group.members,
+                  onInvite: group.myRole == GroupRole.owner
+                      ? _inviteFromHouse
+                      : null,
+                ),
           builder: (groups) => switch (_find(groups)) {
             null => const [_Gone()],
             final group => _details(group),
@@ -133,29 +160,28 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
     final isOwner = group.myRole == GroupRole.owner;
     final error = Theme.of(context).colorScheme.error;
     return [
-      ListTile(
-        key: const Key('group.openShopping'),
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.shopping_cart_outlined),
-        title: const Text('장보기 열기'),
-        subtitle: Text("'${group.name}' 장보기를 함께 써요"),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => unawaited(_openShopping()),
-      ),
       if (isOwner) ...[
-        const SizedBox(height: 8),
         InviteCard(
+          key: _inviteCard,
           userId: widget.userId,
           groupId: group.id,
           invite: _invite,
           onChanged: (invite) => setState(() => _invite = invite),
         ),
+        const SizedBox(height: 20),
       ],
+      FilledButton.icon(
+        key: const Key('group.openShopping'),
+        onPressed: () => unawaited(_openShopping()),
+        icon: const Icon(Icons.shopping_basket),
+        label: const Text('장보러 가기'),
+      ),
       const SizedBox(height: 24),
       Text(
         '구성원 ${group.members.length}명',
-        style: Theme.of(context).textTheme.titleMedium,
+        style: Theme.of(context).textTheme.titleLarge,
       ),
+      const SizedBox(height: 10),
       for (final member in group.members)
         MemberTile(
           member: member,
@@ -193,6 +219,7 @@ class _Gone extends StatelessWidget {
     child: Column(
       spacing: 16,
       children: [
+        NestArt.scene(NestScene.cottage, height: 120),
         const Text(
           '이 그룹을 볼 수 없어요. 나갔거나 삭제된 그룹이에요.',
           textAlign: TextAlign.center,
