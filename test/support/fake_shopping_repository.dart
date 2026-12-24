@@ -1,11 +1,12 @@
 import 'dart:async';
 
+import 'package:nest/features/shopping/domain/group_shopping_repository.dart';
 import 'package:nest/features/shopping/domain/shopping_item.dart';
 import 'package:nest/features/shopping/domain/shopping_item_input.dart';
 import 'package:nest/features/shopping/domain/shopping_repository.dart';
 
 /// 메모리에만 저장하는 Repository. 실제 DB 처럼 쓰기 결과를 스트림으로 알린다.
-final class FakeShoppingRepository implements ShoppingRepository {
+final class FakeShoppingRepository implements GroupShoppingRepository {
   new({List<ShoppingItem> items = const [], this.emitDelay = Duration.zero})
     : _items = [...items];
 
@@ -67,14 +68,37 @@ final class FakeShoppingRepository implements ShoppingRepository {
   }
 
   @override
-  Future<void> edit(String id, ShoppingItemInput input) async => _replace(
-    id,
-    (item) => item.copyWith(name: input.name, quantity: input.quantity),
-  );
+  Future<void> edit(
+    String id,
+    ShoppingItemInput input, {
+    ShoppingItem? base,
+    AssigneeChange? assignee,
+  }) async {
+    _replace(
+      id,
+      (item) => item.copyWith(
+        name: input.name == base?.name ? item.name : input.name,
+        quantity: base != null && input.quantity == base.quantity
+            ? item.quantity
+            : input.quantity,
+        assigneeId: assignee == null ? item.assigneeId : assignee.userId,
+      ),
+    );
+    if (assignee != null) assigned.add((id, assignee.userId));
+  }
 
   @override
   Future<void> setChecked(String id, {required bool checked}) async =>
       _replace(id, (item) => item.copyWith(checkedAt: checked ? _time : null));
+
+  /// 담당자를 바꾼 호출. (항목 id, 사용자 id)
+  final List<(String, String?)> assigned = [];
+
+  @override
+  Future<void> setAssignee(String id, String? userId) async {
+    _replace(id, (item) => item.copyWith(assigneeId: userId));
+    assigned.add((id, userId));
+  }
 
   @override
   Future<void> softDelete(Set<String> ids) async {

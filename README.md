@@ -40,7 +40,7 @@ flutter test test_backend --dart-define-from-file=dart_defines.local.json
 시뮬레이터 E2E 는 앱을 지웠다 설치하므로 전용 시뮬레이터에서 파일별로 실행합니다.
 
 ```bash
-flutter test integration_test/group_flow_test.dart -d <기기 ID> --dart-define-from-file=dart_defines.local.json
+flutter test integration_test/sync_flow_test.dart -d <기기 ID> --dart-define-from-file=dart_defines.local.json
 ```
 
 ## 진행 상황
@@ -52,8 +52,9 @@ flutter test integration_test/group_flow_test.dart -d <기기 ID> --dart-define-
 | 2a | 이메일 코드 로그인, 이름·로그아웃·계정 삭제, 서버 권한 규칙(그룹·구성원·초대 RPC) | 완료 (병합됨) |
 | 2b | 그룹 생성·초대·구성원 관리 화면 | 완료 (병합됨) |
 | 3a | 동기화 서버·엔진, 충돌 규칙, 두 기기 자동 시험 (화면 변화 없음) | 완료 (병합됨) |
-| 3b | 그룹 장보기 화면, 동기화 상태 표시, 로그아웃 처리 | 완료 |
-| 3c | 담당자, 이 휴대폰 목록 가져오기, 개발 서버 확인 | 다음 |
+| 3b | 그룹 장보기 화면, 동기화 상태 표시, 로그아웃 처리 | 완료 (병합됨) |
+| 3c | 담당자, 이 휴대폰 목록 가져오기, 개발 서버 확인 | 진행 중 |
+| 디자인 | [동네 시장과 우리집](docs/stages/design-market.md): 테마, 그림, 움직임 | 진행 중 |
 
 지금 동작하는 것:
 
@@ -64,6 +65,8 @@ flutter test integration_test/group_flow_test.dart -d <기기 ID> --dart-define-
 - 그룹 정보는 오프라인에서도 마지막으로 받은 내용을 볼 수 있습니다. 그룹을 바꾸는 일은 인터넷이 필요합니다.
 - 그룹 장보기 목록을 구성원끼리 자동으로 공유합니다. 오프라인에서 쓴 내용은 다시 연결되면 올라가고, 상태는 목록 위에 한 줄로 보입니다.
 - 화면 제목을 눌러 그룹 목록과 "이 휴대폰" 목록을 오갑니다. "이 휴대폰" 목록은 공유되지 않으며, 로그아웃해도 남습니다.
+- "이 휴대폰" 목록의 물건을 그룹 목록에 복사할 수 있습니다. 원본은 남고, 여러 번 해도 겹치지 않습니다.
+- 그룹 장보기의 물건마다 담당자를 정할 수 있습니다. 그 사람이 그룹에서 나가면 비워집니다.
 - 보내지 못한 변경이 있으면 로그아웃하기 전에 먼저 보내고, 남으면 버릴지 묻습니다.
 
 아직 확인하지 못한 것: 실제 메일 발송(개발용 Supabase 프로젝트와 도메인 필요), Android(SDK 필요). 둘 다 준비되면 별도 PR 로 확인합니다.

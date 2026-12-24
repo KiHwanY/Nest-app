@@ -27,6 +27,14 @@ abstract class GroupListOption with _$GroupListOption {
     /// 이름순.
     required List<ListMember> members,
   }) = _GroupListOption;
+
+  const new _();
+
+  /// 지금 구성원이 아니면 null.
+  String? nameOf(String? userId) => members
+      .where((member) => member.userId == userId)
+      .firstOrNull
+      ?.displayName;
 }
 
 @freezed

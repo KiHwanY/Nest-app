@@ -2,8 +2,7 @@ import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'package:nest/core/db/sync_providers.dart';
-import 'package:nest/features/shopping/data/drift_shopping_repository.dart';
-import 'package:nest/features/shopping/domain/list_directory.dart';
+import 'package:nest/features/shopping/data/drift_device_list_importer.dart';
 import 'package:nest/features/shopping/domain/shopping_item_input.dart';
 import 'package:nest/sync/sync_engine.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -82,10 +81,8 @@ class SyncNoticeNotifier extends _$SyncNoticeNotifier {
   Future<bool> keepOnDevice(String recordId, ShoppingItemInput item) async {
     if (!_kept.add(recordId)) return true;
     final isKept = await _run((engine) async {
-      final device = await ref.read(
-        shoppingRepositoryProvider(const DeviceList()).future,
-      );
-      await device.add(item);
+      final importer = await ref.read(deviceListImporterProvider.future);
+      await importer.keepRejected(recordId, item);
       await engine.dismissRejections({recordId});
     });
     if (!isKept) _kept.remove(recordId);

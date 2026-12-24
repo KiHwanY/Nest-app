@@ -24,6 +24,10 @@ abstract base class DriftItemRepository<T extends ShoppingItemColumns>
   /// 새 행에 더 넣을 값.
   Map<String, Expression> get listValues => const {};
 
+  /// 담당자를 [userId] 로 바꿀 때 쓸 값. 바뀌지 않으면 비어 있다.
+  Map<String, Expression> assigneeValues(ShoppingItemRow row, String? userId) =>
+      const {};
+
   /// 쓰기와 같은 트랜잭션에서 부른다. 쓸 수 없는 목록이면 던진다.
   Future<void> ensureWritable() async {}
 
@@ -65,13 +69,22 @@ abstract base class DriftItemRepository<T extends ShoppingItemColumns>
   });
 
   @override
-  Future<void> edit(String id, ShoppingItemInput input) => write(() async {
+  Future<void> edit(
+    String id,
+    ShoppingItemInput input, {
+    ShoppingItem? base,
+    AssigneeChange? assignee,
+  }) => write(() async {
     final row = await findLive(id);
-    if (row.name == input.name && row.quantity == input.quantity) return;
-    await update(id, {
-      'name': Variable(input.name),
-      'quantity': Variable(input.quantity),
-    });
+    final values = {
+      if (input.name != row.name && input.name != base?.name)
+        'name': Variable(input.name),
+      if (input.quantity != row.quantity &&
+          (base == null || input.quantity != base.quantity))
+        'quantity': Variable(input.quantity),
+      if (assignee != null) ...assigneeValues(row, assignee.userId),
+    };
+    if (values.isNotEmpty) await update(id, values);
   });
 
   @override

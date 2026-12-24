@@ -6,14 +6,22 @@ import 'package:nest/features/shopping/domain/list_directory.dart';
 import 'package:nest/features/shopping/domain/shopping_item.dart';
 import 'package:nest/features/shopping/presentation/shopping_list_notifier.dart';
 import 'package:nest/features/shopping/presentation/shopping_messages.dart';
+import 'package:nest/features/shopping/presentation/widgets/celebration_card.dart';
+import 'package:nest/features/shopping/presentation/widgets/checked_header.dart';
 import 'package:nest/features/shopping/presentation/widgets/edit_item_sheet.dart';
+import 'package:nest/features/shopping/presentation/widgets/import_card.dart';
+import 'package:nest/features/shopping/presentation/widgets/list_progress.dart';
 import 'package:nest/features/shopping/presentation/widgets/shopping_item_tile.dart';
 import 'package:nest/features/shopping/presentation/widgets/status_views.dart';
 
+/// 스크롤 안에 놓는 sliver.
 class ShoppingListView extends ConsumerStatefulWidget {
-  const new({required this.list, required this.items, super.key});
+  const new({required this.list, required this.items, this.group, super.key});
 
   final ShoppingListRef list;
+
+  /// 이 휴대폰 목록이면 null.
+  final GroupListOption? group;
 
   /// 미완료가 먼저, 완료가 나중에 오도록 정렬된 목록.
   final List<ShoppingItem> items;
@@ -27,6 +35,12 @@ class _ShoppingListViewState extends ConsumerState<ShoppingListView> {
   /// 트리에서 빠져야 하므로 화면에서만 먼저 숨긴다.
   final Set<String> _hiddenIds = {};
 
+  /// 물건보다 먼저 오는 줄 수.
+  static const _leading = 2;
+
+  /// 보는 동안 마지막 물건을 담았고 아직 축하하지 않았다.
+  bool _isJustDone = false;
+
   /// 지금 떠 있는 SnackBar 와 그 '실행 취소' 동작.
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _snackBar;
   VoidCallback? _undo;
@@ -39,6 +53,16 @@ class _ShoppingListViewState extends ConsumerState<ShoppingListView> {
     super.didUpdateWidget(oldWidget);
     final ids = {for (final item in widget.items) item.id};
     _hiddenIds.removeWhere((id) => !ids.contains(id));
+    // 남은 물건을 지워서 끝난 것은 축하하지 않는다.
+    final wasUnchecked = {
+      for (final item in oldWidget.items)
+        if (!item.isChecked) item.id,
+    };
+    if (!widget.items.every((item) => item.isChecked)) {
+      _isJustDone = false;
+    } else if (widget.items.any((item) => wasUnchecked.contains(item.id))) {
+      _isJustDone = true;
+    }
   }
 
   void _showMessage(String message, {VoidCallback? onUndo}) {
@@ -112,19 +136,55 @@ class _ShoppingListViewState extends ConsumerState<ShoppingListView> {
       for (final item in widget.items)
         if (!_hiddenIds.contains(item.id)) item,
     ];
-    if (items.isEmpty) return const ShoppingEmptyView();
+    final group = widget.group;
+    final importable = group == null
+        ? 0
+        : ImportCard.countToOffer(ref, group.groupId);
+    final header = group == null || importable == 0
+        ? const SizedBox.shrink()
+        : ImportCard(
+            groupId: group.groupId,
+            groupName: group.name,
+            count: importable,
+          );
+    if (items.isEmpty) {
+      return SliverList.list(children: [header, const ShoppingEmptyView()]);
+    }
 
     final checked = [
       for (final item in items)
         if (item.isChecked) item,
     ];
     final uncheckedCount = items.length - checked.length;
-    return ListView.builder(
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      itemCount: items.length + (checked.isEmpty ? 0 : 1),
-      itemBuilder: (context, index) {
+    // 카드, 진행, 미완료, 완료 제목, 완료 순이다.
+    int positionOf(int index) =>
+        _leading + index + (index < uncheckedCount ? 0 : 1);
+    return SliverList.builder(
+      itemCount: _leading + items.length + (checked.isEmpty ? 0 : 1),
+      // 담은 물건이 아래로 옮겨 가도 같은 위젯이라 움직임이 이어진다.
+      findChildIndexCallback: (key) {
+        final index = items.indexWhere((item) => ValueKey(item.id) == key);
+        return index < 0 ? null : positionOf(index);
+      },
+      itemBuilder: (context, position) {
+        if (position == 0) return header;
+        if (position == 1) {
+          return uncheckedCount == 0
+              ? CelebrationCard(
+                  count: checked.length,
+                  isJustDone: _isJustDone,
+                  // 스크롤로 카드가 다시 만들어져도 또 움직이지 않는다.
+                  onPlayed: () => _isJustDone = false,
+                )
+              : ListProgress(
+                  remaining: uncheckedCount,
+                  total: items.length,
+                  members: group?.members ?? const [],
+                );
+        }
+        final index = position - _leading;
         if (index == uncheckedCount) {
-          return _CheckedHeader(
+          return CheckedHeader(
             count: checked.length,
             onClear: () => _delete({
               for (final item in checked) item.id,
@@ -135,6 +195,8 @@ class _ShoppingListViewState extends ConsumerState<ShoppingListView> {
         return ShoppingItemTile(
           key: ValueKey(item.id),
           item: item,
+          assigneeName: group?.nameOf(item.assigneeId),
+          isShared: group != null,
           onCheckedChanged: (value) => _setChecked(item, checked: value),
           onTap: () => _edit(item),
           onDismissed: () => _deleteOne(item),
@@ -142,27 +204,4 @@ class _ShoppingListViewState extends ConsumerState<ShoppingListView> {
       },
     );
   }
-}
-
-class _CheckedHeader extends StatelessWidget {
-  const new({required this.count, required this.onClear});
-
-  final int count;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
-    child: Row(
-      children: [
-        Text('완료 $count', style: Theme.of(context).textTheme.titleSmall),
-        const Spacer(),
-        TextButton(
-          key: const Key('shopping.clearChecked'),
-          onPressed: onClear,
-          child: const Text('비우기'),
-        ),
-      ],
-    ),
-  );
 }

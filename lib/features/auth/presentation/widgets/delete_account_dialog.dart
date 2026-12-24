@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nest/core/db/sync_providers.dart';
+import 'package:nest/core/theme/nest_button_face.dart';
 import 'package:nest/features/auth/presentation/auth_messages.dart';
 import 'package:nest/features/auth/presentation/auth_notifier.dart';
 
@@ -82,8 +83,7 @@ class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
           builder: (context, _) => FilledButton(
             key: const Key('account.delete.submit'),
             style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Theme.of(context).colorScheme.onError,
+              backgroundBuilder: nestDangerButtonFace,
             ),
             onPressed: !_isBusy && _controller.text.trim() == _confirmation
                 ? _delete
