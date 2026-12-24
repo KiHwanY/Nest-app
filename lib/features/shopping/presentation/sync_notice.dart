@@ -26,6 +26,7 @@ class SyncNoticeNotifier extends _$SyncNoticeNotifier {
 
   final _offline = _Lasting(_offlineDelay);
   final _uploading = _Lasting(_uploadDelay);
+  final Set<String> _kept = {};
 
   @override
   SyncNotice? build() {
@@ -76,21 +77,28 @@ class SyncNoticeNotifier extends _$SyncNoticeNotifier {
   Future<void> dismiss(Set<String> recordIds) =>
       _run((engine) => engine.dismissRejections(recordIds));
 
-  /// 거부된 추가를 이 휴대폰 목록에 담는다. 담은 뒤에야 기록을 지운다.
-  Future<void> keepOnDevice(String recordId, ShoppingItemInput item) =>
-      _run((engine) async {
-        final device = await ref.read(
-          shoppingRepositoryProvider(const DeviceList()).future,
-        );
-        await device.add(item);
-        await engine.dismissRejections({recordId});
-      });
+  /// 거부된 추가를 이 휴대폰 목록에 담는다. 담은 뒤에야 기록을 지운다. 실패하면
+  /// false 다. 화면이 바뀌기 전에 또 눌러도 한 번만 담는다.
+  Future<bool> keepOnDevice(String recordId, ShoppingItemInput item) async {
+    if (!_kept.add(recordId)) return true;
+    final isKept = await _run((engine) async {
+      final device = await ref.read(
+        shoppingRepositoryProvider(const DeviceList()).future,
+      );
+      await device.add(item);
+      await engine.dismissRejections({recordId});
+    });
+    if (!isKept) _kept.remove(recordId);
+    return isKept;
+  }
 
-  Future<void> _run(Future<void> Function(SyncEngine engine) command) async {
+  Future<bool> _run(Future<void> Function(SyncEngine engine) command) async {
     try {
       await command(await ref.read(syncEngineProvider.future));
+      return true;
     } on Object catch (error) {
       developer.log('동기화 명령 실패: ${error.runtimeType}', name: 'sync');
+      return false;
     }
   }
 }

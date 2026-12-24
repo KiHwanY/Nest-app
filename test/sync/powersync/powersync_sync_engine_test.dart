@@ -287,6 +287,22 @@ void main() {
     await until((state) => state.phase == SyncPhase.online);
   });
 
+  test('다시 시도하다 실패하면 문제로 알리고, 또 시도할 수 있다', () async {
+    final server = backend()..isOffline = true;
+    await store.sync.connect(server);
+    await addNote('1');
+    server.isEndpointBroken = true;
+    await expectLater(store.sync.restart(), throwsStateError);
+    expect((await until((_) => true)).phase, SyncPhase.failed);
+
+    server
+      ..isEndpointBroken = false
+      ..isOffline = false;
+    await store.sync.restart();
+    await until((state) => state.pendingRecords == 0);
+    expect(server.sent.single.id, '1');
+  });
+
   test('flush 는 다 보내면 true, 시간 안에 못 보내면 false', () async {
     final server = backend()..isOffline = true;
     await store.sync.connect(server);

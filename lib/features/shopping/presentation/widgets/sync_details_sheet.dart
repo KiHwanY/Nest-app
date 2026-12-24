@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nest/core/db/sync_providers.dart';
+import 'package:nest/features/shopping/domain/shopping_item_input.dart';
 import 'package:nest/features/shopping/presentation/shopping_messages.dart';
 import 'package:nest/features/shopping/presentation/sync_notice.dart';
 import 'package:nest/sync/sync_engine.dart';
@@ -17,11 +18,25 @@ Future<void> showSyncDetails(BuildContext context) =>
     );
 
 /// 마지막 동기화 시각, 보낼 변경 수, 서버가 받지 않은 항목.
-class _SyncDetailsSheet extends ConsumerWidget {
+class _SyncDetailsSheet extends ConsumerStatefulWidget {
   const new();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_SyncDetailsSheet> createState() => _SyncDetailsSheetState();
+}
+
+class _SyncDetailsSheetState extends ConsumerState<_SyncDetailsSheet> {
+  /// 마지막으로 담지 못한 항목.
+  String? _failedId;
+
+  Future<void> _keep(String recordId, ShoppingItemInput item) async {
+    final notifier = ref.read(syncNoticeProvider.notifier);
+    final isKept = await notifier.keepOnDevice(recordId, item);
+    if (mounted) setState(() => _failedId = isKept ? null : recordId);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     // 상태 줄이 사라져도 시트가 열린 동안에는 명령을 쓸 수 있어야 한다.
     ref.watch(syncNoticeProvider);
     final notifier = ref.read(syncNoticeProvider.notifier);
@@ -66,16 +81,18 @@ class _SyncDetailsSheet extends ConsumerWidget {
             ListTile(
               key: Key('shopping.sync.rejection.${rejection.recordId}'),
               title: Text(rejection.title),
-              subtitle: Text(rejection.message),
+              subtitle: Text(
+                rejection.recordId == _failedId
+                    ? '담지 못했어요. 다시 시도해 주세요'
+                    : rejection.message,
+              ),
             ),
             if (rejection.addedItem case final item?)
               Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: TextButton(
                   key: Key('shopping.sync.keep.${rejection.recordId}'),
-                  onPressed: () => unawaited(
-                    notifier.keepOnDevice(rejection.recordId, item),
-                  ),
+                  onPressed: () => unawaited(_keep(rejection.recordId, item)),
                   child: const Text("'이 휴대폰' 목록에 담기"),
                 ),
               ),

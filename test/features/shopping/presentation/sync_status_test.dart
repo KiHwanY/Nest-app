@@ -161,6 +161,7 @@ void main() {
     expect(_key('shopping.sync.keep.2'), findsNothing);
 
     await tester.tap(_key('shopping.sync.keep.1'));
+    await tester.tap(_key('shopping.sync.keep.1'));
     await tester.pumpAndSettle();
     expect(device.visible.map((item) => (item.name, item.quantity)), [
       ('우유', '2개'),
@@ -173,6 +174,7 @@ void main() {
     await tester.tap(_key('shopping.sync.keep.3'));
     await tester.pumpAndSettle();
     expect(engine.rejections, hasLength(1), reason: '담지 못하면 기록을 남긴다');
+    expect(find.text('담지 못했어요. 다시 시도해 주세요'), findsOneWidget);
   });
 
   testWidgets('연결이 오래 걸려도 오프라인으로 보인다', (tester) async {
