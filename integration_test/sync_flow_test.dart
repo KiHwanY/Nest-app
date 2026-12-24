@@ -99,7 +99,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tapWhenFound('shopping.assignee.${b.user.id}');
     await tester.tapWhenFound('shopping.edit.save');
-    await tester.pumpUntilFound(find.text('담당 아빠'));
+    await tester.pumpUntilFound(find.text('아빠가 살게요'));
     await b.waitUntil(
       () async =>
           (await b.items(groupId))

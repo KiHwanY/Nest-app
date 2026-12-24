@@ -1,12 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nest/core/db/sync_providers.dart';
+import 'package:nest/core/router/app_routes.dart';
 import 'package:nest/core/widgets/single_field_form.dart';
 import 'package:nest/features/auth/domain/auth_repository.dart';
 import 'package:nest/features/auth/domain/email_address.dart';
 import 'package:nest/features/auth/presentation/auth_messages.dart';
 import 'package:nest/features/auth/presentation/auth_notifier.dart';
 import 'package:nest/features/auth/presentation/widgets/code_form.dart';
+import 'package:nest/features/auth/presentation/widgets/nest_scene_banner.dart';
 
 class SignInView extends ConsumerStatefulWidget {
   const new({required this.expired, super.key});
@@ -58,6 +61,9 @@ class _SignInViewState extends ConsumerState<SignInView> {
       fieldKey: const Key('auth.email'),
       submitKey: const Key('auth.submit'),
       label: '이메일',
+      scene: const NestSceneBanner(),
+      // 바로 키보드를 띄우면 그림과 안내가 가려진다.
+      autofocus: false,
       submitLabel: '코드 받기',
       initialValue: _lastInput,
       keyboardType: TextInputType.emailAddress,
@@ -66,6 +72,10 @@ class _SignInViewState extends ConsumerState<SignInView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 8,
         children: [
+          Text(
+            widget.expired ? '다시 만나서 반가워요' : '함께 사는 살림,\n한 둥지에 모아요',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
           Text(
             widget.expired
                 ? "다시 로그인해 주세요. '이 휴대폰' 장보기 목록은 그대로 있어요."
@@ -84,12 +94,21 @@ class _SignInViewState extends ConsumerState<SignInView> {
         listenable: controller,
         builder: (context, _) {
           final email = EmailAddress.tryParse(controller.text);
-          return TextButton(
-            key: const Key('auth.haveCode'),
-            onPressed: email == null
-                ? null
-                : () => _enterCode(controller.text, email),
-            child: const Text('이미 코드를 받았어요'),
+          return Column(
+            children: [
+              TextButton(
+                key: const Key('auth.haveCode'),
+                onPressed: email == null
+                    ? null
+                    : () => _enterCode(controller.text, email),
+                child: const Text('이미 코드를 받았어요'),
+              ),
+              TextButton(
+                key: const Key('auth.skip'),
+                onPressed: () => context.go(AppRoutes.home),
+                child: const Text('로그인 없이 장보기'),
+              ),
+            ],
           );
         },
       ),

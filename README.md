@@ -54,6 +54,7 @@ flutter test integration_test/sync_flow_test.dart -d <기기 ID> --dart-define-f
 | 3a | 동기화 서버·엔진, 충돌 규칙, 두 기기 자동 시험 (화면 변화 없음) | 완료 (병합됨) |
 | 3b | 그룹 장보기 화면, 동기화 상태 표시, 로그아웃 처리 | 완료 (병합됨) |
 | 3c | 담당자, 이 휴대폰 목록 가져오기, 개발 서버 확인 | 진행 중 |
+| 디자인 | [동네 시장과 우리집](docs/stages/design-market.md): 테마, 그림, 움직임 | 진행 중 |
 
 지금 동작하는 것:
 

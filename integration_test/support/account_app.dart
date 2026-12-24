@@ -68,6 +68,9 @@ extension AccountApp on WidgetTester {
   }) async {
     Future<void> submit(String field, String text) async {
       await enterText(byName(field), text);
+      await pumpAndSettle();
+      await ensureVisible(byName('auth.submit'));
+      await pump();
       await tap(byName('auth.submit'));
     }
 

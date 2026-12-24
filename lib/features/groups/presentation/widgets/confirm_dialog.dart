@@ -102,16 +102,17 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
 }
 
 class ErrorLine extends StatelessWidget {
-  const new(this.message, {super.key});
+  const new(this.message, {this.color, super.key});
 
   final String message;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Semantics(
     liveRegion: true,
     child: Text(
       message,
-      style: TextStyle(color: Theme.of(context).colorScheme.error),
+      style: TextStyle(color: color ?? Theme.of(context).colorScheme.error),
     ),
   );
 }
