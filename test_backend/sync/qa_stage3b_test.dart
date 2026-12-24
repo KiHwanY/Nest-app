@@ -235,7 +235,10 @@ void main() {
       expect(await phone.tablesContaining(groupId), isEmpty);
       expect((await phone.lists).current, const DeviceList());
       expect((await phone.lists).groups, isEmpty);
-      final server = (await pullAll(owner.token))['shopping_items']!;
+      final server = (await pullUntil(
+        owner.token,
+        (rows) => rows['shopping_items'] != null,
+      ))['shopping_items']!;
       expect(server.values.map((row) => row['name']), ['비밀 올라간 것']);
       expect(await phone.device.count('local_shopping_items'), 1);
     });

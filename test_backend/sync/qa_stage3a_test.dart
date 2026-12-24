@@ -302,7 +302,11 @@ void main() {
     // 업로드는 같은 계정의 세션이 있어야만 된다.
     await a.add(groupId, '우유');
     await drained(a);
-    expect((await pullAll(a.user.token))['shopping_items'], hasLength(1));
+    // 전송이 끝나도 동기화 서비스에 반영되기까지 잠깐 걸린다.
+    await pullUntil(
+      a.user.token,
+      (rows) => rows['shopping_items']?.length == 1,
+    );
     // 안에서 30초씩 두 번 기다릴 수 있어 기본 제한 30초로는 모자란다.
   }, timeout: const Timeout(Duration(seconds: 90)));
 

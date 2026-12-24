@@ -55,7 +55,10 @@ void main() {
     ]);
     expect(await device.engine.watchRejections().first, isEmpty);
     // 첫 계정의 그룹에도 아무 일이 없었다.
-    final server = (await pullAll(first.token))['shopping_items']!;
+    final server = (await pullUntil(
+      first.token,
+      (rows) => rows['shopping_items'] != null,
+    ))['shopping_items']!;
     expect(server.values.map((row) => row['name']), ['올라간 것']);
     expect(await device.rows('local_shopping_items'), hasLength(1));
   }
