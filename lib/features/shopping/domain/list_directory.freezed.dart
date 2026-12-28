@@ -741,8 +741,8 @@ return $default(_that.groupId,_that.name,_that.members);case _:
 /// @nodoc
 
 
-class _GroupListOption implements GroupListOption {
-  const _GroupListOption({required this.groupId, required this.name, required  List<ListMember> members}): _members = members;
+class _GroupListOption extends GroupListOption {
+  const _GroupListOption({required this.groupId, required this.name, required  List<ListMember> members}): _members = members,super._();
   
 
 @override final  String groupId;

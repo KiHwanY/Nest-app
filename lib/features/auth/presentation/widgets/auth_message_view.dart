@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nest/core/widgets/nest_art.dart';
 import 'package:nest/features/auth/presentation/widgets/sign_out_flow.dart';
 
 class AuthMessageView extends StatelessWidget {
@@ -22,7 +23,12 @@ class AuthMessageView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 16,
           children: [
-            Text(message, textAlign: TextAlign.center),
+            const NestArt('faces/bird', height: 110),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
             if (onRetry != null)
               FilledButton(
                 key: const Key('auth.retry'),

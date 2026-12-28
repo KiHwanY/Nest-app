@@ -30,8 +30,12 @@ final class _Gated implements ShoppingRepository {
   @override
   Stream<List<ShoppingItem>> watchItems() => inner.watchItems();
   @override
-  Future<void> edit(String id, ShoppingItemInput input) =>
-      inner.edit(id, input);
+  Future<void> edit(
+    String id,
+    ShoppingItemInput input, {
+    ShoppingItem? base,
+    AssigneeChange? assignee,
+  }) => inner.edit(id, input, base: base, assignee: assignee);
   @override
   Future<void> setChecked(String id, {required bool checked}) =>
       inner.setChecked(id, checked: checked);

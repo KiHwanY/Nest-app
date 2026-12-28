@@ -57,7 +57,7 @@ final class ShoppingListNotifierProvider
 }
 
 String _$shoppingListNotifierHash() =>
-    r'a858c7b3fa0c597bcc51da7f22eb7e0c42722e2a';
+    r'd526ae48deb389cb49537f9f4a030f99681e7f82';
 
 /// 상태는 로컬 DB 의 변경 스트림으로만 바뀐다. 명령의 결과를 상태에 직접
 /// 넣지 않는다.

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nest/core/theme/nest_colors.dart';
 import 'package:nest/features/groups/domain/group.dart';
 import 'package:nest/features/groups/domain/group_repository.dart';
 import 'package:nest/features/groups/presentation/group_messages.dart';
@@ -27,10 +28,15 @@ class InviteCard extends ConsumerStatefulWidget {
   final ValueChanged<Invite?> onChanged;
 
   @override
-  ConsumerState<InviteCard> createState() => _InviteCardState();
+  ConsumerState<InviteCard> createState() => InviteCardState();
 }
 
-class _InviteCardState extends ConsumerState<InviteCard> {
+/// 집 그림의 빈 창문도 [show] 를 부른다.
+class InviteCardState extends ConsumerState<InviteCard> {
+  static final ButtonStyle _action = TextButton.styleFrom(
+    foregroundColor: NestColors.onLemon,
+  );
+
   bool _isBusy = false;
   bool _isCopied = false;
   GroupFailure? _failure;
@@ -44,8 +50,8 @@ class _InviteCardState extends ConsumerState<InviteCard> {
     if (oldWidget.invite != widget.invite) _isCopied = false;
   }
 
-  Future<void> _show() async {
-    if (_isBusy) return;
+  Future<void> show() async {
+    if (_isBusy || widget.invite != null) return;
     setState(() {
       _isBusy = true;
       _failure = null;
@@ -93,28 +99,49 @@ class _InviteCardState extends ConsumerState<InviteCard> {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 8,
-          children: [
-            Text('초대', style: Theme.of(context).textTheme.titleMedium),
-            if (widget.invite case final invite?)
-              ..._code(invite)
-            else ...[
-              const Text('코드를 받은 사람은 7일 안에 참여할 수 있어요.'),
-              FilledButton.tonal(
-                key: const Key('group.invite.show'),
-                onPressed: _isBusy ? null : _show,
-                child: Text(_isBusy ? '처리 중…' : '초대 코드 보기'),
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [NestColors.lemonPale, NestColors.honey],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [
+          BoxShadow(color: NestColors.honeyShade, offset: Offset(0, 4)),
+        ],
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        textStyle: Theme.of(context).textTheme.bodyMedium
+            ?.copyWith(color: NestColors.onLemon),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              Text(
+                '빈 창문에 가족을 초대하세요',
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(color: NestColors.onLemon),
               ),
+              if (widget.invite case final invite?)
+                ..._code(invite)
+              else ...[
+                const Text('코드를 받은 사람은 7일 안에 참여할 수 있어요.'),
+                FilledButton(
+                  key: const Key('group.invite.show'),
+                  onPressed: _isBusy ? null : show,
+                  child: Text(_isBusy ? '처리 중…' : '초대 코드 보기'),
+                ),
+              ],
+              if (_failure case final failure?)
+                ErrorLine(
+                  failure.message,
+                  color: NestColors.tomatoShade,
+                  key: const Key('group.invite.error'),
+                ),
             ],
-            if (_failure case final failure?)
-              ErrorLine(failure.message, key: const Key('group.invite.error')),
-          ],
+          ),
         ),
       ),
     );
@@ -123,45 +150,57 @@ class _InviteCardState extends ConsumerState<InviteCard> {
   List<Widget> _code(Invite invite) {
     final expiresAt = invite.expiresAt.toLocal();
     return [
-      Semantics(
-        container: true,
-        // 단어로 읽지 않고 한 글자씩 읽게 한다.
-        label: '초대 코드 ${invite.code.value.split('').join(' ')}',
-        excludeSemantics: true,
-        child: Text(
-          invite.code.formatted,
-          key: const Key('group.invite.code'),
-          style: Theme.of(context).textTheme.headlineMedium,
+      SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Semantics(
+              container: true,
+              // 단어로 읽지 않고 한 글자씩 읽게 한다.
+              label: '초대 코드 ${invite.code.value.split('').join(' ')}',
+              excludeSemantics: true,
+              child: Text(
+                invite.code.formatted,
+                key: const Key('group.invite.code'),
+                // 간판 글꼴은 8과 0, B 를 헷갈리기 쉬워 코드에는 쓰지 않는다.
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: NestColors.onLemon,
+                  fontSize: 27,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 2,
+                ),
+              ),
+            ),
+            FilledButton.icon(
+              key: const Key('group.invite.copy'),
+              onPressed: () => unawaited(_copy(invite)),
+              icon: const Icon(Icons.copy),
+              label: const Text('복사'),
+            ),
+          ],
         ),
       ),
       Text(
         '${expiresAt.month}월 ${expiresAt.day}일까지 · '
         '${invite.remainingUses}명 더 참여할 수 있어요',
       ),
-      Wrap(
-        spacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          FilledButton.tonalIcon(
-            key: const Key('group.invite.copy'),
-            onPressed: () => unawaited(_copy(invite)),
-            icon: const Icon(Icons.copy),
-            label: const Text('복사'),
-          ),
-          if (_isCopied)
-            Semantics(liveRegion: true, child: const Text('복사했어요')),
-        ],
-      ),
+      if (_isCopied) Semantics(liveRegion: true, child: const Text('복사했어요')),
       Wrap(
         spacing: 8,
         children: [
           TextButton(
             key: const Key('group.invite.renew'),
+            style: _action,
             onPressed: () => unawaited(_renew(_notifier, widget.groupId)),
             child: const Text('새 코드 만들기'),
           ),
           TextButton(
             key: const Key('group.invite.revoke'),
+            style: _action,
             onPressed: () => unawaited(_revoke(_notifier, widget.groupId)),
             child: const Text('코드 취소'),
           ),

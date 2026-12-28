@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nest/core/theme/nest_colors.dart';
 import 'package:nest/features/shopping/domain/list_directory.dart';
 import 'package:nest/features/shopping/domain/shopping_item_input.dart';
 import 'package:nest/features/shopping/presentation/shopping_list_notifier.dart';
@@ -57,51 +58,87 @@ class _AddItemBarState extends ConsumerState<AddItemBar> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 8,
-        children: [
-          Expanded(
-            child: TextField(
-              key: const Key('shopping.input.name'),
-              controller: _name,
-              focusNode: _nameFocus,
-              maxLength: ShoppingItemInput.maxNameLength,
-              textInputAction: TextInputAction.done,
-              decoration: InputDecoration(
-                labelText: '추가할 물건',
-                counterText: '',
-                errorText: _errorText,
+    const plain = InputDecoration(
+      filled: false,
+      border: InputBorder.none,
+      enabledBorder: InputBorder.none,
+      focusedBorder: InputBorder.none,
+      errorBorder: InputBorder.none,
+      focusedErrorBorder: InputBorder.none,
+      contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      counterText: '',
+      errorMaxLines: 3,
+    );
+    return ColoredBox(
+      color: NestColors.peach,
+      child: SafeArea(
+        top: false,
+        minimum: EdgeInsets.fromLTRB(
+          12,
+          4,
+          12,
+          10 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: NestColors.peachEdge, width: 2),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x338A2A1A),
+                blurRadius: 18,
+                offset: Offset(0, 8),
               ),
-              onChanged: (_) {
-                if (_errorText != null) setState(() => _errorText = null);
-              },
-              onSubmitted: (_) => _submit(),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 5, 6, 5),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const Key('shopping.input.name'),
+                    controller: _name,
+                    focusNode: _nameFocus,
+                    maxLength: ShoppingItemInput.maxNameLength,
+                    textInputAction: TextInputAction.done,
+                    decoration: plain.copyWith(
+                      labelText: '추가할 물건',
+                      errorText: _errorText,
+                    ),
+                    onChanged: (_) {
+                      if (_errorText != null) setState(() => _errorText = null);
+                    },
+                    onSubmitted: (_) => _submit(),
+                  ),
+                ),
+                const SizedBox(
+                  height: 32,
+                  child: VerticalDivider(width: 1, thickness: 1.5),
+                ),
+                SizedBox(
+                  width: 84,
+                  child: TextField(
+                    key: const Key('shopping.input.quantity'),
+                    controller: _quantity,
+                    maxLength: ShoppingItemInput.maxQuantityLength,
+                    textInputAction: TextInputAction.done,
+                    decoration: plain.copyWith(labelText: '수량'),
+                    onSubmitted: (_) => _submit(),
+                  ),
+                ),
+                IconButton.filled(
+                  key: const Key('shopping.input.add'),
+                  tooltip: '추가',
+                  iconSize: 28,
+                  icon: const Icon(Icons.add),
+                  onPressed: _submit,
+                ),
+              ],
             ),
           ),
-          SizedBox(
-            width: 88,
-            child: TextField(
-              key: const Key('shopping.input.quantity'),
-              controller: _quantity,
-              maxLength: ShoppingItemInput.maxQuantityLength,
-              textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(
-                labelText: '수량',
-                counterText: '',
-              ),
-              onSubmitted: (_) => _submit(),
-            ),
-          ),
-          IconButton(
-            key: const Key('shopping.input.add'),
-            tooltip: '추가',
-            icon: const Icon(Icons.add_circle),
-            onPressed: _submit,
-          ),
-        ],
+        ),
       ),
     );
   }

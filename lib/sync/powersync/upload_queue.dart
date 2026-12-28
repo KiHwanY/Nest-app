@@ -32,12 +32,12 @@ final class UploadQueue implements MutationUploader {
       // 기본 크기 100 은 maxMutations 와 같다.
       final batch = await database.getCrudBatch();
       if (batch == null) return;
-      final rejected = await _send(batch.crud, abort);
+      final results = await _send(batch.crud, abort);
       // 연결을 끊은 뒤에는 데이터의 주인이 바뀌었을 수 있다. 다시 보내도 결과가
       // 같으므로 큐에 남겨 둔다.
       if (abort.isRequested) return;
       // 완료보다 먼저 기록해야 중간에 앱이 꺼져도 거부된 사실이 사라지지 않는다.
-      await _record(database, rejected);
+      await _record(database, results);
       await batch.complete();
       _lastFailure = null;
     } on _AbortedException {
@@ -54,17 +54,15 @@ final class UploadQueue implements MutationUploader {
     }
   }
 
-  /// 순서를 지키며 같은 함수로 갈 변경끼리 묶어 보낸다.
-  Future<List<(CrudEntry, String)>> _send(
-    List<CrudEntry> entries,
-    _Abort abort,
-  ) async {
-    final rejected = <(CrudEntry, String)>[];
+  /// 순서를 지키며 같은 함수로 갈 변경끼리 묶어 보낸다. 거부되지 않았으면 이유가
+  /// null 이다.
+  Future<List<_Sent>> _send(List<CrudEntry> entries, _Abort abort) async {
+    final sent = <_Sent>[];
     var group = <CrudEntry>[];
     String? groupFunction;
     Future<void> flushGroup() async {
       if (groupFunction case final function? when group.isNotEmpty) {
-        rejected.addAll(await _sendGroup(function, group, abort));
+        sent.addAll(await _sendGroup(function, group, abort));
       }
       group = [];
     }
@@ -86,10 +84,10 @@ final class UploadQueue implements MutationUploader {
       group.add(entry);
     }
     await flushGroup();
-    return rejected;
+    return sent;
   }
 
-  Future<List<(CrudEntry, String)>> _sendGroup(
+  Future<List<_Sent>> _sendGroup(
     String function,
     List<CrudEntry> entries,
     _Abort abort,
@@ -114,8 +112,12 @@ final class UploadQueue implements MutationUploader {
     }
     return [
       for (final (index, result) in results.indexed)
-        if (result.status == MutationStatus.rejected)
-          (entries[index], result.reason ?? 'invalid'),
+        (
+          entries[index],
+          result.status == MutationStatus.rejected
+              ? result.reason ?? 'invalid'
+              : null,
+        ),
     ];
   }
 
@@ -126,14 +128,22 @@ final class UploadQueue implements MutationUploader {
     previous: _clean(entry.previousValues),
   );
 
-  Future<void> _record(
-    PowerSyncDatabase database,
-    List<(CrudEntry, String)> rejected,
-  ) async {
-    if (rejected.isEmpty) return;
+  Future<void> _record(PowerSyncDatabase database, List<_Sent> sent) async {
+    if (sent.every((result) => result.$2 == null) &&
+        await database.getOptional('SELECT 1 FROM sync_rejections LIMIT 1') ==
+            null) {
+      return;
+    }
     await database.writeTransaction((tx) async {
-      for (final (entry, reason) in rejected) {
+      for (final (entry, reason) in sent) {
         final id = syncRejectionId(_backend.userId, entry.id);
+        if (reason == null) {
+          // 거부됐던 추가를 다시 보내 이번에는 들어갔다.
+          if (_kindOf(entry) == MutationKind.put) {
+            await tx.execute('DELETE FROM sync_rejections WHERE id = ?', [id]);
+          }
+          continue;
+        }
         final earlier = await tx.getOptional(
           'SELECT kind FROM sync_rejections WHERE id = ?',
           [id],
@@ -187,6 +197,8 @@ final class _Abort {
 final class _AbortedException implements Exception {
   const new();
 }
+
+typedef _Sent = (CrudEntry, String?);
 
 MutationKind _kindOf(CrudEntry entry) =>
     entry.op == UpdateType.put ? MutationKind.put : MutationKind.patch;

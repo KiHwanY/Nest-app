@@ -28,8 +28,15 @@ class ShoppingListNotifier extends _$ShoppingListNotifier {
   Future<ShoppingCommandResult> add(ShoppingItemInput input) =>
       _run((repository) => repository.add(input));
 
-  Future<ShoppingCommandResult> edit(String id, ShoppingItemInput input) =>
-      _run((repository) => repository.edit(id, input));
+  /// [base] 는 사용자가 고치기 시작할 때 본 항목이다.
+  Future<ShoppingCommandResult> edit(
+    ShoppingItem base,
+    ShoppingItemInput input, {
+    AssigneeChange? assignee,
+  }) => _run(
+    (repository) =>
+        repository.edit(base.id, input, base: base, assignee: assignee),
+  );
 
   Future<ShoppingCommandResult> setChecked(
     String id, {

@@ -65,7 +65,8 @@ void main() {
     repository = SupabaseAuthRepository(
       client,
       database,
-      timeout: const Duration(milliseconds: 200),
+      // 응답을 붙잡아 두는 시험이 부하가 걸려도 끝날 만큼은 길어야 한다.
+      timeout: const Duration(seconds: 2),
     );
     addTearDown(() async {
       await repository.dispose();

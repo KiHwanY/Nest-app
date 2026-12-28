@@ -48,6 +48,30 @@ void main() {
         change,
   ];
 
+  test('고치는 사이 다른 사람이 바꾼 값은 덮지 않는다', () async {
+    final id = await home.add(milk);
+    final seen = (await home.watchItems().first).single;
+    await home.edit(
+      id,
+      ShoppingItemInput.parse(name: '저지방 우유', quantity: '3개'),
+    );
+    Future<(String, String?, String?)> now() async {
+      final item = (await home.watchItems().first).single;
+      return (item.name, item.quantity, item.assigneeId);
+    }
+
+    await home.edit(id, milk, base: seen, assignee: (userId: 'b'));
+    expect(await now(), ('저지방 우유', '3개', 'b'));
+    await home.edit(id, ShoppingItemInput.parse(name: '우유'), base: seen);
+    expect(await now(), ('저지방 우유', null, 'b'));
+    await home.edit(id, milk, base: seen, assignee: (userId: null));
+    expect(await now(), ('저지방 우유', null, null));
+
+    final writes = (await queue()).length;
+    await home.edit(id, milk, base: seen);
+    expect(await queue(), hasLength(writes));
+  });
+
   test('목록끼리 섞이지 않고 다른 목록의 항목은 고칠 수 없다', () async {
     final device = DriftShoppingRepository(
       database,

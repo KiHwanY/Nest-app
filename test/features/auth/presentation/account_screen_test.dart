@@ -49,6 +49,8 @@ void main() {
 
   Future<void> submit(WidgetTester tester, Finder field, String text) async {
     await tester.enterText(field, text);
+    await tester.ensureVisible(_submit);
+    await tester.pump();
     await tester.tap(_submit);
     await settle(tester);
   }

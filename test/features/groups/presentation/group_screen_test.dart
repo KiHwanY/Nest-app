@@ -149,6 +149,19 @@ void main() {
     expect(key('group.invite.show'), findsOneWidget);
   });
 
+  testWidgets('소유자는 집의 빈 창문을 눌러 초대 코드를 본다', (tester) async {
+    await open(tester);
+    final semantics = tester.ensureSemantics();
+    await tester.pump();
+    expect(find.bySemanticsLabel('빈 창문, 구성원 초대'), findsOneWidget);
+    semantics.dispose();
+    await tester.tapAndSettle('group.house.invite');
+    expect(key('group.invite.code'), findsOneWidget);
+    // 간판 글꼴은 0 과 8 을 헷갈리기 쉽다.
+    final code = tester.widget<Text>(key('group.invite.code'));
+    expect(code.style?.fontFamily, isNot('BlackHanSans'));
+  });
+
   testWidgets('보는 중에 그룹이 사라지면 제자리에서 알린다', (tester) async {
     final groups = await open(tester);
     groups

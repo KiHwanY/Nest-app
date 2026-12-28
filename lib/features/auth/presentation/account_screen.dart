@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nest/core/theme/nest_colors.dart';
 import 'package:nest/features/auth/presentation/widgets/account_view.dart';
 import 'package:nest/features/auth/presentation/widgets/signed_in_gate.dart';
 
@@ -14,9 +15,17 @@ class AccountScreen extends StatelessWidget {
       child: SignedInGate(
         title: _title,
         builder: (context, user, name) => Scaffold(
-          appBar: AppBar(title: const Text(_title)),
+          appBar: AppBar(
+            title: const Text(_title),
+            backgroundColor: NestColors.dawn,
+            foregroundColor: NestColors.onDawn,
+          ),
           body: SafeArea(
-            child: AccountView(name: name, email: user.email),
+            child: AccountView(
+              userId: user.userId,
+              name: name,
+              email: user.email,
+            ),
           ),
         ),
       ),

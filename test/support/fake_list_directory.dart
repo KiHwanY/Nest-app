@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:nest/core/db/sync_providers.dart';
+import 'package:nest/features/shopping/data/drift_device_list_importer.dart';
 import 'package:nest/features/shopping/data/drift_list_directory.dart';
 import 'package:nest/features/shopping/data/drift_shopping_repository.dart';
 import 'package:nest/features/shopping/domain/list_directory.dart';
 import 'package:nest/features/shopping/domain/shopping_repository.dart';
 
+import 'fake_device_list_importer.dart';
 import 'fake_sync_engine.dart';
 
 /// 목록의 상태를 시험이 정한다.
@@ -43,12 +45,16 @@ List<Override> shoppingOverrides(
   FakeListDirectory? directory,
   Map<String, ShoppingRepository> byGroup = const {},
   FakeSyncEngine? engine,
+  FakeDeviceListImporter? importer,
 }) {
   final lists = directory ?? FakeListDirectory();
   final sync = engine ?? FakeSyncEngine();
   return [
     syncEngineProvider.overrideWith((ref) async => sync),
     listDirectoryProvider.overrideWith((ref) async => lists),
+    deviceListImporterProvider.overrideWith(
+      (ref) async => importer ?? FakeDeviceListImporter(device: device),
+    ),
     shoppingRepositoryProvider.overrideWith(
       (ref, list) async => switch (list) {
         GroupList(:final groupId) => byGroup[groupId] ?? device,

@@ -40,8 +40,12 @@ final class DriftGroupShoppingRepository
   }
 
   @override
+  Map<String, Expression> assigneeValues(ShoppingItemRow row, String? userId) =>
+      {if (row.assigneeId != userId) 'assignee_id': Variable(userId)};
+
+  @override
   Future<void> setAssignee(String id, String? userId) => write(() async {
-    if ((await findLive(id)).assigneeId == userId) return;
-    await update(id, {'assignee_id': Variable(userId)});
+    final values = assigneeValues(await findLive(id), userId);
+    if (values.isNotEmpty) await update(id, values);
   });
 }

@@ -1,6 +1,6 @@
 # Stage 3 — 동기화
 
-> 상태: **승인됨**(2026-12-23, Q1~Q6 모두 추천안). 3a 완료(2026-12-23), 3b 완료(2026-12-24). 구현하며 달라진 점은 "구현하며 바꾼 것(3b)" 에 적는다. 외부 사실의 확인일은 모두 2026-12-23 이다. "확인 필요" 는 문서나 소스로 확인하지 못한 것이고 T1 에서 실행해 본다.
+> 상태: **승인됨**(2026-12-23, Q1~Q6 모두 추천안). 3a 완료(2026-12-23), 3b 완료(2026-12-24), 3c 구현·QA 완료(2026-12-24, 병합 전 T17 의 AC27 이 남음. 사용자 준비물 필요). 구현하며 달라진 점은 "구현하며 바꾼 것" (3b), (3c) 에 적는다. 외부 사실의 확인일은 모두 2026-12-23 이다. "확인 필요" 는 문서나 소스로 확인하지 못한 것이고 T1 에서 실행해 본다.
 > 관련: [architecture.md](../architecture.md), [ADR 001](../decisions/001-sync-engine.md), [stage-1.md](stage-1.md), [stage-2.md](stage-2.md), [Stage 2 QA](../qa/stage-2-report.md)
 
 ## 목표
@@ -238,6 +238,16 @@ apply_shopping_changes(user_id uuid, changes jsonb) returns jsonb
 
 "버리고 로그아웃" 을 고르기 직전에 이미 보낸 요청은 서버에서 처리될 수 있다. 취소할 방법이 없고 남의 이름으로 기록되지도 않으므로 그대로 둔다.
 
+### 구현하며 바꾼 것(3c)
+
+| 설계 | 구현 | 이유 |
+| --- | --- | --- |
+| 가져오기 확인 문구만 정함 | 그룹 목록 맨 위의 안내로 묻고 [안 할래요] 로 접을 수 있음. 접어도 목록 고르기에서 가져올 수 있음 | 가져올 생각이 없는 사람에게 계속 묻지 않으면서, 나중에 할 길을 남긴다. 접은 기록은 `cache_dismissed_imports` 라 로그아웃하면 지워진다 |
+| 수정은 이름과 수량을 함께 씀 | 시트를 연 때와 달라진 이름·수량·담당자만 한 트랜잭션으로 쓴다 | 한 항목만 고친 저장이, 그사이 다른 사람이 바꾼 다른 값을 덮지 않게 한다(결정 5) |
+| 가져온 완료 항목의 순서는 정하지 않음 | 올라가면 완료한 순서가 아니라 최근에 추가한 순서로 바뀐다 | 완료 시각은 받은 때로 서버가 정한다(결정 5). 완료한 물건의 순서라 그대로 둔다(QA) |
+| 거부된 추가는 이 휴대폰 목록에 담음 | 가져왔던 항목이고 내용이 같은 원본이 있으면 기록만 지운다. 그룹에서 고친 것이면 새로 담는다 | 같은 물건이 두 개가 되고, 다시 가져올 때 그룹에도 두 번 들어간다 |
+| 거부 기록은 사용자가 확인할 때 지움 | 같은 id 의 추가가 나중에 들어가면 저절로 지운다 | 다시 가져와 성공했는데 "보내지 못한 변경" 이 남지 않게 한다 |
+
 ### 폴더 구조
 
 ```
@@ -254,7 +264,7 @@ lib/core/db/          app_database.dart (~), sync_providers.dart (+ 화면이 �
 lib/features/shopping/
   domain/        group_shopping_repository.dart, list_directory.dart (+ ShoppingListRef 포함)
   data/          shopping_items_table.dart (~ 두 목록), drift_item_repository.dart (공통 규칙), drift_group_shopping_repository.dart,
-                 drift_list_directory.dart, device_list_importer.dart (+)
+                 drift_list_directory.dart, drift_device_list_importer.dart, import_tables.dart (+)
   presentation/  sync_notice, widgets/ list_switcher, sync_status_bar, sync_details_sheet(거부 목록 포함), assignee_picker, import_card (+)
 lib/features/groups/data/   synced_group_tables.dart, synced_groups.dart (+) / group_cache*.dart (-)
 test_backend/sync/    두 기기 시험, support/device.dart, support/network_switch.dart (+)
@@ -385,6 +395,7 @@ Future<bool> waitUntil(bool Function(List<Group>) settled, {Duration timeout});
 | `groups`, `group_members`, `profiles` | 동기화, 읽기만 (신규) | `name` / `group_id, user_id, role` / `display_name` |
 | `sync_owner` | localOnly (신규) | `account_id`, `is_suspended` |
 | `sync_rejections` | localOnly (신규) | `account_id`, `record_id`, `table_name`, `kind`, `reason`, `data`(거부될 때의 행, JSON). id 는 계정과 항목 id 의 조합 |
+| `cache_dismissed_imports` | localOnly (신규, 3c) | `dismissed_at`. id 는 그룹 id |
 | `cache_current_list` | localOnly (신규) | `group_id`(NULL 이면 이 휴대폰), `is_lost`(보던 그룹이 사라져 바뀜). id 는 계정 id |
 | `cache_groups`, `cache_group_members` | 삭제 | 3b |
 
@@ -520,7 +531,7 @@ T1~T16 에는 필요 없다. T17 에만 필요하다. 비밀번호는 대화나 
 | AC26 | 메일 템플릿(E1) | 스택을 켠 채 `supabase/templates/code.html` 을 지웠다 다시 만들고 `tool/reset_backend.sh`, `flutter test test_backend/login_test.dart <defs>` | 스크립트 exit 0, 테스트 통과 |
 | AC27 | 2단계의 AC27(실제 메일 + 개발 프로젝트) | [stage-2](stage-2.md) 의 방법 그대로 | 같은 기대값. 시점은 Q1 |
 | AC28 | CI | PR 3개의 GitHub Actions | 두 job success, 저장소 비밀값 사용 0, `backend` job 15분 이내 |
-| AC29 | 개발 서버 (**조건부**: 사용자 준비물) | 휴대폰이나 시뮬레이터 2대에서 `dart_defines.dev.json` 으로 로그인. 한쪽을 비행기 모드로 두고 추가 → 해제. 로그인하지 않은 토큰과 C 로 AC5 의 항목을 수동 확인 | 상대 화면에 10초 안에 표시, C 에게 0행. 준비물이 없으면 **미검증**으로 표시 |
+| AC29 | 개발 서버 (**조건부**: 사용자 준비물) | 휴대폰이나 시뮬레이터 2대에서 `dart_defines.dev.json` 으로 로그인. 한쪽을 비행기 모드로 두고 추가 → 해제. 틀린 토큰과 C 의 동기화 범위는 `POWERSYNC_URL` 을 채운 뒤 `tool/check_dev_project.dart` 를 다시 실행해 확인 | 상대 화면에 10초 안에 표시, C 에게 0행. 준비물이 없으면 **미검증**으로 표시 |
 
 화면 상태의 재실행 범위: 3a 는 AC1~AC17, AC25, AC26, AC28. 3b 는 AC1, AC2, AC15, AC18, AC19, AC21~AC23, AC25, AC28. 3c 는 전체.
 
