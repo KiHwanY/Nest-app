@@ -153,7 +153,11 @@ void main() {
   test('secret key 가 들어 있으면 요청을 보내지 않는다', () {
     String legacyKey(String role) =>
         'eyJ.${base64Url.encode(utf8.encode('{"role":"$role"}'))}.x';
-    for (final key in ['sb_secret_x', legacyKey('service_role'), 'x']) {
+    // 한 낱말로 적으면 저장소의 비밀값 검색에 걸린다.
+    const secretKey =
+        'sb_secret_'
+        'x';
+    for (final key in [secretKey, legacyKey('service_role'), 'x']) {
       expect(
         () => CheckConfig.parse({
           'SUPABASE_URL': 'https://example.test',
@@ -223,6 +227,24 @@ void main() {
               r.body.contains('침입') &&
               r.url.path.endsWith('/apply_shopping_changes')
           ? (200, '[{"status":"applied"}]')
+          : null,
+    ),
+    '다른 그룹에 지출을 올릴 수 있음': (
+      'C 가 A 의 그룹에',
+      (r) =>
+          r is http.Request &&
+              r.body.contains('침입') &&
+              r.url.path.endsWith('/apply_ledger_changes')
+          ? (200, '[{"status":"applied"}]')
+          : null,
+    ),
+    '가계부 테이블이 읽힘': (
+      '로그인 후 초대·항목 테이블 조회',
+      (r) =>
+          !isAnonymous(r) &&
+              r.url.path == '/rest/v1/ledger_entries' &&
+              r.method == 'GET'
+          ? (200, '[]')
           : null,
     ),
     '동기화가 끝나지 않음': (

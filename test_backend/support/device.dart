@@ -3,9 +3,11 @@ import 'package:nest/core/backend/supabase_sync_backend.dart';
 import 'package:nest/core/db/app_database.dart';
 import 'package:nest/core/ids/id_generator.dart';
 import 'package:nest/core/time/clock.dart';
+import 'package:nest/features/ledger/data/drift_ledger_repository.dart';
 import 'package:nest/features/shopping/data/drift_group_shopping_repository.dart';
 import 'package:nest/features/shopping/domain/shopping_item.dart';
 import 'package:nest/features/shopping/domain/shopping_item_input.dart';
+import 'package:nest/sync/local_table_spec.dart';
 import 'package:nest/sync/sync_backend.dart';
 import 'package:nest/sync/sync_engine.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -19,7 +21,10 @@ import 'sync_probe.dart';
 final class Device {
   new _(this._path, this._sync, this._clock);
 
-  static Future<Device> open({Clock clock = const SystemClock()}) async {
+  static Future<Device> open({
+    Clock clock = const SystemClock(),
+    List<LocalTableSpec> tables = appTableSpecs,
+  }) async {
     final device = Device._(
       createTemporaryDatabasePath(),
       await NetworkSwitch.to(
@@ -27,7 +32,7 @@ final class Device {
       ),
       clock,
     );
-    device.database = await openTestDatabase(device._path);
+    device.database = await openTestDatabase(device._path, tables: tables);
     addTearDown(device._close);
     return device;
   }
@@ -80,7 +85,7 @@ final class Device {
     _sync.isOn = value;
   }
 
-  /// 앱을 껐다가 다시 켠다.
+  /// 앱을 껐다가 다시 켠다. 이전 버전으로 열었던 DB 는 지금 버전으로 열린다.
   Future<void> restart() async {
     await database.close();
     database = await openTestDatabase(_path);
@@ -93,6 +98,13 @@ final class Device {
         _clock,
         groupId: groupId,
       );
+
+  DriftLedgerRepository ledger(String groupId) => DriftLedgerRepository(
+    database,
+    UuidV7IdGenerator(),
+    _clock,
+    groupId: groupId,
+  );
 
   Future<List<ShoppingItem>> items(String groupId) =>
       list(groupId).watchItems().first;
@@ -159,17 +171,22 @@ Future<(Device, Device, String)> openPair({
 
 /// 큐가 비고 두 기기의 모든 행이 서버와 같아질 때까지 기다린다.
 Future<void> converge(Device a, Device b, String groupId) async {
+  const tables = ['shopping_items', 'ledger_entries', 'former_members'];
   final watch = Stopwatch()..start();
   while (true) {
-    final server = (await pullAll(a.user.token))['shopping_items'] ?? const {};
+    final rows = await pullAll(a.user.token);
+    final server = [for (final table in tables) rows[table] ?? const {}];
     final states = [
       for (final device in [a, b])
         (
           await device.engine.pendingRecords(),
-          {
-            for (final row in await device.rows('shopping_items'))
-              row['id']! as String: row,
-          },
+          [
+            for (final table in tables)
+              {
+                for (final row in await device.rows(table))
+                  row['id']! as String: row,
+              },
+          ],
         ),
     ];
     if (states.every(
