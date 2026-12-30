@@ -6,7 +6,7 @@
 
 인터넷이 없어도 동작 · 연결되면 자동 동기화
 
-<sub>장보기 사용 가능 · 가계부 개발 예정</sub>
+<sub>장보기 사용 가능 · 가계부 개발 중</sub>
 
 [![CI](https://github.com/KiHwanY/Nest-app/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/KiHwanY/Nest-app/actions/workflows/ci.yml)
 ![Flutter](https://img.shields.io/badge/Flutter-3.50.1-02569B?logo=flutter&logoColor=white)
@@ -55,7 +55,7 @@
 | 2 | 로그인, 그룹, 초대, 서버 권한 규칙 | ✅ 완료 |
 | 3a·3b | 동기화 엔진, 그룹 장보기 공유 | ✅ 완료 |
 | 3c | 담당자, 목록 가져오기, 새 디자인 | 🔄 개발 서버 확인 남음 |
-| 4 | 공유 가계부, 정산 | 📝 설계 완료 |
+| 4 | 공유 가계부, 정산 | 🔨 서버·계산·저장(4a) 구현, 화면(4b·4c) 예정 |
 | 5 | 월별 통계, 예산·푸시 알림 | ⏳ 예정 |
 | 6 | 다크모드, 앱 아이콘, 스토어 배포 준비 | ⏳ 예정 |
 
