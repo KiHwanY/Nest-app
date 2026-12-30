@@ -6,7 +6,7 @@ select set_eq(
   $$ select p.oid::regprocedure::text from pg_proc p
      where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
        and has_function_privilege('authenticated', p.oid, 'execute') $$,
-  $$ values ('accept_invite(uuid,text)'), ('apply_shopping_changes(uuid,jsonb)'), ('create_group(uuid,uuid,text)'),
+  $$ values ('accept_invite(uuid,text)'), ('apply_ledger_changes(uuid,jsonb)'), ('apply_shopping_changes(uuid,jsonb)'), ('create_group(uuid,uuid,text)'),
      ('delete_account()'), ('delete_group(uuid)'), ('get_or_create_invite(uuid,boolean)'),
      ('leave_group(uuid)'), ('private.my_group_ids()'), ('private.my_peer_ids()'),
      ('register_invite_attempt(text)'), ('remove_member(uuid,uuid)'), ('rename_group(uuid,text)'), ('revoke_invite(uuid)'),
@@ -56,18 +56,18 @@ select is(has_schema_privilege('anon', 'private', 'usage'), false, 'anon 은 pri
 -- PowerSync 는 RLS 를 거치지 않으므로 읽을 수 있는 테이블을 고정한다.
 select set_eq(
   $$ select schemaname || '.' || tablename from pg_publication_tables where pubname = 'powersync' $$,
-  $$ values ('public.group_members'), ('public.groups'), ('public.profiles'),
-     ('public.shopping_items') $$,
-  'PowerSync 로 내보내는 테이블은 4개뿐이다');
+  $$ values ('public.former_members'), ('public.group_members'), ('public.groups'),
+     ('public.ledger_entries'), ('public.profiles'), ('public.shopping_items') $$,
+  'PowerSync 로 내보내는 테이블은 6개뿐이다');
 
 select set_eq(
   $$ select c.relname::text, a.privilege_type::text
      from pg_class c, aclexplode(c.relacl) a
      where c.relnamespace in ('public'::regnamespace, 'private'::regnamespace, 'auth'::regnamespace)
        and a.grantee = 'powersync_role'::regrole $$,
-  $$ values ('group_members', 'SELECT'), ('groups', 'SELECT'), ('profiles', 'SELECT'),
-     ('shopping_items', 'SELECT') $$,
-  'PowerSync 역할의 권한은 읽기 4개뿐이다');
+  $$ values ('former_members', 'SELECT'), ('group_members', 'SELECT'), ('groups', 'SELECT'),
+     ('ledger_entries', 'SELECT'), ('profiles', 'SELECT'), ('shopping_items', 'SELECT') $$,
+  'PowerSync 역할의 권한은 읽기 6개뿐이다');
 
 select results_eq(
   $$ select rolsuper, rolcreaterole, rolcreatedb from pg_roles where rolname = 'powersync_role' $$,

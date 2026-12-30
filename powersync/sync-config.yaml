@@ -1,6 +1,6 @@
 # 누가 무엇을 받는지 정한다. PowerSync 는 RLS 를 거치지 않으므로 이 조건이 다른 가족의
-# 데이터를 막는 유일한 방어선이다. 고치면 test_backend/sync/read_access_test.dart 를
-# 반드시 실행한다. 클라이언트가 보내는 매개변수로 범위를 정하지 않는다.
+# 데이터를 막는 유일한 방어선이다. 고치면 test_backend/sync/ 의 read_access_test.dart
+# 와 ledger_access_test.dart 를 반드시 실행한다. 클라이언트가 보내는 매개변수로 범위를 정하지 않는다.
 config:
   edition: 3
 
@@ -14,6 +14,9 @@ streams:
       - SELECT id, group_id, user_id, role FROM group_members WHERE group_id IN my_group_ids AND deleted_at IS NULL
       # 삭제 표시된 항목도 보낸다. 빼면 "실행 취소" 할 행이 기기에서 사라진다.
       - SELECT id, group_id, name, quantity, checked_at, assignee_id, updated_at, deleted_at FROM shopping_items WHERE group_id IN my_group_ids
+      - SELECT id, group_id, kind, amount, title, category, spent_on, paid_by, shares, revision, created_by, updated_at, deleted_at FROM ledger_entries WHERE group_id IN my_group_ids
+      # 나간 사람의 프로필은 보내지 않고, 나갈 때의 이름만 보낸다.
+      - SELECT id, group_id, user_id, name FROM former_members WHERE group_id IN my_group_ids AND deleted_at IS NULL
 
   my_peers:
     auto_subscribe: true

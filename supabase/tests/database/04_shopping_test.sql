@@ -1,7 +1,7 @@
 -- 장보기 변경 RPC 의 권한과 충돌 규칙. 설계: docs/stages/stage-3.md 결정 4·5
 begin;
 select plan(60);
-truncate public.shopping_items, public.profiles, public.groups, public.group_members,
+truncate public.ledger_entries, private.ledger_revisions, public.former_members, public.shopping_items, public.profiles, public.groups, public.group_members,
   public.group_invites, private.invite_attempts;
 create function pg_temp.uid(who text) returns uuid language sql as
   $$ select ('00000000-0000-4000-8000-' || lpad(who, 12, '0'))::uuid $$;
