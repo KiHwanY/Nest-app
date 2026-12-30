@@ -2376,6 +2376,1329 @@ class DismissedImportsCompanion extends UpdateCompanion<DismissedImportRow> {
   }
 }
 
+class $LedgerEntriesTable extends LedgerEntries
+    with TableInfo<$LedgerEntriesTable, LedgerEntryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LedgerEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _groupIdMeta = const VerificationMeta(
+    'groupId',
+  );
+  @override
+  late final GeneratedColumn<String> groupId = GeneratedColumn<String>(
+    'group_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _spentOnMeta = const VerificationMeta(
+    'spentOn',
+  );
+  @override
+  late final GeneratedColumn<String> spentOn = GeneratedColumn<String>(
+    'spent_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _paidByMeta = const VerificationMeta('paidBy');
+  @override
+  late final GeneratedColumn<String> paidBy = GeneratedColumn<String>(
+    'paid_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sharesMeta = const VerificationMeta('shares');
+  @override
+  late final GeneratedColumn<String> shares = GeneratedColumn<String>(
+    'shares',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  @override
+  late final GeneratedColumn<String> revision = GeneratedColumn<String>(
+    'revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdByMeta = const VerificationMeta(
+    'createdBy',
+  );
+  @override
+  late final GeneratedColumn<String> createdBy = GeneratedColumn<String>(
+    'created_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    groupId,
+    kind,
+    amount,
+    title,
+    category,
+    spentOn,
+    paidBy,
+    shares,
+    revision,
+    createdBy,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ledger_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LedgerEntryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('group_id')) {
+      context.handle(
+        _groupIdMeta,
+        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_groupIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
+    if (data.containsKey('spent_on')) {
+      context.handle(
+        _spentOnMeta,
+        spentOn.isAcceptableOrUnknown(data['spent_on']!, _spentOnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_spentOnMeta);
+    }
+    if (data.containsKey('paid_by')) {
+      context.handle(
+        _paidByMeta,
+        paidBy.isAcceptableOrUnknown(data['paid_by']!, _paidByMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_paidByMeta);
+    }
+    if (data.containsKey('shares')) {
+      context.handle(
+        _sharesMeta,
+        shares.isAcceptableOrUnknown(data['shares']!, _sharesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sharesMeta);
+    }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_revisionMeta);
+    }
+    if (data.containsKey('created_by')) {
+      context.handle(
+        _createdByMeta,
+        createdBy.isAcceptableOrUnknown(data['created_by']!, _createdByMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdByMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LedgerEntryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LedgerEntryRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      groupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}group_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      ),
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      ),
+      spentOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}spent_on'],
+      )!,
+      paidBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}paid_by'],
+      )!,
+      shares: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}shares'],
+      )!,
+      revision: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}revision'],
+      )!,
+      createdBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_by'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $LedgerEntriesTable createAlias(String alias) {
+    return $LedgerEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class LedgerEntryRow extends DataClass implements Insertable<LedgerEntryRow> {
+  final String id;
+  final String groupId;
+  final String kind;
+  final int amount;
+  final String? title;
+  final String? category;
+  final String spentOn;
+  final String paidBy;
+
+  /// `{"<사용자 id>": 원}`
+  final String shares;
+  final String revision;
+  final String createdBy;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const LedgerEntryRow({
+    required this.id,
+    required this.groupId,
+    required this.kind,
+    required this.amount,
+    this.title,
+    this.category,
+    required this.spentOn,
+    required this.paidBy,
+    required this.shares,
+    required this.revision,
+    required this.createdBy,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['group_id'] = Variable<String>(groupId);
+    map['kind'] = Variable<String>(kind);
+    map['amount'] = Variable<int>(amount);
+    if (!nullToAbsent || title != null) {
+      map['title'] = Variable<String>(title);
+    }
+    if (!nullToAbsent || category != null) {
+      map['category'] = Variable<String>(category);
+    }
+    map['spent_on'] = Variable<String>(spentOn);
+    map['paid_by'] = Variable<String>(paidBy);
+    map['shares'] = Variable<String>(shares);
+    map['revision'] = Variable<String>(revision);
+    map['created_by'] = Variable<String>(createdBy);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  LedgerEntriesCompanion toCompanion(bool nullToAbsent) {
+    return LedgerEntriesCompanion(
+      id: Value(id),
+      groupId: Value(groupId),
+      kind: Value(kind),
+      amount: Value(amount),
+      title: title == null && nullToAbsent
+          ? const Value.absent()
+          : Value(title),
+      category: category == null && nullToAbsent
+          ? const Value.absent()
+          : Value(category),
+      spentOn: Value(spentOn),
+      paidBy: Value(paidBy),
+      shares: Value(shares),
+      revision: Value(revision),
+      createdBy: Value(createdBy),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory LedgerEntryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LedgerEntryRow(
+      id: serializer.fromJson<String>(json['id']),
+      groupId: serializer.fromJson<String>(json['groupId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      amount: serializer.fromJson<int>(json['amount']),
+      title: serializer.fromJson<String?>(json['title']),
+      category: serializer.fromJson<String?>(json['category']),
+      spentOn: serializer.fromJson<String>(json['spentOn']),
+      paidBy: serializer.fromJson<String>(json['paidBy']),
+      shares: serializer.fromJson<String>(json['shares']),
+      revision: serializer.fromJson<String>(json['revision']),
+      createdBy: serializer.fromJson<String>(json['createdBy']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'groupId': serializer.toJson<String>(groupId),
+      'kind': serializer.toJson<String>(kind),
+      'amount': serializer.toJson<int>(amount),
+      'title': serializer.toJson<String?>(title),
+      'category': serializer.toJson<String?>(category),
+      'spentOn': serializer.toJson<String>(spentOn),
+      'paidBy': serializer.toJson<String>(paidBy),
+      'shares': serializer.toJson<String>(shares),
+      'revision': serializer.toJson<String>(revision),
+      'createdBy': serializer.toJson<String>(createdBy),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  LedgerEntryRow copyWith({
+    String? id,
+    String? groupId,
+    String? kind,
+    int? amount,
+    Value<String?> title = const Value.absent(),
+    Value<String?> category = const Value.absent(),
+    String? spentOn,
+    String? paidBy,
+    String? shares,
+    String? revision,
+    String? createdBy,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => LedgerEntryRow(
+    id: id ?? this.id,
+    groupId: groupId ?? this.groupId,
+    kind: kind ?? this.kind,
+    amount: amount ?? this.amount,
+    title: title.present ? title.value : this.title,
+    category: category.present ? category.value : this.category,
+    spentOn: spentOn ?? this.spentOn,
+    paidBy: paidBy ?? this.paidBy,
+    shares: shares ?? this.shares,
+    revision: revision ?? this.revision,
+    createdBy: createdBy ?? this.createdBy,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  LedgerEntryRow copyWithCompanion(LedgerEntriesCompanion data) {
+    return LedgerEntryRow(
+      id: data.id.present ? data.id.value : this.id,
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      title: data.title.present ? data.title.value : this.title,
+      category: data.category.present ? data.category.value : this.category,
+      spentOn: data.spentOn.present ? data.spentOn.value : this.spentOn,
+      paidBy: data.paidBy.present ? data.paidBy.value : this.paidBy,
+      shares: data.shares.present ? data.shares.value : this.shares,
+      revision: data.revision.present ? data.revision.value : this.revision,
+      createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LedgerEntryRow(')
+          ..write('id: $id, ')
+          ..write('groupId: $groupId, ')
+          ..write('kind: $kind, ')
+          ..write('amount: $amount, ')
+          ..write('title: $title, ')
+          ..write('category: $category, ')
+          ..write('spentOn: $spentOn, ')
+          ..write('paidBy: $paidBy, ')
+          ..write('shares: $shares, ')
+          ..write('revision: $revision, ')
+          ..write('createdBy: $createdBy, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    groupId,
+    kind,
+    amount,
+    title,
+    category,
+    spentOn,
+    paidBy,
+    shares,
+    revision,
+    createdBy,
+    updatedAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LedgerEntryRow &&
+          other.id == this.id &&
+          other.groupId == this.groupId &&
+          other.kind == this.kind &&
+          other.amount == this.amount &&
+          other.title == this.title &&
+          other.category == this.category &&
+          other.spentOn == this.spentOn &&
+          other.paidBy == this.paidBy &&
+          other.shares == this.shares &&
+          other.revision == this.revision &&
+          other.createdBy == this.createdBy &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class LedgerEntriesCompanion extends UpdateCompanion<LedgerEntryRow> {
+  final Value<String> id;
+  final Value<String> groupId;
+  final Value<String> kind;
+  final Value<int> amount;
+  final Value<String?> title;
+  final Value<String?> category;
+  final Value<String> spentOn;
+  final Value<String> paidBy;
+  final Value<String> shares;
+  final Value<String> revision;
+  final Value<String> createdBy;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const LedgerEntriesCompanion({
+    this.id = const Value.absent(),
+    this.groupId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.title = const Value.absent(),
+    this.category = const Value.absent(),
+    this.spentOn = const Value.absent(),
+    this.paidBy = const Value.absent(),
+    this.shares = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.createdBy = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LedgerEntriesCompanion.insert({
+    required String id,
+    required String groupId,
+    required String kind,
+    required int amount,
+    this.title = const Value.absent(),
+    this.category = const Value.absent(),
+    required String spentOn,
+    required String paidBy,
+    required String shares,
+    required String revision,
+    required String createdBy,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       groupId = Value(groupId),
+       kind = Value(kind),
+       amount = Value(amount),
+       spentOn = Value(spentOn),
+       paidBy = Value(paidBy),
+       shares = Value(shares),
+       revision = Value(revision),
+       createdBy = Value(createdBy),
+       updatedAt = Value(updatedAt);
+  static Insertable<LedgerEntryRow> custom({
+    Expression<String>? id,
+    Expression<String>? groupId,
+    Expression<String>? kind,
+    Expression<int>? amount,
+    Expression<String>? title,
+    Expression<String>? category,
+    Expression<String>? spentOn,
+    Expression<String>? paidBy,
+    Expression<String>? shares,
+    Expression<String>? revision,
+    Expression<String>? createdBy,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (groupId != null) 'group_id': groupId,
+      if (kind != null) 'kind': kind,
+      if (amount != null) 'amount': amount,
+      if (title != null) 'title': title,
+      if (category != null) 'category': category,
+      if (spentOn != null) 'spent_on': spentOn,
+      if (paidBy != null) 'paid_by': paidBy,
+      if (shares != null) 'shares': shares,
+      if (revision != null) 'revision': revision,
+      if (createdBy != null) 'created_by': createdBy,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LedgerEntriesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? groupId,
+    Value<String>? kind,
+    Value<int>? amount,
+    Value<String?>? title,
+    Value<String?>? category,
+    Value<String>? spentOn,
+    Value<String>? paidBy,
+    Value<String>? shares,
+    Value<String>? revision,
+    Value<String>? createdBy,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return LedgerEntriesCompanion(
+      id: id ?? this.id,
+      groupId: groupId ?? this.groupId,
+      kind: kind ?? this.kind,
+      amount: amount ?? this.amount,
+      title: title ?? this.title,
+      category: category ?? this.category,
+      spentOn: spentOn ?? this.spentOn,
+      paidBy: paidBy ?? this.paidBy,
+      shares: shares ?? this.shares,
+      revision: revision ?? this.revision,
+      createdBy: createdBy ?? this.createdBy,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (groupId.present) {
+      map['group_id'] = Variable<String>(groupId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (spentOn.present) {
+      map['spent_on'] = Variable<String>(spentOn.value);
+    }
+    if (paidBy.present) {
+      map['paid_by'] = Variable<String>(paidBy.value);
+    }
+    if (shares.present) {
+      map['shares'] = Variable<String>(shares.value);
+    }
+    if (revision.present) {
+      map['revision'] = Variable<String>(revision.value);
+    }
+    if (createdBy.present) {
+      map['created_by'] = Variable<String>(createdBy.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LedgerEntriesCompanion(')
+          ..write('id: $id, ')
+          ..write('groupId: $groupId, ')
+          ..write('kind: $kind, ')
+          ..write('amount: $amount, ')
+          ..write('title: $title, ')
+          ..write('category: $category, ')
+          ..write('spentOn: $spentOn, ')
+          ..write('paidBy: $paidBy, ')
+          ..write('shares: $shares, ')
+          ..write('revision: $revision, ')
+          ..write('createdBy: $createdBy, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FormerMembersTable extends FormerMembers
+    with TableInfo<$FormerMembersTable, FormerMemberRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FormerMembersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _groupIdMeta = const VerificationMeta(
+    'groupId',
+  );
+  @override
+  late final GeneratedColumn<String> groupId = GeneratedColumn<String>(
+    'group_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, groupId, userId, name];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'former_members';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FormerMemberRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('group_id')) {
+      context.handle(
+        _groupIdMeta,
+        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_groupIdMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FormerMemberRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FormerMemberRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      groupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}group_id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+    );
+  }
+
+  @override
+  $FormerMembersTable createAlias(String alias) {
+    return $FormerMembersTable(attachedDatabase, alias);
+  }
+}
+
+class FormerMemberRow extends DataClass implements Insertable<FormerMemberRow> {
+  final String id;
+  final String groupId;
+  final String userId;
+  final String name;
+  const FormerMemberRow({
+    required this.id,
+    required this.groupId,
+    required this.userId,
+    required this.name,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['group_id'] = Variable<String>(groupId);
+    map['user_id'] = Variable<String>(userId);
+    map['name'] = Variable<String>(name);
+    return map;
+  }
+
+  FormerMembersCompanion toCompanion(bool nullToAbsent) {
+    return FormerMembersCompanion(
+      id: Value(id),
+      groupId: Value(groupId),
+      userId: Value(userId),
+      name: Value(name),
+    );
+  }
+
+  factory FormerMemberRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FormerMemberRow(
+      id: serializer.fromJson<String>(json['id']),
+      groupId: serializer.fromJson<String>(json['groupId']),
+      userId: serializer.fromJson<String>(json['userId']),
+      name: serializer.fromJson<String>(json['name']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'groupId': serializer.toJson<String>(groupId),
+      'userId': serializer.toJson<String>(userId),
+      'name': serializer.toJson<String>(name),
+    };
+  }
+
+  FormerMemberRow copyWith({
+    String? id,
+    String? groupId,
+    String? userId,
+    String? name,
+  }) => FormerMemberRow(
+    id: id ?? this.id,
+    groupId: groupId ?? this.groupId,
+    userId: userId ?? this.userId,
+    name: name ?? this.name,
+  );
+  FormerMemberRow copyWithCompanion(FormerMembersCompanion data) {
+    return FormerMemberRow(
+      id: data.id.present ? data.id.value : this.id,
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      name: data.name.present ? data.name.value : this.name,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FormerMemberRow(')
+          ..write('id: $id, ')
+          ..write('groupId: $groupId, ')
+          ..write('userId: $userId, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, groupId, userId, name);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FormerMemberRow &&
+          other.id == this.id &&
+          other.groupId == this.groupId &&
+          other.userId == this.userId &&
+          other.name == this.name);
+}
+
+class FormerMembersCompanion extends UpdateCompanion<FormerMemberRow> {
+  final Value<String> id;
+  final Value<String> groupId;
+  final Value<String> userId;
+  final Value<String> name;
+  final Value<int> rowid;
+  const FormerMembersCompanion({
+    this.id = const Value.absent(),
+    this.groupId = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FormerMembersCompanion.insert({
+    required String id,
+    required String groupId,
+    required String userId,
+    required String name,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       groupId = Value(groupId),
+       userId = Value(userId),
+       name = Value(name);
+  static Insertable<FormerMemberRow> custom({
+    Expression<String>? id,
+    Expression<String>? groupId,
+    Expression<String>? userId,
+    Expression<String>? name,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (groupId != null) 'group_id': groupId,
+      if (userId != null) 'user_id': userId,
+      if (name != null) 'name': name,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FormerMembersCompanion copyWith({
+    Value<String>? id,
+    Value<String>? groupId,
+    Value<String>? userId,
+    Value<String>? name,
+    Value<int>? rowid,
+  }) {
+    return FormerMembersCompanion(
+      id: id ?? this.id,
+      groupId: groupId ?? this.groupId,
+      userId: userId ?? this.userId,
+      name: name ?? this.name,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (groupId.present) {
+      map['group_id'] = Variable<String>(groupId.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FormerMembersCompanion(')
+          ..write('id: $id, ')
+          ..write('groupId: $groupId, ')
+          ..write('userId: $userId, ')
+          ..write('name: $name, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CurrentLedgersTable extends CurrentLedgers
+    with TableInfo<$CurrentLedgersTable, CurrentLedgerRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CurrentLedgersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _groupIdMeta = const VerificationMeta(
+    'groupId',
+  );
+  @override
+  late final GeneratedColumn<String> groupId = GeneratedColumn<String>(
+    'group_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isLostMeta = const VerificationMeta('isLost');
+  @override
+  late final GeneratedColumn<bool> isLost = GeneratedColumn<bool>(
+    'is_lost',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_lost" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, groupId, isLost];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cache_current_ledger';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CurrentLedgerRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('group_id')) {
+      context.handle(
+        _groupIdMeta,
+        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
+      );
+    }
+    if (data.containsKey('is_lost')) {
+      context.handle(
+        _isLostMeta,
+        isLost.isAcceptableOrUnknown(data['is_lost']!, _isLostMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_isLostMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CurrentLedgerRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CurrentLedgerRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      groupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}group_id'],
+      ),
+      isLost: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_lost'],
+      )!,
+    );
+  }
+
+  @override
+  $CurrentLedgersTable createAlias(String alias) {
+    return $CurrentLedgersTable(attachedDatabase, alias);
+  }
+}
+
+class CurrentLedgerRow extends DataClass
+    implements Insertable<CurrentLedgerRow> {
+  /// 계정 id.
+  final String id;
+  final String? groupId;
+
+  /// 보던 그룹이 사라졌다.
+  final bool isLost;
+  const CurrentLedgerRow({
+    required this.id,
+    this.groupId,
+    required this.isLost,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || groupId != null) {
+      map['group_id'] = Variable<String>(groupId);
+    }
+    map['is_lost'] = Variable<bool>(isLost);
+    return map;
+  }
+
+  CurrentLedgersCompanion toCompanion(bool nullToAbsent) {
+    return CurrentLedgersCompanion(
+      id: Value(id),
+      groupId: groupId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(groupId),
+      isLost: Value(isLost),
+    );
+  }
+
+  factory CurrentLedgerRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CurrentLedgerRow(
+      id: serializer.fromJson<String>(json['id']),
+      groupId: serializer.fromJson<String?>(json['groupId']),
+      isLost: serializer.fromJson<bool>(json['isLost']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'groupId': serializer.toJson<String?>(groupId),
+      'isLost': serializer.toJson<bool>(isLost),
+    };
+  }
+
+  CurrentLedgerRow copyWith({
+    String? id,
+    Value<String?> groupId = const Value.absent(),
+    bool? isLost,
+  }) => CurrentLedgerRow(
+    id: id ?? this.id,
+    groupId: groupId.present ? groupId.value : this.groupId,
+    isLost: isLost ?? this.isLost,
+  );
+  CurrentLedgerRow copyWithCompanion(CurrentLedgersCompanion data) {
+    return CurrentLedgerRow(
+      id: data.id.present ? data.id.value : this.id,
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      isLost: data.isLost.present ? data.isLost.value : this.isLost,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CurrentLedgerRow(')
+          ..write('id: $id, ')
+          ..write('groupId: $groupId, ')
+          ..write('isLost: $isLost')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, groupId, isLost);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CurrentLedgerRow &&
+          other.id == this.id &&
+          other.groupId == this.groupId &&
+          other.isLost == this.isLost);
+}
+
+class CurrentLedgersCompanion extends UpdateCompanion<CurrentLedgerRow> {
+  final Value<String> id;
+  final Value<String?> groupId;
+  final Value<bool> isLost;
+  final Value<int> rowid;
+  const CurrentLedgersCompanion({
+    this.id = const Value.absent(),
+    this.groupId = const Value.absent(),
+    this.isLost = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CurrentLedgersCompanion.insert({
+    required String id,
+    this.groupId = const Value.absent(),
+    required bool isLost,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       isLost = Value(isLost);
+  static Insertable<CurrentLedgerRow> custom({
+    Expression<String>? id,
+    Expression<String>? groupId,
+    Expression<bool>? isLost,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (groupId != null) 'group_id': groupId,
+      if (isLost != null) 'is_lost': isLost,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CurrentLedgersCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? groupId,
+    Value<bool>? isLost,
+    Value<int>? rowid,
+  }) {
+    return CurrentLedgersCompanion(
+      id: id ?? this.id,
+      groupId: groupId ?? this.groupId,
+      isLost: isLost ?? this.isLost,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (groupId.present) {
+      map['group_id'] = Variable<String>(groupId.value);
+    }
+    if (isLost.present) {
+      map['is_lost'] = Variable<bool>(isLost.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CurrentLedgersCompanion(')
+          ..write('id: $id, ')
+          ..write('groupId: $groupId, ')
+          ..write('isLost: $isLost, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2393,6 +3716,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DismissedImportsTable dismissedImports = $DismissedImportsTable(
     this,
   );
+  late final $LedgerEntriesTable ledgerEntries = $LedgerEntriesTable(this);
+  late final $FormerMembersTable formerMembers = $FormerMembersTable(this);
+  late final $CurrentLedgersTable currentLedgers = $CurrentLedgersTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2407,6 +3733,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     currentLists,
     localShoppingCopies,
     dismissedImports,
+    ledgerEntries,
+    formerMembers,
+    currentLedgers,
   ];
 }
 
@@ -4131,6 +5460,734 @@ typedef $$DismissedImportsTableProcessedTableManager =
       DismissedImportRow,
       PrefetchHooks Function()
     >;
+typedef $$LedgerEntriesTableCreateCompanionBuilder =
+    LedgerEntriesCompanion Function({
+      required String id,
+      required String groupId,
+      required String kind,
+      required int amount,
+      Value<String?> title,
+      Value<String?> category,
+      required String spentOn,
+      required String paidBy,
+      required String shares,
+      required String revision,
+      required String createdBy,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$LedgerEntriesTableUpdateCompanionBuilder =
+    LedgerEntriesCompanion Function({
+      Value<String> id,
+      Value<String> groupId,
+      Value<String> kind,
+      Value<int> amount,
+      Value<String?> title,
+      Value<String?> category,
+      Value<String> spentOn,
+      Value<String> paidBy,
+      Value<String> shares,
+      Value<String> revision,
+      Value<String> createdBy,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$LedgerEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $LedgerEntriesTable> {
+  $$LedgerEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get spentOn => $composableBuilder(
+    column: $table.spentOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paidBy => $composableBuilder(
+    column: $table.paidBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get shares => $composableBuilder(
+    column: $table.shares,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LedgerEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $LedgerEntriesTable> {
+  $$LedgerEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get spentOn => $composableBuilder(
+    column: $table.spentOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paidBy => $composableBuilder(
+    column: $table.paidBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get shares => $composableBuilder(
+    column: $table.shares,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LedgerEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LedgerEntriesTable> {
+  $$LedgerEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get groupId =>
+      $composableBuilder(column: $table.groupId, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<String> get spentOn =>
+      $composableBuilder(column: $table.spentOn, builder: (column) => column);
+
+  GeneratedColumn<String> get paidBy =>
+      $composableBuilder(column: $table.paidBy, builder: (column) => column);
+
+  GeneratedColumn<String> get shares =>
+      $composableBuilder(column: $table.shares, builder: (column) => column);
+
+  GeneratedColumn<String> get revision =>
+      $composableBuilder(column: $table.revision, builder: (column) => column);
+
+  GeneratedColumn<String> get createdBy =>
+      $composableBuilder(column: $table.createdBy, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$LedgerEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LedgerEntriesTable,
+          LedgerEntryRow,
+          $$LedgerEntriesTableFilterComposer,
+          $$LedgerEntriesTableOrderingComposer,
+          $$LedgerEntriesTableAnnotationComposer,
+          $$LedgerEntriesTableCreateCompanionBuilder,
+          $$LedgerEntriesTableUpdateCompanionBuilder,
+          (
+            LedgerEntryRow,
+            BaseReferences<_$AppDatabase, $LedgerEntriesTable, LedgerEntryRow>,
+          ),
+          LedgerEntryRow,
+          PrefetchHooks Function()
+        > {
+  $$LedgerEntriesTableTableManager(_$AppDatabase db, $LedgerEntriesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LedgerEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LedgerEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LedgerEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> groupId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<String?> title = const Value.absent(),
+                Value<String?> category = const Value.absent(),
+                Value<String> spentOn = const Value.absent(),
+                Value<String> paidBy = const Value.absent(),
+                Value<String> shares = const Value.absent(),
+                Value<String> revision = const Value.absent(),
+                Value<String> createdBy = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LedgerEntriesCompanion(
+                id: id,
+                groupId: groupId,
+                kind: kind,
+                amount: amount,
+                title: title,
+                category: category,
+                spentOn: spentOn,
+                paidBy: paidBy,
+                shares: shares,
+                revision: revision,
+                createdBy: createdBy,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String groupId,
+                required String kind,
+                required int amount,
+                Value<String?> title = const Value.absent(),
+                Value<String?> category = const Value.absent(),
+                required String spentOn,
+                required String paidBy,
+                required String shares,
+                required String revision,
+                required String createdBy,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LedgerEntriesCompanion.insert(
+                id: id,
+                groupId: groupId,
+                kind: kind,
+                amount: amount,
+                title: title,
+                category: category,
+                spentOn: spentOn,
+                paidBy: paidBy,
+                shares: shares,
+                revision: revision,
+                createdBy: createdBy,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LedgerEntriesTable, LedgerEntryRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $LedgerEntriesTable,
+                    LedgerEntryRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LedgerEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LedgerEntriesTable,
+      LedgerEntryRow,
+      $$LedgerEntriesTableFilterComposer,
+      $$LedgerEntriesTableOrderingComposer,
+      $$LedgerEntriesTableAnnotationComposer,
+      $$LedgerEntriesTableCreateCompanionBuilder,
+      $$LedgerEntriesTableUpdateCompanionBuilder,
+      (
+        LedgerEntryRow,
+        BaseReferences<_$AppDatabase, $LedgerEntriesTable, LedgerEntryRow>,
+      ),
+      LedgerEntryRow,
+      PrefetchHooks Function()
+    >;
+typedef $$FormerMembersTableCreateCompanionBuilder =
+    FormerMembersCompanion Function({
+      required String id,
+      required String groupId,
+      required String userId,
+      required String name,
+      Value<int> rowid,
+    });
+typedef $$FormerMembersTableUpdateCompanionBuilder =
+    FormerMembersCompanion Function({
+      Value<String> id,
+      Value<String> groupId,
+      Value<String> userId,
+      Value<String> name,
+      Value<int> rowid,
+    });
+
+class $$FormerMembersTableFilterComposer
+    extends Composer<_$AppDatabase, $FormerMembersTable> {
+  $$FormerMembersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FormerMembersTableOrderingComposer
+    extends Composer<_$AppDatabase, $FormerMembersTable> {
+  $$FormerMembersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FormerMembersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FormerMembersTable> {
+  $$FormerMembersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get groupId =>
+      $composableBuilder(column: $table.groupId, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+}
+
+class $$FormerMembersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FormerMembersTable,
+          FormerMemberRow,
+          $$FormerMembersTableFilterComposer,
+          $$FormerMembersTableOrderingComposer,
+          $$FormerMembersTableAnnotationComposer,
+          $$FormerMembersTableCreateCompanionBuilder,
+          $$FormerMembersTableUpdateCompanionBuilder,
+          (
+            FormerMemberRow,
+            BaseReferences<_$AppDatabase, $FormerMembersTable, FormerMemberRow>,
+          ),
+          FormerMemberRow,
+          PrefetchHooks Function()
+        > {
+  $$FormerMembersTableTableManager(_$AppDatabase db, $FormerMembersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FormerMembersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FormerMembersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FormerMembersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> groupId = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FormerMembersCompanion(
+                id: id,
+                groupId: groupId,
+                userId: userId,
+                name: name,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String groupId,
+                required String userId,
+                required String name,
+                Value<int> rowid = const Value.absent(),
+              }) => FormerMembersCompanion.insert(
+                id: id,
+                groupId: groupId,
+                userId: userId,
+                name: name,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FormerMembersTable, FormerMemberRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $FormerMembersTable,
+                    FormerMemberRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FormerMembersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FormerMembersTable,
+      FormerMemberRow,
+      $$FormerMembersTableFilterComposer,
+      $$FormerMembersTableOrderingComposer,
+      $$FormerMembersTableAnnotationComposer,
+      $$FormerMembersTableCreateCompanionBuilder,
+      $$FormerMembersTableUpdateCompanionBuilder,
+      (
+        FormerMemberRow,
+        BaseReferences<_$AppDatabase, $FormerMembersTable, FormerMemberRow>,
+      ),
+      FormerMemberRow,
+      PrefetchHooks Function()
+    >;
+typedef $$CurrentLedgersTableCreateCompanionBuilder =
+    CurrentLedgersCompanion Function({
+      required String id,
+      Value<String?> groupId,
+      required bool isLost,
+      Value<int> rowid,
+    });
+typedef $$CurrentLedgersTableUpdateCompanionBuilder =
+    CurrentLedgersCompanion Function({
+      Value<String> id,
+      Value<String?> groupId,
+      Value<bool> isLost,
+      Value<int> rowid,
+    });
+
+class $$CurrentLedgersTableFilterComposer
+    extends Composer<_$AppDatabase, $CurrentLedgersTable> {
+  $$CurrentLedgersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isLost => $composableBuilder(
+    column: $table.isLost,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CurrentLedgersTableOrderingComposer
+    extends Composer<_$AppDatabase, $CurrentLedgersTable> {
+  $$CurrentLedgersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isLost => $composableBuilder(
+    column: $table.isLost,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CurrentLedgersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CurrentLedgersTable> {
+  $$CurrentLedgersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get groupId =>
+      $composableBuilder(column: $table.groupId, builder: (column) => column);
+
+  GeneratedColumn<bool> get isLost =>
+      $composableBuilder(column: $table.isLost, builder: (column) => column);
+}
+
+class $$CurrentLedgersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CurrentLedgersTable,
+          CurrentLedgerRow,
+          $$CurrentLedgersTableFilterComposer,
+          $$CurrentLedgersTableOrderingComposer,
+          $$CurrentLedgersTableAnnotationComposer,
+          $$CurrentLedgersTableCreateCompanionBuilder,
+          $$CurrentLedgersTableUpdateCompanionBuilder,
+          (
+            CurrentLedgerRow,
+            BaseReferences<
+              _$AppDatabase,
+              $CurrentLedgersTable,
+              CurrentLedgerRow
+            >,
+          ),
+          CurrentLedgerRow,
+          PrefetchHooks Function()
+        > {
+  $$CurrentLedgersTableTableManager(
+    _$AppDatabase db,
+    $CurrentLedgersTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CurrentLedgersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CurrentLedgersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CurrentLedgersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> groupId = const Value.absent(),
+                Value<bool> isLost = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CurrentLedgersCompanion(
+                id: id,
+                groupId: groupId,
+                isLost: isLost,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> groupId = const Value.absent(),
+                required bool isLost,
+                Value<int> rowid = const Value.absent(),
+              }) => CurrentLedgersCompanion.insert(
+                id: id,
+                groupId: groupId,
+                isLost: isLost,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CurrentLedgersTable, CurrentLedgerRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CurrentLedgersTable,
+                    CurrentLedgerRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CurrentLedgersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CurrentLedgersTable,
+      CurrentLedgerRow,
+      $$CurrentLedgersTableFilterComposer,
+      $$CurrentLedgersTableOrderingComposer,
+      $$CurrentLedgersTableAnnotationComposer,
+      $$CurrentLedgersTableCreateCompanionBuilder,
+      $$CurrentLedgersTableUpdateCompanionBuilder,
+      (
+        CurrentLedgerRow,
+        BaseReferences<_$AppDatabase, $CurrentLedgersTable, CurrentLedgerRow>,
+      ),
+      CurrentLedgerRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4153,6 +6210,12 @@ class $AppDatabaseManager {
       $$LocalShoppingCopiesTableTableManager(_db, _db.localShoppingCopies);
   $$DismissedImportsTableTableManager get dismissedImports =>
       $$DismissedImportsTableTableManager(_db, _db.dismissedImports);
+  $$LedgerEntriesTableTableManager get ledgerEntries =>
+      $$LedgerEntriesTableTableManager(_db, _db.ledgerEntries);
+  $$FormerMembersTableTableManager get formerMembers =>
+      $$FormerMembersTableTableManager(_db, _db.formerMembers);
+  $$CurrentLedgersTableTableManager get currentLedgers =>
+      $$CurrentLedgersTableTableManager(_db, _db.currentLedgers);
 }
 
 // **************************************************************************

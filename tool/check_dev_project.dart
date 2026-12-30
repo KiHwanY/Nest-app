@@ -118,6 +118,9 @@ Map<String, Object?>? _decodePart(String token, int index) {
   }
 }
 
+/// 점검용으로 만든 장보기 항목과 지출의 id.
+typedef _Rows = ({String item, String entry});
+
 typedef _Pulled = ({int status, String text, bool complete});
 
 final class _Reply {
@@ -284,6 +287,8 @@ final class DevProjectCheck {
     'group_members',
     'group_invites',
     'shopping_items',
+    'ledger_entries',
+    'former_members',
   ];
 
   Future<void> _checkAnonymous() async {
@@ -312,6 +317,7 @@ final class DevProjectCheck {
       'accept_invite': {...member, ...code},
       'delete_account': {},
       'apply_shopping_changes': {...user, 'changes': <Object>[]},
+      'apply_ledger_changes': {...user, 'changes': <Object>[]},
     };
     _reportDenied('로그인 없이 RPC', {
       for (final MapEntry(:key, :value) in calls.entries)
@@ -355,11 +361,11 @@ final class DevProjectCheck {
       final a = await _signIn('A', emails.first, tokens);
       final c = await _signIn('C', emails.last, tokens);
       await _checkSigningKey(a);
-      final item = await _addItem(a);
-      await _addItem(c);
+      final rows = await _addRows(a);
+      await _addRows(c);
       await _checkReads(a, c);
-      await _checkWrites(a, c, item);
-      await _checkSync(a, c, item);
+      await _checkWrites(a, c, rows);
+      await _checkSync(a, c, rows);
       await _checkReturningMail(emails.first);
     } finally {
       await _deleteAccounts(tokens);
@@ -500,24 +506,40 @@ final class DevProjectCheck {
     );
   }
 
-  Future<String> _addItem(_Account account) async {
-    final id = _newId();
-    final reply = await _rpc('apply_shopping_changes', {
-      'user_id': account.id,
-      'changes': [
-        {
-          'op': 'put',
-          'id': id,
-          'data': {'group_id': account.groupId, 'name': accountName},
-        },
-      ],
-    }, token: account.token);
-    final result = reply.rows?.firstOrNull;
-    if (result is! Map || result['status'] != 'applied') {
-      throw CheckStopped('장보기 항목을 추가하지 못했다 ($reply)');
+  Future<_Rows> _addRows(_Account account) async {
+    Future<String> add(String function, Map<String, Object?> data) async {
+      final id = _newId();
+      final reply = await _rpc(function, {
+        'user_id': account.id,
+        'changes': [
+          {'op': 'put', 'id': id, 'data': data},
+        ],
+      }, token: account.token);
+      if (reply.rows case [{'status': 'applied'}]) return id;
+      throw CheckStopped('$function 으로 추가하지 못했다 ($reply)');
     }
-    return id;
+
+    return (
+      item: await add('apply_shopping_changes', {
+        'group_id': account.groupId,
+        'name': accountName,
+      }),
+      entry: await add('apply_ledger_changes', _expense(account)),
+    );
   }
+
+  /// [payer] 가 자기 그룹에 적는 1,000원짜리 지출.
+  Map<String, Object?> _expense(_Account payer) => {
+    'group_id': payer.groupId,
+    'kind': 'expense',
+    'amount': 1000,
+    'title': accountName,
+    'category': 'other',
+    'spent_on': '2026-01-01',
+    'paid_by': payer.id,
+    'shares': jsonEncode({payer.id: 1000}),
+    'revision': _newId(),
+  };
 
   Future<void> _checkReads(_Account a, _Account c) async {
     final queries = [
@@ -556,7 +578,12 @@ final class DevProjectCheck {
       detail: '행 수 $visible',
     );
     _reportDenied('로그인 후 초대·항목 테이블 조회', {
-      for (final table in ['group_invites', 'shopping_items'])
+      for (final table in [
+        'group_invites',
+        'shopping_items',
+        'ledger_entries',
+        'former_members',
+      ])
         table: await _read(c, '$table?limit=1'),
     });
   }
@@ -564,7 +591,7 @@ final class DevProjectCheck {
   Future<_Reply> _read(_Account account, String query) =>
       _send('GET', '/rest/v1/$query', token: account.token);
 
-  Future<void> _checkWrites(_Account a, _Account c, String item) async {
+  Future<void> _checkWrites(_Account a, _Account c, _Rows rows) async {
     Future<String> snapshot() async => [
       for (final query in [
         'profiles?id=eq.${a.id}',
@@ -621,8 +648,23 @@ final class DevProjectCheck {
             change: {'max_uses': 1000},
           ),
           'shopping_items': (
-            target: 'id=eq.$item',
+            target: 'id=eq.${rows.item}',
             row: {'id': _newId(), 'group_id': a.groupId, 'name': name},
+            change: {'name': name},
+          ),
+          'ledger_entries': (
+            target: 'id=eq.${rows.entry}',
+            row: {'id': _newId(), ..._expense(a), 'title': name},
+            change: {'title': name},
+          ),
+          'former_members': (
+            target: 'group_id=eq.${a.groupId}',
+            row: {
+              'id': _newId(),
+              'group_id': a.groupId,
+              'user_id': c.id,
+              'name': name,
+            },
             change: {'name': name},
           ),
         };
@@ -650,7 +692,7 @@ final class DevProjectCheck {
     if (replies.values.any((reply) => reply.isOk)) {
       log("이 서버에 이름이 '$name' 인 행이 남았을 수 있다.");
     }
-    await _checkUploadAttacks(a, c, item);
+    await _checkUploadAttacks(a, c, rows);
     _report(
       'A 의 데이터가 그대로임',
       passed: await snapshot() == before,
@@ -658,48 +700,51 @@ final class DevProjectCheck {
     );
   }
 
-  /// 장보기 항목의 유일한 쓰기 경로로 C 가 A 의 그룹을 노린다.
-  Future<void> _checkUploadAttacks(_Account a, _Account c, String item) async {
-    const name = {'name': '침입'};
-    final put = {
-      'op': 'put',
-      'id': _newId(),
-      'data': {'group_id': a.groupId, ...name},
+  /// 장보기와 가계부의 유일한 쓰기 경로로 C 가 A 의 그룹을 노린다.
+  Future<void> _checkUploadAttacks(_Account a, _Account c, _Rows rows) async {
+    final targets = {
+      'apply_shopping_changes': (
+        id: rows.item,
+        row: {'group_id': a.groupId, 'name': '침입'},
+        change: {'name': '침입'},
+      ),
+      'apply_ledger_changes': (
+        id: rows.entry,
+        row: {..._expense(a), 'title': '침입'},
+        change: {'title': '침입'},
+      ),
     };
-    final patch = {
-      'op': 'patch',
-      'id': item,
-      'data': name,
-      'previous': {'name': accountName},
-    };
-    final attacks = {
-      for (final (label, change) in [('추가', put), ('수정', patch)])
-        label: await _rpc('apply_shopping_changes', {
+    final accepted = <String>[];
+    for (final MapEntry(key: function, value: target) in targets.entries) {
+      final put = {'op': 'put', 'id': _newId(), 'data': target.row};
+      final patch = {'op': 'patch', 'id': target.id, 'data': target.change};
+      for (final change in [put, patch]) {
+        final reply = await _rpc(function, {
           'user_id': c.id,
           'changes': [change],
-        }, token: c.token),
-    };
-    final accepted = [
-      for (final MapEntry(:key, :value) in attacks.entries)
-        if (value.rows case [{'status': 'rejected', 'reason': 'not_allowed'}])
-          ...<String>[]
-        else
-          '$key $value',
-    ];
-    final posing = await _rpc('apply_shopping_changes', {
-      'user_id': a.id,
-      'changes': [put],
-    }, token: c.token);
-    if (posing['message'] != 'wrong_user') accepted.add('A 인 척 $posing');
+        }, token: c.token);
+        if (reply.rows case [{'status': 'rejected', 'reason': 'not_allowed'}]) {
+          continue;
+        }
+        accepted.add('$function ${change['op']} $reply');
+      }
+      final posing = await _rpc(function, {
+        'user_id': a.id,
+        'changes': [put],
+      }, token: c.token);
+      if (posing['message'] != 'wrong_user') {
+        accepted.add('$function A 인 척 $posing');
+      }
+    }
     _report(
-      'C 가 A 의 그룹에 올린 항목 3회 거부',
+      'C 가 A 의 그룹에 올린 항목과 지출 6회 거부',
       passed: accepted.isEmpty,
       detail: accepted,
     );
   }
 
   /// PowerSync 는 RLS 를 거치지 않으므로 받는 내용을 따로 확인한다.
-  Future<void> _checkSync(_Account a, _Account c, String item) async {
+  Future<void> _checkSync(_Account a, _Account c, _Rows rows) async {
     if (config.syncUrl == null) {
       log('건너뜀  동기화 서버 (POWERSYNC_URL 이 비어 있음)');
       return;
@@ -722,18 +767,20 @@ final class DevProjectCheck {
     );
 
     final wanted = [
-      item,
+      rows.item,
+      rows.entry,
       for (final table in [
         'groups',
         'group_members',
         'profiles',
         'shopping_items',
+        'ledger_entries',
       ])
         '"object_type":"$table"',
     ];
     final own = await _pullUntil(a.token, wanted);
     _report(
-      'A 가 자기 그룹·구성원·프로필·항목을 동기화로 받음',
+      'A 가 자기 그룹·구성원·프로필·항목·지출을 동기화로 받음',
       passed: own.complete && wanted.every(own.text.contains),
       detail: '${own.status}, ${syncTimeout.inSeconds}초 안에 모두 오지 않음',
     );
@@ -743,7 +790,7 @@ final class DevProjectCheck {
       passed:
           other.complete &&
           other.text.contains(c.groupId) &&
-          ![a.id, a.groupId, item].any(other.text.contains),
+          ![a.id, a.groupId, rows.item, rows.entry].any(other.text.contains),
       detail: '${other.status}, 자기 그룹이 없거나 A 의 행이 섞임',
     );
   }
